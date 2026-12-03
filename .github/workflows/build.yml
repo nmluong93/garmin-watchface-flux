@@ -165,3 +165,89 @@ jobs:
             exit 1
           fi
           echo "Folder structure OK"
+
+  # -------------------------------------------------------------------------
+  # Job 3: Build .PRG for Forerunner 55 and upload as a downloadable artifact
+  # Downloads the latest Connect IQ SDK dynamically from Garmin's JSON manifest.
+  # Developer signing key is generated fresh each run (sideload only — not for
+  # publishing to the Connect IQ Store, which needs a registered Garmin key).
+  # -------------------------------------------------------------------------
+  build-prg:
+    runs-on: ubuntu-latest
+    name: Build PRG (Forerunner 55)
+    needs: [test, lint]   # only build if tests and lint pass
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java (required by Monkey C compiler)
+        uses: actions/setup-java@v4
+        with:
+          java-version: "17"
+          distribution: "temurin"
+
+      - name: Fetch latest SDK URL from Garmin's manifest
+        id: sdk
+        run: |
+          SDK_JSON=$(curl -sf https://developer.garmin.com/downloads/connect-iq/sdks/sdks.json)
+          # Pick the last (latest) entry's linux filename
+          LINUX_FILE=$(echo "$SDK_JSON" | python3 -c "
+          import sys, json
+          sdks = json.load(sys.stdin)
+          print(sdks[-1]['linux'])
+          ")
+          echo "file=$LINUX_FILE" >> "$GITHUB_OUTPUT"
+          echo "url=https://developer.garmin.com/downloads/connect-iq/sdks/$LINUX_FILE" >> "$GITHUB_OUTPUT"
+          echo "Latest SDK: $LINUX_FILE"
+
+      - name: Cache SDK download
+        uses: actions/cache@v4
+        id: sdk-cache
+        with:
+          path: ~/.ciq-sdk
+          key: ciq-sdk-${{ steps.sdk.outputs.file }}
+
+      - name: Download and extract Connect IQ SDK
+        if: steps.sdk-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/.ciq-sdk
+          curl -fL "${{ steps.sdk.outputs.url }}" -o /tmp/ciq-sdk.zip
+          unzip -q /tmp/ciq-sdk.zip -d ~/.ciq-sdk
+          rm /tmp/ciq-sdk.zip
+
+      - name: Add SDK to PATH
+        run: |
+          SDK_BIN=$(find ~/.ciq-sdk -name "monkeyc" -type f | head -1 | xargs dirname)
+          echo "$SDK_BIN" >> "$GITHUB_PATH"
+          echo "SDK bin: $SDK_BIN"
+
+      - name: Generate developer signing key
+        # For sideloading only. Publishing to the IQ Store needs a registered key.
+        run: |
+          monkeyc --version
+          openssl genrsa -out developer_key.pem 4096
+          openssl pkcs8 -topk8 -inform PEM -outform DER \
+            -in developer_key.pem -out developer_key.der -nocrypt
+
+      - name: Build PRG for Forerunner 55
+        run: |
+          mkdir -p bin
+          monkeyc \
+            --output bin/flux-forerunner55.prg \
+            --manifest manifest.xml \
+            --jungle monkey.jungle \
+            --device forerunner55 \
+            --private-key developer_key.der \
+            --release
+
+      - name: Upload PRG artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: flux-forerunner55-prg
+          path: bin/flux-forerunner55.prg
+          retention-days: 30
+
+      - name: Clean up signing key
+        if: always()
+        run: rm -f developer_key.pem developer_key.der
