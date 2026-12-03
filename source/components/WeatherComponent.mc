@@ -17,7 +17,7 @@ class WeatherComponent {
 
         if (!snapshot.weatherIsValid) {
             dc.setColor(0x555555, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, cy - 74, Graphics.FONT_XTINY, "--°",
+            dc.drawText(cx + 40, cy - 40, Graphics.FONT_XTINY, "--°",
                         Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
             return;
         }
@@ -26,10 +26,10 @@ class WeatherComponent {
         var condIcon = _conditionIcon(snapshot.weatherCondition);
 
         dc.setColor(0xCCCCCC, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx - 2, cy - 74, Graphics.FONT_XTINY, condIcon,
+        dc.drawText(cx + 38, cy - 40, Graphics.FONT_XTINY, condIcon,
                     Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx + 2, cy - 74, Graphics.FONT_XTINY, tempStr,
+        dc.drawText(cx + 42, cy - 40, Graphics.FONT_XTINY, tempStr,
                     Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 

@@ -8,7 +8,7 @@ class MetricsComponent {
 
     function initialize() {}
 
-    // Draw 4 data fields: two above the date, two below the time.
+    // Draw the data fields around the time: three above, three below.
     // Which fields appear is fully controlled by SettingsManager — no hardcoding.
     function draw(dc as Dc, snapshot as SensorSnapshot) as Void {
         var w  = dc.getWidth();
@@ -16,15 +16,14 @@ class MetricsComponent {
         var cx = w / 2;
         var cy = h / 2;
 
-        // Two fields above the date, two below the time. Each field is one line
-        // ("BAT 85%") so it fits inside the ring on a 208x208 round screen.
-        var dx    = 42;
-        var yTop  = cy - 54;
-        var yBot  = cy + 44;
-        _drawField(dc, cx - dx, yTop, FIELD_STEPS,         snapshot);
-        _drawField(dc, cx + dx, yTop, FIELD_HEART_RATE,    snapshot);
-        _drawField(dc, cx - dx, yBot, FIELD_BATTERY,       snapshot);
-        _drawField(dc, cx + dx, yBot, FIELD_NOTIFICATIONS, snapshot);
+        // Steps across the top, HR + body battery beside it, battery + notifications
+        // under the time, calories at the bottom. One line each to fit 208x208 round.
+        _drawField(dc, cx,      cy - 78, FIELD_STEPS,         snapshot);
+        _drawField(dc, cx - 46, cy - 60, FIELD_HEART_RATE,    snapshot);
+        _drawField(dc, cx + 46, cy - 60, FIELD_BODY_BATTERY,  snapshot);
+        _drawField(dc, cx - 44, cy + 50, FIELD_BATTERY,       snapshot);
+        _drawField(dc, cx + 44, cy + 50, FIELD_NOTIFICATIONS, snapshot);
+        _drawField(dc, cx,      cy + 72, FIELD_CALORIES,      snapshot);
     }
 
     // -------------------------------------------------------------------------

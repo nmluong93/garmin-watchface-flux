@@ -7,8 +7,8 @@ import Toybox.Math;
 
 class RingComponent {
 
-    private const RING_RADIUS      = 100;
-    private const RING_WIDTH       = 6;
+    private const RING_RADIUS      = 102;
+    private const RING_WIDTH       = 3;
     private const START_ANGLE_DEG  = -90;  // Top of watch
     private const FULL_ARC_DEG    = 360;
 
@@ -23,11 +23,8 @@ class RingComponent {
         var progress = _clampProgress(snapshot.steps, snapshot.stepsGoal);
         var arcDeg   = (FULL_ARC_DEG * progress).toNumber();
 
-        // Background ring (dim)
-        dc.setColor(0x333333, Graphics.COLOR_TRANSPARENT);
+        // Thin arc on the outer edge; the hour ticks in StaticLayer sit just inside it.
         dc.setPenWidth(RING_WIDTH);
-        dc.drawArc(cx, cy, RING_RADIUS, Graphics.ARC_CLOCKWISE, START_ANGLE_DEG, START_ANGLE_DEG - 360);
-
         if (arcDeg > 0) {
             // Progress ring (accent color based on % complete)
             var color = _progressColor(progress);
