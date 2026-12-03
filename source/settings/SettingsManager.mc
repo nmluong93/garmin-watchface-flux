@@ -21,19 +21,19 @@ class SettingsManager {
     private const KEY_DATA_FIELD_4       = "dataField4";
 
     // Data field option values — numeric codes matching settings.xml enum
-    public const FIELD_STEPS         = 0;
-    public const FIELD_HEART_RATE    = 1;
-    public const FIELD_CALORIES      = 2;
-    public const FIELD_BATTERY       = 3;
-    public const FIELD_FLOORS        = 4;
-    public const FIELD_ACTIVE_MIN    = 5;
-    public const FIELD_BODY_BATTERY  = 6;
-    public const FIELD_STRESS        = 7;
-    public const FIELD_SPO2          = 8;
-    public const FIELD_NOTIFICATIONS = 9;
-    public const FIELD_SUNRISE       = 10;
-    public const FIELD_SUNSET        = 11;
-    public const FIELD_NONE          = 99;
+    public static const FIELD_STEPS         = 0;
+    public static const FIELD_HEART_RATE    = 1;
+    public static const FIELD_CALORIES      = 2;
+    public static const FIELD_BATTERY       = 3;
+    public static const FIELD_FLOORS        = 4;
+    public static const FIELD_ACTIVE_MIN    = 5;
+    public static const FIELD_BODY_BATTERY  = 6;
+    public static const FIELD_STRESS        = 7;
+    public static const FIELD_SPO2          = 8;
+    public static const FIELD_NOTIFICATIONS = 9;
+    public static const FIELD_SUNRISE       = 10;
+    public static const FIELD_SUNSET        = 11;
+    public static const FIELD_NONE          = 99;
 
     // Preset accent colors
     private const ACCENT_COLORS = [

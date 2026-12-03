@@ -10,10 +10,10 @@ class WeatherFetcher {
 
     // Storage keys — defined as constants, never hardcoded elsewhere.
     // CLAUDE.md Section 5: settings keys as constants in one place only.
-    private const KEY_WEATHER_TEMP      = "wx_temp";
-    private const KEY_WEATHER_CONDITION = "wx_cond";
-    private const KEY_WEATHER_HUMIDITY  = "wx_hum";
-    private const KEY_WEATHER_TIMESTAMP = "wx_ts";
+    private static const KEY_WEATHER_TEMP      = "wx_temp";
+    private static const KEY_WEATHER_CONDITION = "wx_cond";
+    private static const KEY_WEATHER_HUMIDITY  = "wx_hum";
+    private static const KEY_WEATHER_TIMESTAMP = "wx_ts";
 
     // 30 minutes in milliseconds — do not fetch more often.
     // CLAUDE.md Section 4.2: MAX_WEATHER_AGE_MS enforced here.
