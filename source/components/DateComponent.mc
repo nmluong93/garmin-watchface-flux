@@ -17,9 +17,10 @@ class DateComponent {
         var cx = dc.getWidth() / 2;
         var cy = dc.getHeight() / 2;
 
-        var dow   = DAY_NAMES[snapshot.dayOfWeek];
+        // Gregorian day_of_week is 1 (Sunday) .. 7 (Saturday); month is 1 .. 12.
+        var dow   = DAY_NAMES[MathUtils.clamp(snapshot.dayOfWeek - 1, 0, 6)];
         var day   = snapshot.dayOfMonth.format("%02d");
-        var month = MONTH_NAMES[snapshot.month - 1];
+        var month = MONTH_NAMES[MathUtils.clamp(snapshot.month - 1, 0, 11)];
 
         var dateStr = dow + " " + day + " " + month;
 

@@ -15,7 +15,7 @@ class SensorSnapshot {
     public var second      as Number;
 
     // Date
-    public var dayOfWeek   as Number;  // 0 = Sunday
+    public var dayOfWeek   as Number;  // 1 = Sunday .. 7 = Saturday
     public var dayOfMonth  as Number;
     public var month       as Number;
     public var year        as Number;
@@ -56,7 +56,7 @@ class SensorSnapshot {
         hour              = (data[:hour]              != null) ? data[:hour]              as Number  : 0;
         minute            = (data[:minute]            != null) ? data[:minute]            as Number  : 0;
         second            = (data[:second]            != null) ? data[:second]            as Number  : 0;
-        dayOfWeek         = (data[:dayOfWeek]         != null) ? data[:dayOfWeek]         as Number  : 0;
+        dayOfWeek         = (data[:dayOfWeek]         != null) ? data[:dayOfWeek]         as Number  : 1;
         dayOfMonth        = (data[:dayOfMonth]        != null) ? data[:dayOfMonth]        as Number  : 1;
         month             = (data[:month]             != null) ? data[:month]             as Number  : 1;
         year              = (data[:year]              != null) ? data[:year]              as Number  : 2024;

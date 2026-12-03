@@ -123,7 +123,7 @@ class MetricsComponent {
     }
 
     private function _formatSteps(steps as Number) as String {
-        if (steps >= 10000) { return (steps / 1000).format("%.1f") + "k"; }
+        if (steps >= 10000) { return (steps / 1000.0f).format("%.1f") + "k"; }
         return steps.toString();
     }
 
