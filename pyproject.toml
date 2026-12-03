@@ -1,0 +1,15 @@
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = [
+    "--tb=short",          # concise tracebacks
+    "--strict-markers",    # fail on unknown markers
+    "-v",                  # verbose: show each test name
+]
+
+[tool.coverage.run]
+source = ["tests"]
+omit = ["tests/conftest.py"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false

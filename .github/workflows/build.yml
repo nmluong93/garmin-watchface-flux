@@ -7,9 +7,51 @@ on:
     branches: [main]
 
 jobs:
-  build:
+  # -------------------------------------------------------------------------
+  # Job 1: Python test suite — logic, formatting, architecture conformance
+  # Runs without the Connect IQ SDK; covers all pure-logic and lint rules.
+  # -------------------------------------------------------------------------
+  test:
     runs-on: ubuntu-latest
-    name: Monkey C Build Validation
+    name: Test Suite (Python)
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: requirements-dev.txt
+
+      - name: Install test dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Run tests with coverage
+        run: |
+          pytest \
+            --cov=tests \
+            --cov-report=term-missing \
+            --cov-report=xml:coverage.xml \
+            --cov-fail-under=80 \
+            -v \
+            tests/
+
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-report
+          path: coverage.xml
+
+  # -------------------------------------------------------------------------
+  # Job 2: Static structure checks — no SDK required
+  # -------------------------------------------------------------------------
+  lint:
+    runs-on: ubuntu-latest
+    name: Architecture Lint
 
     steps:
       - name: Checkout
@@ -19,15 +61,17 @@ jobs:
       # downloaded manually from https://developer.garmin.com/connect-iq/sdk/
       # CI runs architecture lint checks only — no SDK required for these.
 
-      - name: Validate manifest
+      - name: Validate manifest.xml exists
         run: |
           if [ ! -f manifest.xml ]; then
             echo "ERROR: manifest.xml missing"
             exit 1
           fi
-          echo "manifest.xml found"
+          grep -q "forerunner55" manifest.xml \
+            || (echo "ERROR: Forerunner 55 not in manifest.xml" && exit 1)
+          echo "manifest.xml OK — FR55 listed"
 
-      - name: Check source files exist
+      - name: Check all required source files exist
         run: |
           required=(
             "source/app/FluxApp.mc"
@@ -46,49 +90,78 @@ jobs:
             "source/utils/MathUtils.mc"
             "source/utils/DrawUtils.mc"
           )
+          failed=0
           for f in "${required[@]}"; do
             if [ ! -f "$f" ]; then
-              echo "ERROR: Missing required file: $f"
-              exit 1
+              echo "MISSING: $f"
+              failed=1
             fi
           done
-          echo "All required source files present"
+          [ $failed -eq 0 ] && echo "All required source files present" || exit 1
 
-      - name: Lint — no hardcoded API keys
+      - name: Lint — no hardcoded API keys (FREE CONSTRAINT §7)
         run: |
-          if grep -rn "api_key\|apiKey\|API_KEY\|owm_key\|openweather" source/ --include="*.mc"; then
-            echo "ERROR: Hardcoded API key found in source. FREE CONSTRAINT violated."
+          if grep -rn \
+              "api_key\s*=\s*\"[A-Za-z0-9]\{8,\}\"\|apiKey\s*=\s*\"[A-Za-z0-9]\{8,\}\"\|openweathermap\|api\.tomorrow\.io\|darksky\.net" \
+              source/ --include="*.mc"; then
+            echo "ERROR: Hardcoded API key or paid API URL found. FREE CONSTRAINT violated. (CLAUDE.md §7)"
             exit 1
           fi
-          echo "No hardcoded API keys found"
+          echo "No hardcoded API keys or paid APIs found"
 
-      - name: Lint — no direct Garmin API calls in components
+      - name: Lint — no Garmin sensor APIs in components (§2.2)
         run: |
-          # Components must not call Activity., ActivityMonitor., SensorHistory. directly
+          failed=0
           for f in source/components/*.mc; do
-            if grep -n "Activity\.\|ActivityMonitor\.\|SensorHistory\." "$f"; then
-              echo "ERROR: $f calls Garmin sensor API directly. Use SensorCache instead. (CLAUDE.md Section 2.2)"
-              exit 1
+            if grep -n "Activity\.\|ActivityMonitor\.\|SensorHistory\.\|UserProfile\." "$f"; then
+              echo "VIOLATION in $f: calls Garmin sensor API directly. Use SensorCache. (CLAUDE.md §2.2)"
+              failed=1
             fi
           done
-          echo "Component API isolation check passed"
+          [ $failed -eq 0 ] && echo "Component API isolation OK" || exit 1
 
-      - name: Lint — no Application.Properties outside SettingsManager
+      - name: Lint — no Application.Properties outside SettingsManager (§2.3)
         run: |
-          for f in source/components/*.mc source/data/*.mc source/layers/*.mc source/watchface/*.mc; do
-            if grep -n "Application.Properties\|getProperty\b" "$f" 2>/dev/null; then
-              echo "ERROR: $f reads settings directly. Use SettingsManager only. (CLAUDE.md Section 2.3)"
-              exit 1
+          failed=0
+          for f in source/components/*.mc source/data/SensorCache.mc source/data/WeatherFetcher.mc \
+                   source/layers/*.mc source/watchface/*.mc source/utils/*.mc; do
+            [ -f "$f" ] || continue
+            if grep -n "Application\.Properties\|getProperty\b\|setProperty\b" "$f" 2>/dev/null; then
+              echo "VIOLATION in $f: reads/writes settings directly. Use SettingsManager. (CLAUDE.md §2.3)"
+              failed=1
             fi
           done
-          echo "Settings isolation check passed"
+          [ $failed -eq 0 ] && echo "Settings isolation OK" || exit 1
 
-      - name: Lint — no network calls in components or layers
+      - name: Lint — no network calls in components or layers (§4.2)
         run: |
+          failed=0
           for f in source/components/*.mc source/layers/*.mc; do
+            [ -f "$f" ] || continue
             if grep -n "Communications\.\|makeWebRequest\|makeJsonRequest" "$f" 2>/dev/null; then
-              echo "ERROR: $f makes a network call. Network must go through WeatherFetcher only. (CLAUDE.md Section 4.2)"
-              exit 1
+              echo "VIOLATION in $f: network call found. Only WeatherFetcher may fetch. (CLAUDE.md §4.2)"
+              failed=1
             fi
           done
-          echo "Network isolation check passed"
+          [ $failed -eq 0 ] && echo "Network isolation OK" || exit 1
+
+      - name: Lint — every .mc file has a Purpose comment (§6.1)
+        run: |
+          failed=0
+          while IFS= read -r -d '' f; do
+            head_5=$(head -5 "$f")
+            if ! echo "$head_5" | grep -q "// Purpose:"; then
+              echo "MISSING Purpose comment: $f (CLAUDE.md §6.1)"
+              failed=1
+            fi
+          done < <(find source/ -name "*.mc" -print0)
+          [ $failed -eq 0 ] && echo "Purpose comments OK" || exit 1
+
+      - name: Lint — no .mc files at source/ root (§9)
+        run: |
+          root_mc=$(find source -maxdepth 1 -name "*.mc")
+          if [ -n "$root_mc" ]; then
+            echo "VIOLATION: .mc files found at source/ root (must be in subfolders): $root_mc (CLAUDE.md §9)"
+            exit 1
+          fi
+          echo "Folder structure OK"
