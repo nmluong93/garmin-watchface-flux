@@ -22,6 +22,7 @@ class SensorSnapshot {
 
     // Activity
     public var steps       as Number;
+    public var distanceCm  as Number;  // today's distance in centimetres
     public var stepsGoal   as Number;
     public var calories    as Number;
     public var floorsClimbed as Number;
@@ -61,6 +62,7 @@ class SensorSnapshot {
         month             = (data[:month]             != null) ? data[:month]             as Number  : 1;
         year              = (data[:year]              != null) ? data[:year]              as Number  : 2024;
         steps             = (data[:steps]             != null) ? data[:steps]             as Number  : 0;
+        distanceCm        = (data[:distanceCm]        != null) ? data[:distanceCm]        as Number  : 0;
         stepsGoal         = (data[:stepsGoal]         != null) ? data[:stepsGoal]         as Number  : 0;
         calories          = (data[:calories]          != null) ? data[:calories]          as Number  : 0;
         floorsClimbed     = (data[:floorsClimbed]     != null) ? data[:floorsClimbed]     as Number  : 0;

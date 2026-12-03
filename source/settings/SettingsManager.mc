@@ -19,6 +19,7 @@ const FIELD_SPO2          = 8;
 const FIELD_NOTIFICATIONS = 9;
 const FIELD_SUNRISE       = 10;
 const FIELD_SUNSET        = 11;
+const FIELD_DISTANCE      = 12;
 const FIELD_NONE          = 99;
 
 class SettingsManager {

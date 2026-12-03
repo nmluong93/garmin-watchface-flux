@@ -37,5 +37,6 @@
     <string id="FieldNotifications">Notifications</string>
     <string id="FieldSunrise">Sunrise</string>
     <string id="FieldSunset">Sunset</string>
+    <string id="FieldDistance">Distance</string>
     <string id="FieldNone">None</string>
 </strings>

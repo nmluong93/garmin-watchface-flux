@@ -1,4 +1,4 @@
-// Purpose: Stateless renderer for 4 configurable data fields (steps, HR, battery, etc.)
+// Purpose: Stateless renderer for the data fields around the time (steps, HR, battery, etc.)
 // CLAUDE.md ref: Section 2.1 — Stateless. Section 5 — fields driven by SettingsManager only.
 
 import Toybox.Graphics;
@@ -8,110 +8,99 @@ class MetricsComponent {
 
     function initialize() {}
 
-    // Draw the data fields around the time: three above, three below.
-    // Which fields appear is fully controlled by SettingsManager — no hardcoding.
+    // Draw the data fields around the time, compact values without labels:
+    //   battery (top) / distance + calories / [weather] + notifications /
+    //   TIME / HR + body battery beside the side gauges / steps (bottom).
+    // Positions are tuned for a 208x208 round screen; all text is vertically centred.
     function draw(dc as Dc, snapshot as SensorSnapshot) as Void {
-        var w  = dc.getWidth();
-        var h  = dc.getHeight();
-        var cx = w / 2;
-        var cy = h / 2;
+        var cx = dc.getWidth() / 2;
+        var cy = dc.getHeight() / 2;
 
-        // Steps across the top, HR + body battery beside it, battery + notifications
-        // under the time, calories at the bottom. One line each to fit 208x208 round.
-        _drawField(dc, cx,      cy - 78, FIELD_STEPS,         snapshot);
-        _drawField(dc, cx - 46, cy - 60, FIELD_HEART_RATE,    snapshot);
-        _drawField(dc, cx + 46, cy - 60, FIELD_BODY_BATTERY,  snapshot);
-        _drawField(dc, cx - 44, cy + 50, FIELD_BATTERY,       snapshot);
-        _drawField(dc, cx + 44, cy + 50, FIELD_NOTIFICATIONS, snapshot);
-        _drawField(dc, cx,      cy + 72, FIELD_CALORIES,      snapshot);
+        _drawField(dc, cx + 6,  cy - 69, FIELD_BATTERY,       snapshot);
+        _drawField(dc, cx - 44, cy - 50, FIELD_DISTANCE,      snapshot);
+        _drawField(dc, cx + 44, cy - 50, FIELD_CALORIES,      snapshot);
+        _drawField(dc, cx + 44, cy - 30, FIELD_NOTIFICATIONS, snapshot);
+        _drawField(dc, cx - 50, cy + 48, FIELD_HEART_RATE,    snapshot);
+        _drawField(dc, cx + 50, cy + 48, FIELD_BODY_BATTERY,  snapshot);
+        _drawField(dc, cx,      cy + 78, FIELD_STEPS,         snapshot);
     }
 
     // -------------------------------------------------------------------------
     // Private
     // -------------------------------------------------------------------------
 
-    // Render a single data field: icon label + value.
+    // Render a single data field as one compact value (unit suffix where useful).
     // Adding a new field: add a case here and in SettingsManager — nowhere else.
     private function _drawField(
         dc as Dc, x as Number, y as Number, fieldId as Number, snapshot as SensorSnapshot
     ) as Void {
-        var label = "";
         var value = "";
         var color = Graphics.COLOR_WHITE;
 
         switch (fieldId) {
             case FIELD_STEPS:
-                label = "STP";
-                value = _formatSteps(snapshot.steps);
-                color = 0x00BFFF;
+                value = snapshot.steps.toString();
+                break;
+            case FIELD_DISTANCE:
+                value = (snapshot.distanceCm / 100000.0f).format("%.1f") + "km";
                 break;
             case FIELD_HEART_RATE:
-                label = "HR";
                 value = (snapshot.heartRate > 0) ? snapshot.heartRate.toString() : "--";
-                color = 0xFF4040;
                 break;
             case FIELD_CALORIES:
-                label = "CAL";
-                value = snapshot.calories.toString();
-                color = 0xFF8C00;
+                value = snapshot.calories.toString() + "kc";
                 break;
             case FIELD_BATTERY:
-                label = "BAT";
-                value = snapshot.batteryPercent.toString() + "%";
+                _drawBatteryIcon(dc, x - 14, y, snapshot.batteryPercent);
+                value = snapshot.batteryPercent.toString();
                 color = _batteryColor(snapshot.batteryPercent);
-                break;
+                dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+                dc.drawText(x, y, Graphics.FONT_XTINY, value,
+                            Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+                return;
             case FIELD_FLOORS:
-                label = "FLR";
-                value = snapshot.floorsClimbed.toString();
-                color = 0xAAAAAA;
+                value = snapshot.floorsClimbed.toString() + "fl";
                 break;
             case FIELD_ACTIVE_MIN:
-                label = "ACT";
-                value = snapshot.activeMinutes.toString();
-                color = 0x00FF7F;
+                value = snapshot.activeMinutes.toString() + "m";
                 break;
             case FIELD_BODY_BATTERY:
-                label = "BB";
                 value = (snapshot.bodyBattery >= 0) ? snapshot.bodyBattery.toString() : "--";
-                color = 0x9370DB;
                 break;
             case FIELD_STRESS:
-                label = "STR";
                 value = (snapshot.stress >= 0) ? snapshot.stress.toString() : "--";
-                color = 0xFF6347;
                 break;
             case FIELD_SPO2:
-                label = "O2";
                 value = (snapshot.spo2 >= 0) ? snapshot.spo2.toString() + "%" : "--";
-                color = 0x00CED1;
                 break;
             case FIELD_NOTIFICATIONS:
-                label = "NTF";
-                value = snapshot.notificationCount.toString();
-                color = 0xFFD700;
+                value = snapshot.notificationCount.toString() + " msg";
                 break;
             case FIELD_SUNRISE:
-                label = "UP";
                 value = _formatMinutes(snapshot.sunriseMinutes);
-                color = 0xFFD700;
                 break;
             case FIELD_SUNSET:
-                label = "DN";
                 value = _formatMinutes(snapshot.sunsetMinutes);
-                color = 0xFF8C00;
                 break;
             case FIELD_NONE:
             default:
                 return; // Nothing to draw
         }
 
-        // Label (grey) right of centre-gap, value (colour) left-aligned after it.
-        dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x - 2, y, Graphics.FONT_XTINY, label,
-                    Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x + 2, y, Graphics.FONT_XTINY, value,
-                    Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(x, y, Graphics.FONT_XTINY, value, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+    }
+
+    // Small battery outline (16x9) with a fill proportional to charge.
+    private function _drawBatteryIcon(dc as Dc, x as Number, y as Number, pct as Number) as Void {
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(1);
+        dc.drawRectangle(x - 8, y - 4, 15, 9);
+        dc.fillRectangle(x + 7, y - 2, 2, 5);
+        var fillW = (11 * MathUtils.clamp(pct, 0, 100)) / 100;
+        if (fillW > 0) {
+            dc.fillRectangle(x - 6, y - 2, fillW, 5);
+        }
     }
 
     private function _formatSteps(steps as Number) as String {

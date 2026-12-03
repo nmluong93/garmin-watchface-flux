@@ -40,6 +40,10 @@ class SensorCache {
             // Optional members: reading one the device lacks (e.g. floorsClimbed on the
             // barometer-less Forerunner 55) is a fatal Symbol Not Found error that
             // try/catch cannot catch, so every optional member is checked with `has`.
+            var distanceCm = 0;
+            if (activity has :distance && activity.distance != null) {
+                distanceCm = activity.distance;
+            }
             var floors = 0;
             if (activity has :floorsClimbed && activity.floorsClimbed != null) {
                 floors = activity.floorsClimbed;
@@ -68,6 +72,7 @@ class SensorCache {
                 :month            => now.month,
                 :year             => now.year,
                 :steps            => (activity.steps != null) ? activity.steps : 0,
+                :distanceCm       => distanceCm,
                 :stepsGoal        => stepsGoal,
                 :calories         => (activity.calories != null) ? activity.calories : 0,
                 :floorsClimbed    => floors,

@@ -9,28 +9,18 @@ class WeatherComponent {
 
     function initialize() {}
 
-    // Draw weather temperature and condition at top of watch face.
-    // If weatherIsValid is false, shows "--°" gracefully.
+    // Draw the temperature at the left of the row above the time.
+    // If weatherIsValid is false, shows "--°C" gracefully.
     function draw(dc as Dc, snapshot as SensorSnapshot) as Void {
         var cx = dc.getWidth() / 2;
         var cy = dc.getHeight() / 2;
 
-        if (!snapshot.weatherIsValid) {
-            dc.setColor(0x555555, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx + 40, cy - 40, Graphics.FONT_XTINY, "--°",
-                        Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-            return;
-        }
-
-        var tempStr  = snapshot.weatherTemp.toString() + "°";
-        var condIcon = _conditionIcon(snapshot.weatherCondition);
-
-        dc.setColor(0xCCCCCC, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx + 38, cy - 40, Graphics.FONT_XTINY, condIcon,
-                    Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+        // Left of the row just above the time, e.g. "27°C".
+        var tempStr = snapshot.weatherIsValid
+            ? snapshot.weatherTemp.toString() + "°C" : "--°C";
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx + 42, cy - 40, Graphics.FONT_XTINY, tempStr,
-                    Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(cx - 44, cy - 30, Graphics.FONT_XTINY, tempStr,
+                    Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     // -------------------------------------------------------------------------

@@ -1,4 +1,4 @@
-// Purpose: Stateless renderer for the progress arc/ring showing step goal completion.
+// Purpose: Stateless renderer for the small side gauges (heart rate, body battery).
 // CLAUDE.md ref: Section 2.1 — Stateless; receives SensorSnapshot, draws, returns.
 
 import Toybox.Graphics;
@@ -7,30 +7,49 @@ import Toybox.Math;
 
 class RingComponent {
 
-    private const RING_RADIUS      = 102;
-    private const RING_WIDTH       = 3;
-    private const START_ANGLE_DEG  = -90;  // Top of watch
-    private const FULL_ARC_DEG    = 360;
+    private const GAUGE_RADIUS = 17;
+    private const GAUGE_WIDTH  = 3;
+    private const GAUGE_SPAN   = 100;  // degrees of arc per gauge
 
     function initialize() {}
 
-    // Draw a step-progress arc around the edge of the watch face.
-    // Progress is clamped to [0.0, 1.0] — no overflow on goal exceeded.
+    // Draw two small side gauges hugging the HR and body-battery values below the time:
+    // left gauge opens to the right "(", right gauge opens to the left ")".
+    // Progress is clamped to [0.0, 1.0] — no overflow.
     function draw(dc as Dc, snapshot as SensorSnapshot) as Void {
         var cx = dc.getWidth() / 2;
         var cy = dc.getHeight() / 2;
+        var gy = cy + 48;
 
-        var progress = _clampProgress(snapshot.steps, snapshot.stepsGoal);
-        var arcDeg   = (FULL_ARC_DEG * progress).toNumber();
+        // Heart rate: 40..200 bpm mapped to 0..1
+        var hrProgress = (snapshot.heartRate > 0)
+            ? _clampProgress(snapshot.heartRate - 40, 160) : 0.0f;
+        _drawGauge(dc, cx - 50, gy, 180, hrProgress, 0xFF4040);
 
-        // Thin arc on the outer edge; the hour ticks in StaticLayer sit just inside it.
-        dc.setPenWidth(RING_WIDTH);
-        if (arcDeg > 0) {
-            // Progress ring (accent color based on % complete)
-            var color = _progressColor(progress);
+        // Body battery: 0..100
+        var bbProgress = (snapshot.bodyBattery >= 0)
+            ? _clampProgress(snapshot.bodyBattery, 100) : 0.0f;
+        _drawGauge(dc, cx + 50, gy, 0, bbProgress, 0x00BFFF);
+    }
+
+    // Arc of GAUGE_SPAN degrees centred on `midDeg` (0 = 3 o'clock, 180 = 9 o'clock),
+    // dim track plus a filled part proportional to `progress`, filling bottom-up.
+    private function _drawGauge(
+        dc as Dc, x as Number, y as Number, midDeg as Number, progress as Float, color as Number
+    ) as Void {
+        var half  = GAUGE_SPAN / 2;
+        var start = (midDeg == 180) ? midDeg + half : midDeg - half;  // bottom end
+        var fill  = (GAUGE_SPAN * progress).toNumber();
+        var dir   = (midDeg == 180) ? Graphics.ARC_CLOCKWISE : Graphics.ARC_COUNTER_CLOCKWISE;
+        var end   = (midDeg == 180) ? start - GAUGE_SPAN : start + GAUGE_SPAN;
+
+        dc.setPenWidth(GAUGE_WIDTH);
+        dc.setColor(Graphics.COLOR_DK_GRAY, Graphics.COLOR_TRANSPARENT);
+        dc.drawArc(x, y, GAUGE_RADIUS, dir, start, end);
+        if (fill > 0) {
+            var fillEnd = (midDeg == 180) ? start - fill : start + fill;
             dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-            dc.drawArc(cx, cy, RING_RADIUS, Graphics.ARC_CLOCKWISE,
-                       START_ANGLE_DEG, START_ANGLE_DEG - arcDeg);
+            dc.drawArc(x, y, GAUGE_RADIUS, dir, start, fillEnd);
         }
     }
 

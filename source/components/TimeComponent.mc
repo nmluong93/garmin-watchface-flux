@@ -19,7 +19,7 @@ class TimeComponent {
         var timeStr = hour + ":" + minute;
 
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, cy + 2, Graphics.FONT_NUMBER_THAI_HOT, timeStr,
+        dc.drawText(cx, cy + 4, Graphics.FONT_NUMBER_MEDIUM, timeStr,
                     Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
@@ -35,7 +35,7 @@ class TimeComponent {
 
         var secStr = snapshot.second.format("%02d");
         dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx + 80, cy + 30, Graphics.FONT_XTINY, secStr,
+        dc.drawText(cx + 78, cy + 26, Graphics.FONT_XTINY, secStr,
                     Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
@@ -47,7 +47,7 @@ class TimeComponent {
 
         var timeStr = snapshot.hour.format("%02d") + ":" + snapshot.minute.format("%02d");
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, cy + 4, Graphics.FONT_NUMBER_HOT, timeStr,
+        dc.drawText(cx, cy + 4, Graphics.FONT_NUMBER_MEDIUM, timeStr,
                     Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 }

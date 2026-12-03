@@ -12,7 +12,7 @@ class DateComponent {
 
     function initialize() {}
 
-    // Draw "WED 3" at the left of the row above the time.
+    // Draw "WED 3" centred just below the time.
     function draw(dc as Dc, snapshot as SensorSnapshot) as Void {
         var cx = dc.getWidth() / 2;
         var cy = dc.getHeight() / 2;
@@ -20,7 +20,7 @@ class DateComponent {
         var dateStr = getDayName(snapshot.dayOfWeek) + " " + snapshot.dayOfMonth.toString();
 
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx - 40, cy - 40, Graphics.FONT_XTINY, dateStr,
+        dc.drawText(cx, cy + 36, Graphics.FONT_XTINY, dateStr,
                     Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 

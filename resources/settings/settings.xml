@@ -48,6 +48,7 @@
             <listEntry value="9">@Strings.FieldNotifications</listEntry>
             <listEntry value="10">@Strings.FieldSunrise</listEntry>
             <listEntry value="11">@Strings.FieldSunset</listEntry>
+            <listEntry value="12">@Strings.FieldDistance</listEntry>
             <listEntry value="99">@Strings.FieldNone</listEntry>
         </settingConfig>
     </setting>
@@ -66,6 +67,7 @@
             <listEntry value="9">@Strings.FieldNotifications</listEntry>
             <listEntry value="10">@Strings.FieldSunrise</listEntry>
             <listEntry value="11">@Strings.FieldSunset</listEntry>
+            <listEntry value="12">@Strings.FieldDistance</listEntry>
             <listEntry value="99">@Strings.FieldNone</listEntry>
         </settingConfig>
     </setting>
@@ -84,6 +86,7 @@
             <listEntry value="9">@Strings.FieldNotifications</listEntry>
             <listEntry value="10">@Strings.FieldSunrise</listEntry>
             <listEntry value="11">@Strings.FieldSunset</listEntry>
+            <listEntry value="12">@Strings.FieldDistance</listEntry>
             <listEntry value="99">@Strings.FieldNone</listEntry>
         </settingConfig>
     </setting>
@@ -102,6 +105,7 @@
             <listEntry value="9">@Strings.FieldNotifications</listEntry>
             <listEntry value="10">@Strings.FieldSunrise</listEntry>
             <listEntry value="11">@Strings.FieldSunset</listEntry>
+            <listEntry value="12">@Strings.FieldDistance</listEntry>
             <listEntry value="99">@Strings.FieldNone</listEntry>
         </settingConfig>
     </setting>
