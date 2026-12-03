@@ -48,22 +48,34 @@ class SensorCache {
                 if (set  != null) { sunsetMin  = (set  / 60).toNumber() % 1440; }
             }
 
-            _snapshot = new SensorSnapshot(
-                now.hour, now.min, now.sec,
-                now.day_of_week, now.day, now.month, now.year,
-                (activity.steps != null) ? activity.steps : 0,
-                stepsGoal,
-                (activity.calories != null) ? activity.calories : 0,
-                (activity.floorsClimbed != null) ? activity.floorsClimbed : 0,
-                (activity.activeMinutesWeek != null) ? activity.activeMinutesWeek.total : 0,
-                hr, stress, bb, spo2,
-                stats.battery.toNumber(),
-                stats.batteryInDays,
-                stats.charging,
-                device.notificationCount,
-                _weatherTemp, _weatherCond, _weatherHum, _weatherValid,
-                sunriseMin, sunsetMin
-            );
+            _snapshot = new SensorSnapshot({
+                :hour             => now.hour,
+                :minute           => now.min,
+                :second           => now.sec,
+                :dayOfWeek        => now.day_of_week,
+                :dayOfMonth       => now.day,
+                :month            => now.month,
+                :year             => now.year,
+                :steps            => (activity.steps != null) ? activity.steps : 0,
+                :stepsGoal        => stepsGoal,
+                :calories         => (activity.calories != null) ? activity.calories : 0,
+                :floorsClimbed    => (activity.floorsClimbed != null) ? activity.floorsClimbed : 0,
+                :activeMinutes    => (activity.activeMinutesWeek != null) ? activity.activeMinutesWeek.total : 0,
+                :heartRate        => hr,
+                :stress           => stress,
+                :bodyBattery      => bb,
+                :spo2             => spo2,
+                :batteryPercent   => stats.battery.toNumber(),
+                :batteryDays      => stats.batteryInDays,
+                :isCharging       => stats.charging,
+                :notificationCount => device.notificationCount,
+                :weatherTemp      => _weatherTemp,
+                :weatherCondition => _weatherCond,
+                :weatherHumidity  => _weatherHum,
+                :weatherIsValid   => _weatherValid,
+                :sunriseMinutes   => sunriseMin,
+                :sunsetMinutes    => sunsetMin
+            });
         } catch (ex instanceof Lang.Exception) {
             // Silent fallback: keep previous snapshot if refresh fails
         }

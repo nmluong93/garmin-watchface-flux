@@ -1,10 +1,12 @@
 // Purpose: Immutable data bag holding one consistent point-in-time reading of all sensor data.
 // CLAUDE.md ref: Section 2.2 — Components receive a SensorSnapshot; they never read APIs directly.
+// NOTE: Monkey C limits initialize() to 9 arguments max. We use a Dictionary for all fields.
 
 import Toybox.Lang;
 
 // All fields are read-only after construction.
 // Components draw from this snapshot — they must not hold a reference across frames.
+// Usage: var snap = new SensorSnapshot({:hour => 12, :minute => 0, ...});
 class SensorSnapshot {
 
     // Time
@@ -47,43 +49,35 @@ class SensorSnapshot {
     public var sunriseMinutes  as Number;  // minutes since midnight, -1 if unavailable
     public var sunsetMinutes   as Number;
 
-    function initialize(
-        hour as Number, minute as Number, second as Number,
-        dayOfWeek as Number, dayOfMonth as Number, month as Number, year as Number,
-        steps as Number, stepsGoal as Number, calories as Number,
-        floorsClimbed as Number, activeMinutes as Number,
-        heartRate as Number, stress as Number, bodyBattery as Number, spo2 as Number,
-        batteryPercent as Number, batteryDays as Float, isCharging as Boolean,
-        notificationCount as Number,
-        weatherTemp as Number, weatherCondition as Number,
-        weatherHumidity as Number, weatherIsValid as Boolean,
-        sunriseMinutes as Number, sunsetMinutes as Number
-    ) {
-        self.hour             = hour;
-        self.minute           = minute;
-        self.second           = second;
-        self.dayOfWeek        = dayOfWeek;
-        self.dayOfMonth       = dayOfMonth;
-        self.month            = month;
-        self.year             = year;
-        self.steps            = steps;
-        self.stepsGoal        = stepsGoal;
-        self.calories         = calories;
-        self.floorsClimbed    = floorsClimbed;
-        self.activeMinutes    = activeMinutes;
-        self.heartRate        = heartRate;
-        self.stress           = stress;
-        self.bodyBattery      = bodyBattery;
-        self.spo2             = spo2;
-        self.batteryPercent   = batteryPercent;
-        self.batteryDays      = batteryDays;
-        self.isCharging       = isCharging;
-        self.notificationCount = notificationCount;
-        self.weatherTemp      = weatherTemp;
-        self.weatherCondition = weatherCondition;
-        self.weatherHumidity  = weatherHumidity;
-        self.weatherIsValid   = weatherIsValid;
-        self.sunriseMinutes   = sunriseMinutes;
-        self.sunsetMinutes    = sunsetMinutes;
+    // Accepts a Dictionary with all snapshot values.
+    // All keys are symbols matching field names (e.g. :hour, :minute, etc.)
+    // Missing keys default to safe zero/false values.
+    function initialize(data as Dictionary) {
+        hour              = (data[:hour]              != null) ? data[:hour]              as Number  : 0;
+        minute            = (data[:minute]            != null) ? data[:minute]            as Number  : 0;
+        second            = (data[:second]            != null) ? data[:second]            as Number  : 0;
+        dayOfWeek         = (data[:dayOfWeek]         != null) ? data[:dayOfWeek]         as Number  : 0;
+        dayOfMonth        = (data[:dayOfMonth]        != null) ? data[:dayOfMonth]        as Number  : 1;
+        month             = (data[:month]             != null) ? data[:month]             as Number  : 1;
+        year              = (data[:year]              != null) ? data[:year]              as Number  : 2024;
+        steps             = (data[:steps]             != null) ? data[:steps]             as Number  : 0;
+        stepsGoal         = (data[:stepsGoal]         != null) ? data[:stepsGoal]         as Number  : 0;
+        calories          = (data[:calories]          != null) ? data[:calories]          as Number  : 0;
+        floorsClimbed     = (data[:floorsClimbed]     != null) ? data[:floorsClimbed]     as Number  : 0;
+        activeMinutes     = (data[:activeMinutes]     != null) ? data[:activeMinutes]     as Number  : 0;
+        heartRate         = (data[:heartRate]         != null) ? data[:heartRate]         as Number  : -1;
+        stress            = (data[:stress]            != null) ? data[:stress]            as Number  : -1;
+        bodyBattery       = (data[:bodyBattery]       != null) ? data[:bodyBattery]       as Number  : -1;
+        spo2              = (data[:spo2]              != null) ? data[:spo2]              as Number  : -1;
+        batteryPercent    = (data[:batteryPercent]    != null) ? data[:batteryPercent]    as Number  : 0;
+        batteryDays       = (data[:batteryDays]       != null) ? data[:batteryDays]       as Float   : 0.0f;
+        isCharging        = (data[:isCharging]        != null) ? data[:isCharging]        as Boolean : false;
+        notificationCount = (data[:notificationCount] != null) ? data[:notificationCount] as Number  : 0;
+        weatherTemp       = (data[:weatherTemp]       != null) ? data[:weatherTemp]       as Number  : -999;
+        weatherCondition  = (data[:weatherCondition]  != null) ? data[:weatherCondition]  as Number  : 0;
+        weatherHumidity   = (data[:weatherHumidity]   != null) ? data[:weatherHumidity]   as Number  : -1;
+        weatherIsValid    = (data[:weatherIsValid]    != null) ? data[:weatherIsValid]    as Boolean : false;
+        sunriseMinutes    = (data[:sunriseMinutes]    != null) ? data[:sunriseMinutes]    as Number  : -1;
+        sunsetMinutes     = (data[:sunsetMinutes]     != null) ? data[:sunsetMinutes]     as Number  : -1;
     }
 }
