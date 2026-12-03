@@ -19,7 +19,8 @@ class WeatherComponent {
         var tempStr = snapshot.weatherIsValid
             ? snapshot.weatherTemp.toString() + "°C" : "--°C";
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx - 44, cy - 30, Graphics.FONT_XTINY, tempStr,
+        dc.drawText(cx - MetricsComponent.COL_X, cy + MetricsComponent.ROW_UPPER2,
+                    Graphics.FONT_XTINY, tempStr,
                     Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 

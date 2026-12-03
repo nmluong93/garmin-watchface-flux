@@ -6,6 +6,16 @@ import Toybox.Lang;
 
 class MetricsComponent {
 
+    // Layout grid (offsets from the screen centre), tuned for 208x208 round.
+    // Rows are 20 px apart above the time and below the date.
+    public static const COL_X      = 44;
+    public static const ROW_TOP    = -72;
+    public static const ROW_UPPER1 = -52;
+    public static const ROW_UPPER2 = -32;
+    public static const ROW_DATE   = 34;
+    public static const ROW_LOWER  = 60;
+    public static const ROW_BOTTOM = 80;
+
     function initialize() {}
 
     // Draw the data fields around the time, compact values without labels:
@@ -16,13 +26,15 @@ class MetricsComponent {
         var cx = dc.getWidth() / 2;
         var cy = dc.getHeight() / 2;
 
-        _drawField(dc, cx + 6,  cy - 69, FIELD_BATTERY,       snapshot);
-        _drawField(dc, cx - 44, cy - 50, FIELD_DISTANCE,      snapshot);
-        _drawField(dc, cx + 44, cy - 50, FIELD_CALORIES,      snapshot);
-        _drawField(dc, cx + 44, cy - 30, FIELD_NOTIFICATIONS, snapshot);
-        _drawField(dc, cx - 44, cy + 62, FIELD_HEART_RATE,    snapshot);
-        _drawField(dc, cx + 44, cy + 62, FIELD_BODY_BATTERY,  snapshot);
-        _drawField(dc, cx,      cy + 80, FIELD_STEPS,         snapshot);
+        // Grid shared with WeatherComponent / DateComponent / RingComponent:
+        // two columns at cx -/+ COL_X, rows ROW_* (see constants below).
+        _drawField(dc, cx,         cy + ROW_TOP,    FIELD_BATTERY,       snapshot);
+        _drawField(dc, cx - COL_X, cy + ROW_UPPER1, FIELD_DISTANCE,      snapshot);
+        _drawField(dc, cx + COL_X, cy + ROW_UPPER1, FIELD_CALORIES,      snapshot);
+        _drawField(dc, cx + COL_X, cy + ROW_UPPER2, FIELD_NOTIFICATIONS, snapshot);
+        _drawField(dc, cx - COL_X, cy + ROW_LOWER,  FIELD_HEART_RATE,    snapshot);
+        _drawField(dc, cx + COL_X, cy + ROW_LOWER,  FIELD_BODY_BATTERY,  snapshot);
+        _drawField(dc, cx,         cy + ROW_BOTTOM, FIELD_STEPS,         snapshot);
     }
 
     // -------------------------------------------------------------------------
@@ -51,10 +63,11 @@ class MetricsComponent {
                 value = snapshot.calories.toString() + "kc";
                 break;
             case FIELD_BATTERY:
-                _drawBatteryIcon(dc, x - 14, y, snapshot.batteryPercent);
+                // Icon + value centred as one group around x.
+                _drawBatteryIcon(dc, x - 12, y, snapshot.batteryPercent);
                 value = snapshot.batteryPercent.toString();
                 dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-                dc.drawText(x, y, Graphics.FONT_XTINY, value,
+                dc.drawText(x + 2, y, Graphics.FONT_XTINY, value,
                             Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
                 return;
             case FIELD_FLOORS:

@@ -19,17 +19,17 @@ class RingComponent {
     function draw(dc as Dc, snapshot as SensorSnapshot) as Void {
         var cx = dc.getWidth() / 2;
         var cy = dc.getHeight() / 2;
-        var gy = cy + 62;
+        var gy = cy + MetricsComponent.ROW_LOWER;
 
         // Heart rate: 40..200 bpm mapped to 0..1
         var hrProgress = (snapshot.heartRate > 0)
             ? _clampProgress(snapshot.heartRate - 40, 160) : 0.0f;
-        _drawGauge(dc, cx - 44, gy, 180, hrProgress, 0xFF4040);
+        _drawGauge(dc, cx - MetricsComponent.COL_X, gy, 180, hrProgress, 0xFF4040);
 
         // Body battery: 0..100
         var bbProgress = (snapshot.bodyBattery >= 0)
             ? _clampProgress(snapshot.bodyBattery, 100) : 0.0f;
-        _drawGauge(dc, cx + 44, gy, 0, bbProgress, 0x00BFFF);
+        _drawGauge(dc, cx + MetricsComponent.COL_X, gy, 0, bbProgress, 0x00BFFF);
     }
 
     // Arc of GAUGE_SPAN degrees centred on `midDeg` (0 = 3 o'clock, 180 = 9 o'clock),
