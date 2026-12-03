@@ -27,7 +27,7 @@ Fenix 8, Fenix 8S, Fenix 7 Pro AMOLED, Epix 2, Epix 2 Pro (42/47/51mm),
 Venu 3, Venu 3S, Vivoactive 5, Forerunner 265/265S/965, Enduro 3
 
 ### MIP
-Fenix 7, Fenix 7S, Fenix 7X, Fenix 7 Pro, Forerunner 255/255S/955
+Fenix 7, Fenix 7S, Fenix 7X, Fenix 7 Pro, **Forerunner 55**, Forerunner 255/255S/955
 
 ---
 
@@ -92,7 +92,51 @@ connectiq  # Launches the Connect IQ simulator
 ```
 
 ### Run on device
-Transfer `bin/flux.prg` via Garmin Express or sideload via USB.
+Transfer `bin/flux.prg` via Garmin Express or sideload via USB (see installation guide below).
+
+---
+
+## Installing on Your Garmin Watch
+
+No developer tools needed — just download the pre-built `.prg` file from CI and copy it to your watch.
+
+### Step 1 — Download the PRG file
+
+1. Go to the [**Actions tab**](https://github.com/nmluong93/garmin-watchface-flux/actions)
+2. Click the latest successful run
+3. Scroll to the bottom → **Artifacts** section
+4. Click **`flux-forerunner55-prg`** to download
+5. Unzip the downloaded file — you get `flux-forerunner55.prg`
+
+### Step 2 — Copy to your watch
+
+1. Connect your Forerunner 55 to your computer with its USB cable
+2. It mounts as a USB drive
+
+   > ⚠️ **Close Garmin Express completely first** (including the system tray / menu bar icon) — it locks the drive and blocks file access.
+
+   > 🍎 **macOS users**: if the watch doesn't appear in Finder, download [OpenMTP](https://openmtp.ganeshrvel.com/) (free) — it's the most reliable way to access Garmin drives on Mac.
+
+3. Open the watch drive and navigate to:
+   ```
+   GARMIN/APPS/
+   ```
+4. Copy `flux-forerunner55.prg` into that folder
+
+### Step 3 — Activate on the watch
+
+1. Safely eject the watch and unplug the USB cable
+2. On your Forerunner 55:
+   - Hold the **Up button**
+   - Select **Watch Face**
+   - Scroll to find **Flux**
+   - Press **Select** to activate it
+
+That's it — no app store, no phone pairing, no Garmin Express needed.
+
+---
+
+> **Note for other devices:** The CI currently builds for Forerunner 55. To build for another supported device (e.g. Fenix 7, Venu 3), fork the repo and change `--device forerunner55` in the `build-prg` CI job, or build locally with the SDK.
 
 ---
 
