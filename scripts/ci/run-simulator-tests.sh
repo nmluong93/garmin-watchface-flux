@@ -39,6 +39,9 @@ grep -o '"connectIQVersion": *"[^"]*"' "$HOME/.Garmin/ConnectIQ/Devices/$DEVICE_
 # copy against the official device only, so unknown ids elsewhere can't break the build.
 sed -i '/<iq:product /d' manifest.xml
 sed -i "s|<iq:products>|<iq:products>\n            <iq:product id=\"$DEVICE_ID\"/>|" manifest.xml
+# Same for device qualifiers in the jungle (e.g. "forerunner55.resourcePath"): the official
+# id is fr55, and monkeyc rejects qualifiers for devices it doesn't know.
+sed -i -E '/^forerunner55\./d' monkey.jungle
 
 openssl genrsa -out /tmp/key.pem 4096 2>/dev/null
 openssl pkcs8 -topk8 -inform PEM -outform DER -in /tmp/key.pem -out /tmp/key.der -nocrypt
