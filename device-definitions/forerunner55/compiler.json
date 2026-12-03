@@ -1,6 +1,6 @@
 {
     "deviceId": "forerunner55",
-    "displayName": "Forerunner® 55",
+    "displayName": "Forerunner\u00ae 55",
     "worldWidePartNumber": "006-B3869-00",
     "displayType": "mip",
     "displayWidth": 208,
@@ -40,13 +40,33 @@
             "number": "006-B3869-02",
             "firmwareVersion": "5.00",
             "connectIQVersion": "3.4.0"
+        },
+        {
+            "number": "006-B4033-00",
+            "firmwareVersion": "11.03",
+            "connectIQVersion": "3.4.0"
         }
     ],
     "appTypes": [
-        {"memoryLimit": 98304, "type": "watchFace"},
-        {"memoryLimit": 32768, "type": "datafield"},
-        {"memoryLimit": 131072, "type": "watchApp"},
-        {"memoryLimit": 65536, "type": "widget"},
-        {"memoryLimit": 32768, "type": "background"}
+        {
+            "memoryLimit": 98304,
+            "type": "watchFace"
+        },
+        {
+            "memoryLimit": 32768,
+            "type": "datafield"
+        },
+        {
+            "memoryLimit": 131072,
+            "type": "watchApp"
+        },
+        {
+            "memoryLimit": 65536,
+            "type": "widget"
+        },
+        {
+            "memoryLimit": 32768,
+            "type": "background"
+        }
     ]
 }
