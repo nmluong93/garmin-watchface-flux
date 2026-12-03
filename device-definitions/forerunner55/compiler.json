@@ -8,6 +8,7 @@
     "bitsPerPixel": 4,
     "deviceFamily": "round-208x208",
     "alphaBlendingSupport": false,
+    "launcherIconSize": 40,
     "palette": {
         "colors": [
             "000000",
