@@ -20,9 +20,9 @@ class MetricsComponent {
         _drawField(dc, cx - 44, cy - 50, FIELD_DISTANCE,      snapshot);
         _drawField(dc, cx + 44, cy - 50, FIELD_CALORIES,      snapshot);
         _drawField(dc, cx + 44, cy - 30, FIELD_NOTIFICATIONS, snapshot);
-        _drawField(dc, cx - 50, cy + 48, FIELD_HEART_RATE,    snapshot);
-        _drawField(dc, cx + 50, cy + 48, FIELD_BODY_BATTERY,  snapshot);
-        _drawField(dc, cx,      cy + 78, FIELD_STEPS,         snapshot);
+        _drawField(dc, cx - 44, cy + 62, FIELD_HEART_RATE,    snapshot);
+        _drawField(dc, cx + 44, cy + 62, FIELD_BODY_BATTERY,  snapshot);
+        _drawField(dc, cx,      cy + 80, FIELD_STEPS,         snapshot);
     }
 
     // -------------------------------------------------------------------------
