@@ -6,7 +6,7 @@
         launcherIcon="@Drawables.LauncherIcon"
         minSdkVersion="4.1.0"
         name="@Strings.AppName"
-        type="watchFace"
+        type="watchface"
         version="1.0.0">
 
         <iq:products>
