@@ -8,7 +8,7 @@ class MetricsComponent {
 
     // Layout grid (offsets from the screen centre), tuned for 208x208 round.
     // Side items hug a fixed centre gutter: icon next to the gutter, text outside it.
-    public static const GUTTER     = 6;    // half-width of the empty centre gap
+    public static const GUTTER     = 10;   // half-width of the empty centre gap
     public static const ICON_W     = 10;   // icon box width
     public static const COL_X      = 44;   // gauge centres
     public static const ROW_TOP    = -72;
