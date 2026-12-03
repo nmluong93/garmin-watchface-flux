@@ -83,20 +83,20 @@ class StaticLayer {
     private function _drawRingBackground(dc as Dc) as Void {
         var cx     = _width / 2;
         var cy     = _height / 2;
-        var radius = (_width / 2) - 8;
+        var radius = (_width / 2) - 12;  // just inside the step-progress ring
         var color  = _settings.getAccentColor();
 
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        dc.setPenWidth(3);
+        dc.setPenWidth(1);
         dc.drawCircle(cx, cy, radius);
     }
 
-    // Draw subtle separator lines between data field regions.
+    // Draw a short separator between the date and the lower data fields.
     private function _drawSeparators(dc as Dc) as Void {
         var cx = _width / 2;
-        dc.setColor(0x333333, Graphics.COLOR_TRANSPARENT);
+        var cy = _height / 2;
+        dc.setColor(Graphics.COLOR_DK_GRAY, Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(1);
-        // Horizontal separator below time
-        dc.drawLine(cx - 60, (_height / 2) + 35, cx + 60, (_height / 2) + 35);
+        dc.drawLine(cx - 50, cy + 32, cx + 50, cy + 32);
     }
 }

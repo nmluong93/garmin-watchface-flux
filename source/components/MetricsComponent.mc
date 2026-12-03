@@ -8,7 +8,7 @@ class MetricsComponent {
 
     function initialize() {}
 
-    // Draw 4 data fields in a 2x2 grid below the date.
+    // Draw 4 data fields: two above the date, two below the time.
     // Which fields appear is fully controlled by SettingsManager — no hardcoding.
     function draw(dc as Dc, snapshot as SensorSnapshot) as Void {
         var w  = dc.getWidth();
@@ -16,25 +16,15 @@ class MetricsComponent {
         var cx = w / 2;
         var cy = h / 2;
 
-        // 2x2 grid positions
-        var positions = [
-            [cx - 55, cy + 60],  // bottom-left
-            [cx + 55, cy + 60],  // bottom-right
-            [cx - 55, cy + 90],  // lower-left
-            [cx + 55, cy + 90],  // lower-right
-        ];
-
-        var fields = [
-            snapshot,  // field1 value resolved in _drawField
-            snapshot,
-            snapshot,
-            snapshot,
-        ];
-        // Fields drawn individually so each can be extended independently
-        _drawField(dc, positions[0][0], positions[0][1], FIELD_STEPS,         snapshot);
-        _drawField(dc, positions[1][0], positions[1][1], FIELD_HEART_RATE,    snapshot);
-        _drawField(dc, positions[2][0], positions[2][1], FIELD_BATTERY,       snapshot);
-        _drawField(dc, positions[3][0], positions[3][1], FIELD_NOTIFICATIONS, snapshot);
+        // Two fields above the date, two below the time. Each field is one line
+        // ("BAT 85%") so it fits inside the ring on a 208x208 round screen.
+        var dx    = 42;
+        var yTop  = cy - 54;
+        var yBot  = cy + 44;
+        _drawField(dc, cx - dx, yTop, FIELD_STEPS,         snapshot);
+        _drawField(dc, cx + dx, yTop, FIELD_HEART_RATE,    snapshot);
+        _drawField(dc, cx - dx, yBot, FIELD_BATTERY,       snapshot);
+        _drawField(dc, cx + dx, yBot, FIELD_NOTIFICATIONS, snapshot);
     }
 
     // -------------------------------------------------------------------------
@@ -116,10 +106,13 @@ class MetricsComponent {
                 return; // Nothing to draw
         }
 
-        dc.setColor(0x777777, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x, y, Graphics.FONT_XTINY, label, Graphics.TEXT_JUSTIFY_CENTER);
+        // Label (grey) right of centre-gap, value (colour) left-aligned after it.
+        dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(x - 2, y, Graphics.FONT_XTINY, label,
+                    Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x, y + 14, Graphics.FONT_TINY, value, Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(x + 2, y, Graphics.FONT_XTINY, value,
+                    Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     private function _formatSteps(steps as Number) as String {

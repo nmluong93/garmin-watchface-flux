@@ -12,7 +12,7 @@ class DateComponent {
 
     function initialize() {}
 
-    // Draw "WED 03 DEC" below the time.
+    // Draw "WED 03 DEC" just above the time.
     function draw(dc as Dc, snapshot as SensorSnapshot) as Void {
         var cx = dc.getWidth() / 2;
         var cy = dc.getHeight() / 2;
@@ -24,7 +24,8 @@ class DateComponent {
         var dateStr = dow + " " + day + " " + month;
 
         dc.setColor(0xAAAAAA, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, cy + 20, Graphics.FONT_TINY, dateStr, Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(cx, cy - 32, Graphics.FONT_TINY, dateStr,
+                    Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     // Input: Gregorian day_of_week, 1 (Sunday) .. 7 (Saturday).

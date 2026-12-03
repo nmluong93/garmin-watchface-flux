@@ -19,7 +19,8 @@ class TimeComponent {
         var timeStr = hour + ":" + minute;
 
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, cy - 20, Graphics.FONT_NUMBER_THAI_HOT, timeStr, Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(cx, cy + 4, Graphics.FONT_NUMBER_HOT, timeStr,
+                    Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     // Draw seconds — called in onPartialUpdate() with a clipped dc.
@@ -34,7 +35,8 @@ class TimeComponent {
 
         var secStr = snapshot.second.format("%02d");
         dc.setColor(0x888888, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, cy + 52, Graphics.FONT_TINY, secStr, Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(cx, cy + 66, Graphics.FONT_XTINY, secStr,
+                    Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     // AOD draw: white time on black, no seconds, no color.
@@ -45,6 +47,7 @@ class TimeComponent {
 
         var timeStr = snapshot.hour.format("%02d") + ":" + snapshot.minute.format("%02d");
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, cy - 20, Graphics.FONT_NUMBER_HOT, timeStr, Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(cx, cy + 4, Graphics.FONT_NUMBER_HOT, timeStr,
+                    Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 }

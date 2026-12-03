@@ -36,7 +36,7 @@ class FluxView extends WatchUi.WatchFace {
         // Pre-define the seconds dirty region to avoid allocation in onPartialUpdate
         var cx = dc.getWidth() / 2;
         var cy = dc.getHeight() / 2;
-        _secondsClipRect = [cx - 60, cy + 50, 120, 30]; // [x, y, width, height]
+        _secondsClipRect = [cx - 16, cy + 56, 32, 20]; // [x, y, width, height]
 
         // Render static layer once and cache it
         (_staticLayer as StaticLayer).render(dc);
