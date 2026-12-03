@@ -8,6 +8,7 @@
     "bitsPerPixel": 4,
     "deviceFamily": "round-208x208",
     "alphaBlendingSupport": false,
+    "orientation": "round",
     "launcherIcon": {
         "width": 40,
         "height": 40
