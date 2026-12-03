@@ -31,10 +31,10 @@ class MetricsComponent {
             snapshot,
         ];
         // Fields drawn individually so each can be extended independently
-        _drawField(dc, positions[0][0], positions[0][1], SettingsManager.FIELD_STEPS,         snapshot);
-        _drawField(dc, positions[1][0], positions[1][1], SettingsManager.FIELD_HEART_RATE,    snapshot);
-        _drawField(dc, positions[2][0], positions[2][1], SettingsManager.FIELD_BATTERY,       snapshot);
-        _drawField(dc, positions[3][0], positions[3][1], SettingsManager.FIELD_NOTIFICATIONS, snapshot);
+        _drawField(dc, positions[0][0], positions[0][1], FIELD_STEPS,         snapshot);
+        _drawField(dc, positions[1][0], positions[1][1], FIELD_HEART_RATE,    snapshot);
+        _drawField(dc, positions[2][0], positions[2][1], FIELD_BATTERY,       snapshot);
+        _drawField(dc, positions[3][0], positions[3][1], FIELD_NOTIFICATIONS, snapshot);
     }
 
     // -------------------------------------------------------------------------
@@ -51,67 +51,67 @@ class MetricsComponent {
         var color = Graphics.COLOR_WHITE;
 
         switch (fieldId) {
-            case SettingsManager.FIELD_STEPS:
+            case FIELD_STEPS:
                 label = "STP";
                 value = _formatSteps(snapshot.steps);
                 color = 0x00BFFF;
                 break;
-            case SettingsManager.FIELD_HEART_RATE:
+            case FIELD_HEART_RATE:
                 label = "HR";
                 value = (snapshot.heartRate > 0) ? snapshot.heartRate.toString() : "--";
                 color = 0xFF4040;
                 break;
-            case SettingsManager.FIELD_CALORIES:
+            case FIELD_CALORIES:
                 label = "CAL";
                 value = snapshot.calories.toString();
                 color = 0xFF8C00;
                 break;
-            case SettingsManager.FIELD_BATTERY:
+            case FIELD_BATTERY:
                 label = "BAT";
                 value = snapshot.batteryPercent.toString() + "%";
                 color = _batteryColor(snapshot.batteryPercent);
                 break;
-            case SettingsManager.FIELD_FLOORS:
+            case FIELD_FLOORS:
                 label = "FLR";
                 value = snapshot.floorsClimbed.toString();
                 color = 0xAAAAAA;
                 break;
-            case SettingsManager.FIELD_ACTIVE_MIN:
+            case FIELD_ACTIVE_MIN:
                 label = "ACT";
                 value = snapshot.activeMinutes.toString();
                 color = 0x00FF7F;
                 break;
-            case SettingsManager.FIELD_BODY_BATTERY:
+            case FIELD_BODY_BATTERY:
                 label = "BB";
                 value = (snapshot.bodyBattery >= 0) ? snapshot.bodyBattery.toString() : "--";
                 color = 0x9370DB;
                 break;
-            case SettingsManager.FIELD_STRESS:
+            case FIELD_STRESS:
                 label = "STR";
                 value = (snapshot.stress >= 0) ? snapshot.stress.toString() : "--";
                 color = 0xFF6347;
                 break;
-            case SettingsManager.FIELD_SPO2:
+            case FIELD_SPO2:
                 label = "O2";
                 value = (snapshot.spo2 >= 0) ? snapshot.spo2.toString() + "%" : "--";
                 color = 0x00CED1;
                 break;
-            case SettingsManager.FIELD_NOTIFICATIONS:
+            case FIELD_NOTIFICATIONS:
                 label = "NTF";
                 value = snapshot.notificationCount.toString();
                 color = 0xFFD700;
                 break;
-            case SettingsManager.FIELD_SUNRISE:
+            case FIELD_SUNRISE:
                 label = "UP";
                 value = _formatMinutes(snapshot.sunriseMinutes);
                 color = 0xFFD700;
                 break;
-            case SettingsManager.FIELD_SUNSET:
+            case FIELD_SUNSET:
                 label = "DN";
                 value = _formatMinutes(snapshot.sunsetMinutes);
                 color = 0xFF8C00;
                 break;
-            case SettingsManager.FIELD_NONE:
+            case FIELD_NONE:
             default:
                 return; // Nothing to draw
         }
