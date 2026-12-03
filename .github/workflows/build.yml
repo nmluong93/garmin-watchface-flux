@@ -266,7 +266,6 @@ jobs:
           mkdir -p bin
           monkeyc \
             --output bin/flux-forerunner55.prg \
-            --manifest manifest.xml \
             --jungle monkey.jungle \
             --device forerunner55 \
             --private-key developer_key.der \
