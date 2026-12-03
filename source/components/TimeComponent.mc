@@ -56,7 +56,7 @@ class TimeComponent {
         dc as Dc, cx as Number, cy as Number, snapshot as SensorSnapshot
     ) as Void {
         dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx + 78, cy + 26, Graphics.FONT_XTINY, snapshot.second.format("%02d"),
+        dc.drawText(cx + 72, cy + 34, Graphics.FONT_XTINY, snapshot.second.format("%02d"),
                     Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 }

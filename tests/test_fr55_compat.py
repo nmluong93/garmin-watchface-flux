@@ -42,6 +42,7 @@ FR55_OPTIONAL_SYMBOLS = {
     "createBufferedBitmap": "Graphics: API 4.0+ (FR55 is API 3.4)",
     "getVectorFont": "Graphics: API 4.2+ (FR55 is API 3.4)",
     "getSunrise": "Weather: API 4.1+ (FR55 is API 3.4)",
+    "getCurrentConditions": "Weather: API 3.2+, not on every device",
     "getSunset": "Weather: API 4.1+ (FR55 is API 3.4)",
 }
 

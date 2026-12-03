@@ -9,6 +9,7 @@ import Toybox.System;
 import Toybox.Time;
 import Toybox.Time.Gregorian;
 import Toybox.UserProfile;
+import Toybox.Weather;
 
 class SensorCache {
 
@@ -63,6 +64,22 @@ class SensorCache {
             var sunriseMin = -1;
             var sunsetMin  = -1;
 
+            // Weather: phone-pushed data (WeatherFetcher) wins; otherwise fall back to the
+            // watch's own Garmin weather, synced free by Garmin Connect (FREE CONSTRAINT:
+            // no API key, no network call from the watch face).
+            var wxTemp  = _weatherTemp;
+            var wxCond  = _weatherCond;
+            var wxHum   = _weatherHum;
+            var wxValid = _weatherValid;
+            if (!wxValid) {
+                var cc = _getGarminConditions();
+                if (cc != null && cc.temperature != null) {
+                    wxTemp  = cc.temperature.toNumber();
+                    wxHum   = (cc.relativeHumidity != null) ? cc.relativeHumidity.toNumber() : -1;
+                    wxValid = true;
+                }
+            }
+
             _snapshot = new SensorSnapshot({
                 :hour             => now.hour,
                 :minute           => now.min,
@@ -85,10 +102,10 @@ class SensorCache {
                 :batteryDays      => batteryDays,
                 :isCharging       => charging,
                 :notificationCount => device.notificationCount,
-                :weatherTemp      => _weatherTemp,
-                :weatherCondition => _weatherCond,
-                :weatherHumidity  => _weatherHum,
-                :weatherIsValid   => _weatherValid,
+                :weatherTemp      => wxTemp,
+                :weatherCondition => wxCond,
+                :weatherHumidity  => wxHum,
+                :weatherIsValid   => wxValid,
                 :sunriseMinutes   => sunriseMin,
                 :sunsetMinutes    => sunsetMin
             });
@@ -135,6 +152,16 @@ class SensorCache {
             }
         } catch (ex instanceof Lang.Exception) {}
         return -1;
+    }
+
+    // Garmin's own current conditions (API 3.2+), or null when unavailable.
+    private function _getGarminConditions() as Weather.CurrentConditions? {
+        try {
+            if (Toybox has :Weather && Weather has :getCurrentConditions) {
+                return Weather.getCurrentConditions();
+            }
+        } catch (ex instanceof Lang.Exception) {}
+        return null;
     }
 
     private function _getStress() as Number {
