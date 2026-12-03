@@ -252,13 +252,19 @@ jobs:
 
       - name: Pull device definitions from community resources image
         if: steps.devices-cache.outputs.cache-hit != 'true'
+        env:
+          # ghcr.io requires auth even for public images; GITHUB_TOKEN is enough
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mkdir -p ~/.Garmin/ConnectIQ/Devices
+          # Authenticate with ghcr.io using the built-in Actions token
+          echo "$GITHUB_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
           # Pull the image and copy only the /Devices folder (never run it)
           docker pull ghcr.io/matco/connectiq-tester-resources:2026-11-19 --quiet
           CONTAINER_ID=$(docker create ghcr.io/matco/connectiq-tester-resources:2026-11-19)
           docker cp "${CONTAINER_ID}:/Devices/." ~/.Garmin/ConnectIQ/Devices/
           docker rm "${CONTAINER_ID}"
+          docker logout ghcr.io
           echo "Device definitions installed:"
           ls ~/.Garmin/ConnectIQ/Devices/ | head -20
 
