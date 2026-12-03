@@ -17,5 +17,6 @@ enduro3.resourcePath = resources;resources/amoled
 
 # MIP-specific overrides
 fenix7.resourcePath = resources;resources/mip
+forerunner55.resourcePath = resources;resources/mip
 forerunner255.resourcePath = resources;resources/mip
 forerunner955.resourcePath = resources;resources/mip
