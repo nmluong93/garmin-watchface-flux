@@ -99,8 +99,8 @@ if command -v xwd >/dev/null; then
         # Put the target look (docs/reference) next to the simulator for review.
         ref="$REPO_DIR/docs/reference/fr55-expected-ui.jpg"
         if [[ -f "$ref" && -f "$OUT_DIR/simulator-screen.png" ]]; then
-            convert \( "$ref" -resize x440 \) \( "$OUT_DIR/simulator-screen.png" -resize x440 \) \
-                -background white -gravity center -splice 10x0 +append \
+            convert \( "$ref" -resize x440 -bordercolor white -border 6x0 \) \
+                \( "$OUT_DIR/simulator-screen.png" -resize x440 \) +append \
                 "$OUT_DIR/simulator-comparison.png" || true
         fi
     fi

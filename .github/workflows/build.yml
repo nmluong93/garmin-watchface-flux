@@ -211,13 +211,12 @@ jobs:
               echo "\`simulator-comparison.png\` = target look (docs/reference) | simulator."
             fi
           } >> "$GITHUB_STEP_SUMMARY"
-          img=bin/sim-results/simulator-comparison.png
-          [ -f "$img" ] || img=bin/sim-results/simulator-screen.png
-          if [ -f "$img" ]; then
+          for img in bin/sim-results/simulator-comparison.png bin/sim-results/simulator-screen.png; do
+            [ -f "$img" ] || continue
             echo "::group::$(basename "$img") (base64)"
             base64 -w0 "$img"; echo
             echo "::endgroup::"
-          fi
+          done
 
       - name: Upload simulator results
         if: always()
