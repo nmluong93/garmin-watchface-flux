@@ -1,0 +1,103 @@
+name: Build Check
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    name: Monkey C Build Validation
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java (required by Connect IQ SDK)
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Install Connect IQ SDK
+        run: |
+          wget -q https://developer.garmin.com/downloads/connect-iq/sdks/connectiq-sdk-lin-7.4.3-2024-07-30-96f0ee8ba.zip -O ciq-sdk.zip
+          mkdir -p $HOME/ciq-sdk
+          unzip -q ciq-sdk.zip -d $HOME/ciq-sdk
+          echo "$HOME/ciq-sdk/bin" >> $GITHUB_PATH
+
+      - name: Validate manifest
+        run: |
+          if [ ! -f manifest.xml ]; then
+            echo "ERROR: manifest.xml missing"
+            exit 1
+          fi
+          echo "manifest.xml found"
+
+      - name: Check source files exist
+        run: |
+          required=(
+            "source/app/FluxApp.mc"
+            "source/watchface/FluxView.mc"
+            "source/layers/StaticLayer.mc"
+            "source/layers/DynamicLayer.mc"
+            "source/data/SensorCache.mc"
+            "source/data/SensorSnapshot.mc"
+            "source/data/WeatherFetcher.mc"
+            "source/settings/SettingsManager.mc"
+            "source/components/TimeComponent.mc"
+            "source/components/DateComponent.mc"
+            "source/components/MetricsComponent.mc"
+            "source/components/WeatherComponent.mc"
+            "source/components/RingComponent.mc"
+            "source/utils/MathUtils.mc"
+            "source/utils/DrawUtils.mc"
+          )
+          for f in "${required[@]}"; do
+            if [ ! -f "$f" ]; then
+              echo "ERROR: Missing required file: $f"
+              exit 1
+            fi
+          done
+          echo "All required source files present"
+
+      - name: Lint — no hardcoded API keys
+        run: |
+          if grep -rn "api_key\|apiKey\|API_KEY\|owm_key\|openweather" source/ --include="*.mc"; then
+            echo "ERROR: Hardcoded API key found in source. FREE CONSTRAINT violated."
+            exit 1
+          fi
+          echo "No hardcoded API keys found"
+
+      - name: Lint — no direct Garmin API calls in components
+        run: |
+          # Components must not call Activity., ActivityMonitor., SensorHistory. directly
+          for f in source/components/*.mc; do
+            if grep -n "Activity\.\|ActivityMonitor\.\|SensorHistory\." "$f"; then
+              echo "ERROR: $f calls Garmin sensor API directly. Use SensorCache instead. (CLAUDE.md Section 2.2)"
+              exit 1
+            fi
+          done
+          echo "Component API isolation check passed"
+
+      - name: Lint — no Application.Properties outside SettingsManager
+        run: |
+          for f in source/components/*.mc source/data/*.mc source/layers/*.mc source/watchface/*.mc; do
+            if grep -n "Application.Properties\|getProperty\b" "$f" 2>/dev/null; then
+              echo "ERROR: $f reads settings directly. Use SettingsManager only. (CLAUDE.md Section 2.3)"
+              exit 1
+            fi
+          done
+          echo "Settings isolation check passed"
+
+      - name: Lint — no network calls in components or layers
+        run: |
+          for f in source/components/*.mc source/layers/*.mc; do
+            if grep -n "Communications\.\|makeWebRequest\|makeJsonRequest" "$f" 2>/dev/null; then
+              echo "ERROR: $f makes a network call. Network must go through WeatherFetcher only. (CLAUDE.md Section 4.2)"
+              exit 1
+            fi
+          done
+          echo "Network isolation check passed"

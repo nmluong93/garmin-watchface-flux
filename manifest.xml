@@ -1,0 +1,53 @@
+<?xml version="1.0"?>
+<iq:manifest xmlns:iq="http://www.garmin.com/xml/connectiq" version="3">
+    <iq:application
+        entry="FluxApp"
+        id="a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+        launcherIcon="@Drawables.LauncherIcon"
+        minSdkVersion="4.2.0"
+        name="@Strings.AppName"
+        type="watchFace"
+        version="1.0.0">
+
+        <iq:products>
+            <!-- AMOLED devices -->
+            <iq:product id="fenix8"/>
+            <iq:product id="fenix8s"/>
+            <iq:product id="fenix8solar"/>
+            <iq:product id="fenix7proamoled"/>
+            <iq:product id="epix2"/>
+            <iq:product id="epix2pro42mm"/>
+            <iq:product id="epix2pro47mm"/>
+            <iq:product id="epix2pro51mm"/>
+            <iq:product id="venu3"/>
+            <iq:product id="venu3s"/>
+            <iq:product id="vivoactive5"/>
+            <iq:product id="forerunner265"/>
+            <iq:product id="forerunner265s"/>
+            <iq:product id="forerunner965"/>
+            <iq:product id="enduro3"/>
+            <!-- MIP devices -->
+            <iq:product id="fenix7"/>
+            <iq:product id="fenix7s"/>
+            <iq:product id="fenix7x"/>
+            <iq:product id="fenix7pro"/>
+            <iq:product id="forerunner255"/>
+            <iq:product id="forerunner255s"/>
+            <iq:product id="forerunner955"/>
+        </iq:products>
+
+        <iq:permissions>
+            <iq:uses-permission id="Background"/>
+            <iq:uses-permission id="Communications"/>
+            <iq:uses-permission id="FitContributor"/>
+            <iq:uses-permission id="Location"/>
+            <iq:uses-permission id="SensorHistory"/>
+            <iq:uses-permission id="UserProfile"/>
+        </iq:permissions>
+
+        <iq:languages>
+            <iq:language>eng</iq:language>
+        </iq:languages>
+
+    </iq:application>
+</iq:manifest>

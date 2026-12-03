@@ -1,0 +1,109 @@
+<?xml version="1.0"?>
+<!-- Flux Watch Face — User Settings Schema -->
+<!-- CLAUDE.md ref: Section 5 — All settings defined here. Keys match SettingsManager constants. -->
+<!-- FREE CONSTRAINT: No paid feature gates. All settings are free to all users. -->
+<settings>
+
+    <!-- Accent Color: preset palette only, no paid custom hex -->
+    <setting propertyKey="accentColor" title="@Strings.AccentColorTitle">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.ColorBlue</listEntry>
+            <listEntry value="1">@Strings.ColorOrange</listEntry>
+            <listEntry value="2">@Strings.ColorGreen</listEntry>
+            <listEntry value="3">@Strings.ColorPink</listEntry>
+            <listEntry value="4">@Strings.ColorGold</listEntry>
+        </settingConfig>
+    </setting>
+
+    <!-- Seconds Ring: on/off — slight battery impact when on -->
+    <setting propertyKey="secondsEnabled" title="@Strings.SecondsTitle">
+        <settingConfig type="boolean"/>
+    </setting>
+
+    <!-- Weather Display -->
+    <setting propertyKey="weatherEnabled" title="@Strings.WeatherTitle">
+        <settingConfig type="boolean"/>
+    </setting>
+
+    <!-- Weather Unit -->
+    <setting propertyKey="weatherUnit" title="@Strings.WeatherUnitTitle">
+        <settingConfig type="list">
+            <listEntry value="C">@Strings.Celsius</listEntry>
+            <listEntry value="F">@Strings.Fahrenheit</listEntry>
+        </settingConfig>
+    </setting>
+
+    <!-- Data Field Slots 1–4 -->
+    <setting propertyKey="dataField1" title="@Strings.DataField1Title">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.FieldSteps</listEntry>
+            <listEntry value="1">@Strings.FieldHeartRate</listEntry>
+            <listEntry value="2">@Strings.FieldCalories</listEntry>
+            <listEntry value="3">@Strings.FieldBattery</listEntry>
+            <listEntry value="4">@Strings.FieldFloors</listEntry>
+            <listEntry value="5">@Strings.FieldActiveMin</listEntry>
+            <listEntry value="6">@Strings.FieldBodyBattery</listEntry>
+            <listEntry value="7">@Strings.FieldStress</listEntry>
+            <listEntry value="8">@Strings.FieldSpo2</listEntry>
+            <listEntry value="9">@Strings.FieldNotifications</listEntry>
+            <listEntry value="10">@Strings.FieldSunrise</listEntry>
+            <listEntry value="11">@Strings.FieldSunset</listEntry>
+            <listEntry value="99">@Strings.FieldNone</listEntry>
+        </settingConfig>
+    </setting>
+
+    <setting propertyKey="dataField2" title="@Strings.DataField2Title">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.FieldSteps</listEntry>
+            <listEntry value="1">@Strings.FieldHeartRate</listEntry>
+            <listEntry value="2">@Strings.FieldCalories</listEntry>
+            <listEntry value="3">@Strings.FieldBattery</listEntry>
+            <listEntry value="4">@Strings.FieldFloors</listEntry>
+            <listEntry value="5">@Strings.FieldActiveMin</listEntry>
+            <listEntry value="6">@Strings.FieldBodyBattery</listEntry>
+            <listEntry value="7">@Strings.FieldStress</listEntry>
+            <listEntry value="8">@Strings.FieldSpo2</listEntry>
+            <listEntry value="9">@Strings.FieldNotifications</listEntry>
+            <listEntry value="10">@Strings.FieldSunrise</listEntry>
+            <listEntry value="11">@Strings.FieldSunset</listEntry>
+            <listEntry value="99">@Strings.FieldNone</listEntry>
+        </settingConfig>
+    </setting>
+
+    <setting propertyKey="dataField3" title="@Strings.DataField3Title">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.FieldSteps</listEntry>
+            <listEntry value="1">@Strings.FieldHeartRate</listEntry>
+            <listEntry value="2">@Strings.FieldCalories</listEntry>
+            <listEntry value="3">@Strings.FieldBattery</listEntry>
+            <listEntry value="4">@Strings.FieldFloors</listEntry>
+            <listEntry value="5">@Strings.FieldActiveMin</listEntry>
+            <listEntry value="6">@Strings.FieldBodyBattery</listEntry>
+            <listEntry value="7">@Strings.FieldStress</listEntry>
+            <listEntry value="8">@Strings.FieldSpo2</listEntry>
+            <listEntry value="9">@Strings.FieldNotifications</listEntry>
+            <listEntry value="10">@Strings.FieldSunrise</listEntry>
+            <listEntry value="11">@Strings.FieldSunset</listEntry>
+            <listEntry value="99">@Strings.FieldNone</listEntry>
+        </settingConfig>
+    </setting>
+
+    <setting propertyKey="dataField4" title="@Strings.DataField4Title">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.FieldSteps</listEntry>
+            <listEntry value="1">@Strings.FieldHeartRate</listEntry>
+            <listEntry value="2">@Strings.FieldCalories</listEntry>
+            <listEntry value="3">@Strings.FieldBattery</listEntry>
+            <listEntry value="4">@Strings.FieldFloors</listEntry>
+            <listEntry value="5">@Strings.FieldActiveMin</listEntry>
+            <listEntry value="6">@Strings.FieldBodyBattery</listEntry>
+            <listEntry value="7">@Strings.FieldStress</listEntry>
+            <listEntry value="8">@Strings.FieldSpo2</listEntry>
+            <listEntry value="9">@Strings.FieldNotifications</listEntry>
+            <listEntry value="10">@Strings.FieldSunrise</listEntry>
+            <listEntry value="11">@Strings.FieldSunset</listEntry>
+            <listEntry value="99">@Strings.FieldNone</listEntry>
+        </settingConfig>
+    </setting>
+
+</settings>

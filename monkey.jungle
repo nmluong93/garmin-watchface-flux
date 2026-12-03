@@ -1,0 +1,21 @@
+# monkey.jungle — Flux Watch Face Build Configuration
+# See: https://developer.garmin.com/connect-iq/reference-guides/jungle-reference/
+
+project.manifest = manifest.xml
+
+# Base source and resources for all devices
+base.sourcePath = source
+base.resourcePath = resources
+
+# AMOLED-specific overrides
+fenix8.resourcePath = resources;resources/amoled
+epix2.resourcePath = resources;resources/amoled
+venu3.resourcePath = resources;resources/amoled
+forerunner265.resourcePath = resources;resources/amoled
+forerunner965.resourcePath = resources;resources/amoled
+enduro3.resourcePath = resources;resources/amoled
+
+# MIP-specific overrides
+fenix7.resourcePath = resources;resources/mip
+forerunner255.resourcePath = resources;resources/mip
+forerunner955.resourcePath = resources;resources/mip

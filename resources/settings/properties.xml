@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<!-- Default property values — applied when no user setting has been saved -->
+<!-- FREE CONSTRAINT: defaults must work without any user input or external service -->
+<properties>
+    <property id="accentColor"    type="number">0</property>
+    <property id="secondsEnabled" type="boolean">true</property>
+    <property id="weatherEnabled" type="boolean">true</property>
+    <property id="weatherUnit"    type="string">C</property>
+    <property id="dataField1"     type="number">0</property>  <!-- Steps -->
+    <property id="dataField2"     type="number">1</property>  <!-- Heart Rate -->
+    <property id="dataField3"     type="number">3</property>  <!-- Battery -->
+    <property id="dataField4"     type="number">9</property>  <!-- Notifications -->
+</properties>

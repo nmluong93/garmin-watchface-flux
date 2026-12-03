@@ -1,0 +1,22 @@
+# Connect IQ build artifacts
+bin/
+*.prg
+*.iq
+*.prg.debug.xml
+
+# IDE
+.idea/
+.vscode/settings.json
+*.iml
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Developer key (never commit)
+developer_key.der
+*.pem
+*.key
+
+# Simulator state
+simulator/

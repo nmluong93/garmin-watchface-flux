@@ -1,0 +1,5 @@
+<?xml version="1.0"?>
+<!-- Flux Watch Face Layout — declarative layout reference only -->
+<!-- Actual drawing is done in Monkey C components, not here -->
+<layout id="WatchFaceLayout">
+</layout>
