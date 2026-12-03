@@ -96,6 +96,13 @@ if command -v xwd >/dev/null; then
     if command -v convert >/dev/null && [[ -s /tmp/screen.xwd ]]; then
         # Trim the empty virtual-display background so the watch is what you see.
         convert xwd:/tmp/screen.xwd -trim +repage "$OUT_DIR/simulator-screen.png" || true
+        # Put the target look (docs/reference) next to the simulator for review.
+        ref="$REPO_DIR/docs/reference/fr55-expected-ui.jpg"
+        if [[ -f "$ref" && -f "$OUT_DIR/simulator-screen.png" ]]; then
+            convert \( "$ref" -resize x440 \) \( "$OUT_DIR/simulator-screen.png" -resize x440 \) \
+                -background white -gravity center -splice 10x0 +append \
+                "$OUT_DIR/simulator-comparison.png" || true
+        fi
     fi
 fi
 if kill -0 "$MONKEYDO_PID" 2>/dev/null; then
