@@ -22,11 +22,25 @@ class StaticLayer {
     // Render all static elements into the internal bitmap cache.
     // Call once in onLayout, and again only when settings change.
     function render(dc as Dc) as Void {
-        // Allocate offscreen bitmap
-        _cache = Graphics.createBufferedBitmap({
-            :width  => _width,
-            :height => _height
-        }).get() as Graphics.BufferedBitmap;
+        // Allocate offscreen bitmap. createBufferedBitmap() is API 4.0+; Forerunner 55
+        // is API 3.4, so fall back to the BufferedBitmap constructor there.
+        // A small palette keeps the bitmap at a few bits per pixel so it fits the
+        // watch face memory limit on API 3.x, where bitmaps use app heap.
+        var options = {
+            :width   => _width,
+            :height  => _height,
+            :palette => [
+                Graphics.COLOR_BLACK,
+                0x333333,
+                _settings.getAccentColor(),
+                Graphics.COLOR_WHITE
+            ]
+        };
+        if (Graphics has :createBufferedBitmap) {
+            _cache = Graphics.createBufferedBitmap(options).get() as Graphics.BufferedBitmap;
+        } else {
+            _cache = new Graphics.BufferedBitmap(options);
+        }
 
         var bdc = (_cache as Graphics.BufferedBitmap).getDc();
         bdc.setColor(Graphics.COLOR_TRANSPARENT, Graphics.COLOR_BLACK);

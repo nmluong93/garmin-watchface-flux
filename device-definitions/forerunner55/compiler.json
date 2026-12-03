@@ -29,17 +29,17 @@
         {
             "number": "006-B3869-00",
             "firmwareVersion": "5.00",
-            "connectIQVersion": "4.1.7"
+            "connectIQVersion": "3.4.0"
         },
         {
             "number": "006-B3869-01",
             "firmwareVersion": "5.00",
-            "connectIQVersion": "4.1.7"
+            "connectIQVersion": "3.4.0"
         },
         {
             "number": "006-B3869-02",
             "firmwareVersion": "5.00",
-            "connectIQVersion": "4.1.7"
+            "connectIQVersion": "3.4.0"
         }
     ],
     "appTypes": [
