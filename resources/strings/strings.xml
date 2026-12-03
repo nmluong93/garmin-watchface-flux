@@ -1,0 +1,5 @@
+<?xml version="1.0"?>
+<!-- String resources for Flux watch face -->
+<strings>
+    <string id="AppName">Flux</string>
+</strings>
