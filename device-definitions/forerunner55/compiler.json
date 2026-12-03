@@ -6,6 +6,7 @@
     "displayWidth": 208,
     "displayHeight": 208,
     "bitsPerPixel": 4,
+    "deviceFamily": "round-208x208",
     "alphaBlendingSupport": false,
     "palette": {
         "colors": [
