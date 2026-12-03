@@ -4,7 +4,7 @@
         entry="FluxApp"
         id="a1b2c3d4-e5f6-7890-abcd-ef1234567890"
         launcherIcon="@Drawables.LauncherIcon"
-        minSdkVersion="4.2.0"
+        minSdkVersion="4.1.0"
         name="@Strings.AppName"
         type="watchFace"
         version="1.0.0">

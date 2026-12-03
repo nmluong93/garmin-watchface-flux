@@ -1,0 +1,49 @@
+{
+    "deviceId": "forerunner55",
+    "displayName": "Forerunner® 55",
+    "displayWidth": 208,
+    "displayHeight": 208,
+    "screenShape": "round",
+    "displayType": "mip",
+    "palette": {
+        "colors": [
+            "000000",
+            "0000FF",
+            "00FF00",
+            "00FFFF",
+            "FF0000",
+            "FF00FF",
+            "FFFF00",
+            "FFFFFF"
+        ]
+    },
+    "hasTouchScreen": false,
+    "hasGps": true,
+    "buttons": [
+        "up",
+        "down",
+        "enter",
+        "menu",
+        "esc"
+    ],
+    "simulatorData": {
+        "partials": [
+            {
+                "type": "time",
+                "region": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 208,
+                    "height": 104
+                }
+            }
+        ]
+    },
+    "deviceCaps": {
+        "hasActivity": true,
+        "hasHeartRate": true,
+        "hasPulseOximetry": true,
+        "hasStress": true,
+        "hasSleep": true
+    }
+}

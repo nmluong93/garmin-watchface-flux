@@ -1,0 +1,101 @@
+{
+    "deviceId": "forerunner55",
+    "displayName": "Forerunner® 55",
+    "worldWidePartNumber": "006-B3869-00",
+    "partNumbers": [
+        {
+            "number": "006-B3869-00",
+            "firmwareVersion": "5.00",
+            "connectIqVersion": "4.1.7"
+        },
+        {
+            "number": "006-B3869-01",
+            "firmwareVersion": "5.00",
+            "connectIqVersion": "4.1.7"
+        },
+        {
+            "number": "006-B3869-02",
+            "firmwareVersion": "5.00",
+            "connectIqVersion": "4.1.7"
+        }
+    ],
+    "appTypes": [
+        {
+            "type": "watchFace",
+            "memoryLimit": 98304
+        },
+        {
+            "type": "dataField",
+            "memoryLimit": 32768
+        },
+        {
+            "type": "watchApp",
+            "memoryLimit": 131072
+        },
+        {
+            "type": "widget",
+            "memoryLimit": 65536
+        },
+        {
+            "type": "background",
+            "memoryLimit": 32768,
+            "requiresPermission": true
+        }
+    ],
+    "displayType": "mip",
+    "displayWidth": 208,
+    "displayHeight": 208,
+    "screenShape": "round",
+    "palette": {
+        "colors": [
+            "000000",
+            "0000FF",
+            "00FF00",
+            "00FFFF",
+            "FF0000",
+            "FF00FF",
+            "FFFF00",
+            "FFFFFF"
+        ]
+    },
+    "hasTouchScreen": false,
+    "hasGps": true,
+    "buttons": [
+        "up",
+        "down",
+        "enter",
+        "menu",
+        "esc"
+    ],
+    "languages": [
+        "cze",
+        "dan",
+        "dut",
+        "eng",
+        "fin",
+        "fre",
+        "ger",
+        "hrv",
+        "hun",
+        "ita",
+        "nor",
+        "pol",
+        "por",
+        "ron",
+        "slk",
+        "slv",
+        "spa",
+        "swe",
+        "tur"
+    ],
+    "permissions": [
+        "Background",
+        "Fit",
+        "HeartRate",
+        "PulseOximetry",
+        "SensorHistory",
+        "UserProfile"
+    ],
+    "launcherIconSize": 40,
+    "notificationIconSize": 24
+}
