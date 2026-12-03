@@ -85,12 +85,22 @@ else
 fi
 
 echo "== Smoke test: run the watch face for ${SMOKE_SECONDS}s on $DEVICE_ID"
-timeout "$SMOKE_SECONDS" monkeydo bin/app.prg "$DEVICE_ID" >"$OUT_DIR/smoke.log" 2>&1
-smoke_exit=$?
-cat "$OUT_DIR/smoke.log"
+monkeydo bin/app.prg "$DEVICE_ID" >"$OUT_DIR/smoke.log" 2>&1 &
+MONKEYDO_PID=$!
+sleep "$SMOKE_SECONDS"
+# Capture the screen while the watch face is still running, after it has drawn.
 if command -v xwd >/dev/null; then
     xwd -root -silent -display "$DISPLAY" >"$OUT_DIR/simulator-screen.xwd" 2>/dev/null || true
 fi
+if kill -0 "$MONKEYDO_PID" 2>/dev/null; then
+    smoke_exit=124
+    kill "$MONKEYDO_PID" 2>/dev/null
+    wait "$MONKEYDO_PID" 2>/dev/null
+else
+    wait "$MONKEYDO_PID"
+    smoke_exit=$?
+fi
+cat "$OUT_DIR/smoke.log"
 if grep -Eq "$ERROR_PATTERN" "$OUT_DIR/smoke.log"; then
     echo "ERROR: the watch face reported a runtime error in the simulator (see above)"
     status=1
