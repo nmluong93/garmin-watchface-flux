@@ -7,8 +7,8 @@ import Toybox.Lang;
 import Toybox.SensorHistory;
 import Toybox.System;
 import Toybox.Time;
+import Toybox.Time.Gregorian;
 import Toybox.UserProfile;
-import Toybox.Weather;
 
 class SensorCache {
 
@@ -30,8 +30,6 @@ class SensorCache {
             var activity = ActivityMonitor.getInfo();
             var device   = System.getDeviceSettings();
             var stats    = System.getSystemStats();
-            var profile  = UserProfile.getProfile();
-            var sunEvent = Weather.getSunriseTime(null);
 
             var hr        = _getHeartRate();
             var stress    = _getStress();
@@ -40,13 +38,6 @@ class SensorCache {
             var stepsGoal = (activity.stepGoal != null) ? activity.stepGoal : 10000;
             var sunriseMin = -1;
             var sunsetMin  = -1;
-
-            if (sunEvent != null) {
-                var rise = sunEvent.sunrise;
-                var set  = sunEvent.sunset;
-                if (rise != null) { sunriseMin = (rise / 60).toNumber() % 1440; }
-                if (set  != null) { sunsetMin  = (set  / 60).toNumber() % 1440; }
-            }
 
             _snapshot = new SensorSnapshot({
                 :hour             => now.hour,
@@ -149,7 +140,7 @@ class SensorCache {
 
     private function _getSpo2() as Number {
         try {
-            if (Toybox has :SensorHistory) {
+            if (Toybox has :SensorHistory && SensorHistory has :getPulseOxHistory) {
                 var iter = SensorHistory.getPulseOxHistory({:period => 1});
                 var sample = iter.next();
                 if (sample != null && sample.data != null) {

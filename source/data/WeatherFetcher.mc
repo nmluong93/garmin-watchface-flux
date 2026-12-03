@@ -1,9 +1,9 @@
 // Purpose: Loads weather data from device storage (pushed by phone via yr.no / Open-Meteo).
 // CLAUDE.md ref: Section 4.2 — Weather fetched on sync event only, never polled on a timer.
 
+import Toybox.Application;
 import Toybox.Communications;
 import Toybox.Lang;
-import Toybox.Storage;
 import Toybox.System;
 
 class WeatherFetcher {
@@ -40,7 +40,7 @@ class WeatherFetcher {
         }
 
         try {
-            var ts = Storage.getValue(KEY_WEATHER_TIMESTAMP);
+            var ts = Application.Storage.getValue(KEY_WEATHER_TIMESTAMP);
             if (ts == null) { return; }
 
             var age = System.getTimer() - ts;
@@ -50,9 +50,9 @@ class WeatherFetcher {
                 return;
             }
 
-            var temp = Storage.getValue(KEY_WEATHER_TEMP);
-            var cond = Storage.getValue(KEY_WEATHER_CONDITION);
-            var hum  = Storage.getValue(KEY_WEATHER_HUMIDITY);
+            var temp = Application.Storage.getValue(KEY_WEATHER_TEMP);
+            var cond = Application.Storage.getValue(KEY_WEATHER_CONDITION);
+            var hum  = Application.Storage.getValue(KEY_WEATHER_HUMIDITY);
 
             _pushToCache(
                 (temp != null) ? temp : -999,
@@ -71,10 +71,10 @@ class WeatherFetcher {
         tempCelsius as Number, conditionCode as Number, humidity as Number
     ) as Void {
         try {
-            Storage.setValue(KEY_WEATHER_TEMP,      tempCelsius);
-            Storage.setValue(KEY_WEATHER_CONDITION, conditionCode);
-            Storage.setValue(KEY_WEATHER_HUMIDITY,  humidity);
-            Storage.setValue(KEY_WEATHER_TIMESTAMP, System.getTimer());
+            Application.Storage.setValue(KEY_WEATHER_TEMP,      tempCelsius);
+            Application.Storage.setValue(KEY_WEATHER_CONDITION, conditionCode);
+            Application.Storage.setValue(KEY_WEATHER_HUMIDITY,  humidity);
+            Application.Storage.setValue(KEY_WEATHER_TIMESTAMP, System.getTimer());
         } catch (ex instanceof Lang.Exception) {}
     }
 
