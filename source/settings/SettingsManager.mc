@@ -5,6 +5,22 @@ import Toybox.Application;
 import Toybox.Graphics;
 import Toybox.Lang;
 
+// Data field option values — module-level constants so components can reference them
+// without needing a SettingsManager instance. Must match settings.xml enum order.
+const FIELD_STEPS         = 0;
+const FIELD_HEART_RATE    = 1;
+const FIELD_CALORIES      = 2;
+const FIELD_BATTERY       = 3;
+const FIELD_FLOORS        = 4;
+const FIELD_ACTIVE_MIN    = 5;
+const FIELD_BODY_BATTERY  = 6;
+const FIELD_STRESS        = 7;
+const FIELD_SPO2          = 8;
+const FIELD_NOTIFICATIONS = 9;
+const FIELD_SUNRISE       = 10;
+const FIELD_SUNSET        = 11;
+const FIELD_NONE          = 99;
+
 class SettingsManager {
 
     // -------------------------------------------------------------------------
@@ -19,21 +35,6 @@ class SettingsManager {
     private const KEY_DATA_FIELD_2       = "dataField2";
     private const KEY_DATA_FIELD_3       = "dataField3";
     private const KEY_DATA_FIELD_4       = "dataField4";
-
-    // Data field option values — numeric codes matching settings.xml enum
-    public static const FIELD_STEPS         = 0;
-    public static const FIELD_HEART_RATE    = 1;
-    public static const FIELD_CALORIES      = 2;
-    public static const FIELD_BATTERY       = 3;
-    public static const FIELD_FLOORS        = 4;
-    public static const FIELD_ACTIVE_MIN    = 5;
-    public static const FIELD_BODY_BATTERY  = 6;
-    public static const FIELD_STRESS        = 7;
-    public static const FIELD_SPO2          = 8;
-    public static const FIELD_NOTIFICATIONS = 9;
-    public static const FIELD_SUNRISE       = 10;
-    public static const FIELD_SUNSET        = 11;
-    public static const FIELD_NONE          = 99;
 
     // Preset accent colors
     private const ACCENT_COLORS = [

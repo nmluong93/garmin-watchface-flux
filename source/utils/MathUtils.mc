@@ -20,9 +20,7 @@ class MathUtils {
         var knownNewMoon = 2451549.5;
         var synodicMonth = 29.53058867;
         var daysSince    = jdn - knownNewMoon;
-        // Monkey C has no float modulo: subtract whole synodic cycles instead.
-        var cycles       = (daysSince / synodicMonth).toNumber();
-        var phase        = daysSince - (cycles * synodicMonth);
+        var phase        = daysSince - (Math.floor(daysSince / synodicMonth).toFloat() * synodicMonth);
         if (phase < 0) { phase += synodicMonth; }
         // Map 0–29.5 days to 0–7 phase index
         return ((phase / synodicMonth) * 8.0).toNumber() % 8;

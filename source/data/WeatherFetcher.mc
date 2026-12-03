@@ -6,18 +6,18 @@ import Toybox.Communications;
 import Toybox.Lang;
 import Toybox.System;
 
+// Weather storage keys — module-level so static methods can reference them.
+// CLAUDE.md Section 5: settings keys as constants in one place only.
+const WX_KEY_TEMP      = "wx_temp";
+const WX_KEY_CONDITION = "wx_cond";
+const WX_KEY_HUMIDITY  = "wx_hum";
+const WX_KEY_TIMESTAMP = "wx_ts";
+
+// 30 minutes in milliseconds — do not fetch more often.
+// CLAUDE.md Section 4.2: MAX_WEATHER_AGE_MS enforced here.
+const MAX_WEATHER_AGE_MS = 30 * 60 * 1000;
+
 class WeatherFetcher {
-
-    // Storage keys — defined as constants, never hardcoded elsewhere.
-    // CLAUDE.md Section 5: settings keys as constants in one place only.
-    private static const KEY_WEATHER_TEMP      = "wx_temp";
-    private static const KEY_WEATHER_CONDITION = "wx_cond";
-    private static const KEY_WEATHER_HUMIDITY  = "wx_hum";
-    private static const KEY_WEATHER_TIMESTAMP = "wx_ts";
-
-    // 30 minutes in milliseconds — do not fetch more often.
-    // CLAUDE.md Section 4.2: MAX_WEATHER_AGE_MS enforced here.
-    private const MAX_WEATHER_AGE_MS = 30 * 60 * 1000;
 
     private var _settings     as SettingsManager;
     private var _sensorCache  as SensorCache?;
@@ -40,7 +40,7 @@ class WeatherFetcher {
         }
 
         try {
-            var ts = Application.Storage.getValue(KEY_WEATHER_TIMESTAMP);
+            var ts = Application.Storage.getValue(WX_KEY_TIMESTAMP);
             if (ts == null) { return; }
 
             var age = System.getTimer() - ts;
@@ -50,9 +50,9 @@ class WeatherFetcher {
                 return;
             }
 
-            var temp = Application.Storage.getValue(KEY_WEATHER_TEMP);
-            var cond = Application.Storage.getValue(KEY_WEATHER_CONDITION);
-            var hum  = Application.Storage.getValue(KEY_WEATHER_HUMIDITY);
+            var temp = Application.Storage.getValue(WX_KEY_TEMP);
+            var cond = Application.Storage.getValue(WX_KEY_CONDITION);
+            var hum  = Application.Storage.getValue(WX_KEY_HUMIDITY);
 
             _pushToCache(
                 (temp != null) ? temp : -999,
@@ -71,10 +71,10 @@ class WeatherFetcher {
         tempCelsius as Number, conditionCode as Number, humidity as Number
     ) as Void {
         try {
-            Application.Storage.setValue(KEY_WEATHER_TEMP,      tempCelsius);
-            Application.Storage.setValue(KEY_WEATHER_CONDITION, conditionCode);
-            Application.Storage.setValue(KEY_WEATHER_HUMIDITY,  humidity);
-            Application.Storage.setValue(KEY_WEATHER_TIMESTAMP, System.getTimer());
+            Application.Storage.setValue(WX_KEY_TEMP,      tempCelsius);
+            Application.Storage.setValue(WX_KEY_CONDITION, conditionCode);
+            Application.Storage.setValue(WX_KEY_HUMIDITY,  humidity);
+            Application.Storage.setValue(WX_KEY_TIMESTAMP, System.getTimer());
         } catch (ex instanceof Lang.Exception) {}
     }
 
