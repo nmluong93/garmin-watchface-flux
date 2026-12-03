@@ -15,18 +15,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Java (required by Connect IQ SDK)
-        uses: actions/setup-java@v4
-        with:
-          java-version: '17'
-          distribution: 'temurin'
-
-      - name: Install Connect IQ SDK
-        run: |
-          wget -q https://developer.garmin.com/downloads/connect-iq/sdks/connectiq-sdk-lin-7.4.3-2024-07-30-96f0ee8ba.zip -O ciq-sdk.zip
-          mkdir -p $HOME/ciq-sdk
-          unzip -q ciq-sdk.zip -d $HOME/ciq-sdk
-          echo "$HOME/ciq-sdk/bin" >> $GITHUB_PATH
+      # NOTE: Full SDK compile requires the Garmin Connect IQ SDK which must be
+      # downloaded manually from https://developer.garmin.com/connect-iq/sdk/
+      # CI runs architecture lint checks only — no SDK required for these.
 
       - name: Validate manifest
         run: |
