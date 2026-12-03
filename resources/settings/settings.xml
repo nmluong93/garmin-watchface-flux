@@ -28,8 +28,8 @@
     <!-- Weather Unit -->
     <setting propertyKey="weatherUnit" title="@Strings.WeatherUnitTitle">
         <settingConfig type="list">
-            <listEntry value="C">@Strings.Celsius</listEntry>
-            <listEntry value="F">@Strings.Fahrenheit</listEntry>
+            <listEntry value="0">@Strings.Celsius</listEntry>
+            <listEntry value="1">@Strings.Fahrenheit</listEntry>
         </settingConfig>
     </setting>
 

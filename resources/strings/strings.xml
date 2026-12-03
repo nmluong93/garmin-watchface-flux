@@ -2,4 +2,40 @@
 <!-- String resources for Flux watch face -->
 <strings>
     <string id="AppName">Flux</string>
+
+    <!-- Settings titles (resources/settings/settings.xml) -->
+    <string id="AccentColorTitle">Accent Color</string>
+    <string id="SecondsTitle">Seconds Ring</string>
+    <string id="WeatherTitle">Show Weather</string>
+    <string id="WeatherUnitTitle">Temperature Unit</string>
+    <string id="DataField1Title">Data Field 1</string>
+    <string id="DataField2Title">Data Field 2</string>
+    <string id="DataField3Title">Data Field 3</string>
+    <string id="DataField4Title">Data Field 4</string>
+
+    <!-- Accent colors -->
+    <string id="ColorBlue">Electric Blue</string>
+    <string id="ColorOrange">Blaze Orange</string>
+    <string id="ColorGreen">Spring Green</string>
+    <string id="ColorPink">Deep Pink</string>
+    <string id="ColorGold">Gold</string>
+
+    <!-- Temperature units -->
+    <string id="Celsius">Celsius</string>
+    <string id="Fahrenheit">Fahrenheit</string>
+
+    <!-- Data field options -->
+    <string id="FieldSteps">Steps</string>
+    <string id="FieldHeartRate">Heart Rate</string>
+    <string id="FieldCalories">Calories</string>
+    <string id="FieldBattery">Battery</string>
+    <string id="FieldFloors">Floors Climbed</string>
+    <string id="FieldActiveMin">Active Minutes</string>
+    <string id="FieldBodyBattery">Body Battery</string>
+    <string id="FieldStress">Stress</string>
+    <string id="FieldSpo2">Pulse Ox</string>
+    <string id="FieldNotifications">Notifications</string>
+    <string id="FieldSunrise">Sunrise</string>
+    <string id="FieldSunset">Sunset</string>
+    <string id="FieldNone">None</string>
 </strings>

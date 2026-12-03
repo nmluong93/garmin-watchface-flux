@@ -5,7 +5,7 @@
     <property id="accentColor"    type="number">0</property>
     <property id="secondsEnabled" type="boolean">true</property>
     <property id="weatherEnabled" type="boolean">true</property>
-    <property id="weatherUnit"    type="string">C</property>
+    <property id="weatherUnit"    type="number">0</property>  <!-- 0 = Celsius, 1 = Fahrenheit -->
     <property id="dataField1"     type="number">0</property>  <!-- Steps -->
     <property id="dataField2"     type="number">1</property>  <!-- Heart Rate -->
     <property id="dataField3"     type="number">3</property>  <!-- Battery -->

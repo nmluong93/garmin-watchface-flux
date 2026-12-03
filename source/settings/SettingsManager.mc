@@ -30,7 +30,7 @@ class SettingsManager {
     private const KEY_ACCENT_COLOR       = "accentColor";
     private const KEY_SECONDS_ENABLED    = "secondsEnabled";
     private const KEY_WEATHER_ENABLED    = "weatherEnabled";
-    private const KEY_WEATHER_UNIT       = "weatherUnit";     // "C" or "F"
+    private const KEY_WEATHER_UNIT       = "weatherUnit";     // stored as 0 = C, 1 = F (list settings must be numeric)
     private const KEY_DATA_FIELD_1       = "dataField1";
     private const KEY_DATA_FIELD_2       = "dataField2";
     private const KEY_DATA_FIELD_3       = "dataField3";
@@ -82,7 +82,7 @@ class SettingsManager {
             if (wx instanceof Boolean) { _weatherEnabled = wx; }
 
             var unit = Application.Properties.getValue(KEY_WEATHER_UNIT);
-            if (unit instanceof String) { _weatherUnit = unit; }
+            if (unit instanceof Number) { _weatherUnit = (unit == 1) ? "F" : "C"; }
 
             var f1 = Application.Properties.getValue(KEY_DATA_FIELD_1);
             if (f1 instanceof Number) { _dataField1 = f1; }
