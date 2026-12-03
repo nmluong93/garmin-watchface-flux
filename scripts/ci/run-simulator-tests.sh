@@ -79,7 +79,9 @@ timeout 180 monkeydo bin/test.prg "$DEVICE_ID" -t >"$OUT_DIR/unit-tests.log" 2>&
 cat "$OUT_DIR/unit-tests.log"
 if [[ $(grep -E '^(PASSED|FAILED|ERROR)' "$OUT_DIR/unit-tests.log" | tail -1) == PASSED* ]]; then
     echo "Unit tests: PASSED"
+    unit_result="PASSED"
 else
+    unit_result="FAILED"
     echo "ERROR: unit tests did not pass on $DEVICE_ID"
     status=1
 fi
@@ -90,7 +92,11 @@ MONKEYDO_PID=$!
 sleep "$SMOKE_SECONDS"
 # Capture the screen while the watch face is still running, after it has drawn.
 if command -v xwd >/dev/null; then
-    xwd -root -silent -display "$DISPLAY" >"$OUT_DIR/simulator-screen.xwd" 2>/dev/null || true
+    xwd -root -silent -display "$DISPLAY" >/tmp/screen.xwd 2>/dev/null || true
+    if command -v convert >/dev/null && [[ -s /tmp/screen.xwd ]]; then
+        # Trim the empty virtual-display background so the watch is what you see.
+        convert xwd:/tmp/screen.xwd -trim +repage "$OUT_DIR/simulator-screen.png" || true
+    fi
 fi
 if kill -0 "$MONKEYDO_PID" 2>/dev/null; then
     smoke_exit=124
@@ -111,5 +117,12 @@ elif [[ $smoke_exit -ne 124 ]]; then
 else
     echo "Smoke test: PASSED (no runtime errors in ${SMOKE_SECONDS}s)"
 fi
+{
+    echo "- Device: $DEVICE_ID"
+    echo "- Unit tests: $unit_result ($(grep -E '^(PASSED|FAILED)' "$OUT_DIR/unit-tests.log" | tail -1))"
+    grep -q . "$OUT_DIR/smoke.log" && grep -Eq "$ERROR_PATTERN" "$OUT_DIR/smoke.log" \
+        && echo "- Smoke test: FAILED (runtime error, see smoke.log)" \
+        || echo "- Smoke test: exit $smoke_exit (124 = still running after ${SMOKE_SECONDS}s, OK)"
+} >"$OUT_DIR/summary.md"
 
 exit $status

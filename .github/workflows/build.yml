@@ -196,22 +196,15 @@ jobs:
             -v "$PWD:/app" -w /app \
             --entrypoint /bin/bash \
             ghcr.io/matco/connectiq-tester:latest \
-            -c "(apt-get update -qq && apt-get install -y -qq x11-apps >/dev/null) || true; \
+            -c "(apt-get update -qq && apt-get install -y -qq --no-install-recommends x11-apps imagemagick >/dev/null) || true; \
                 scripts/ci/run-simulator-tests.sh fr55"
 
-      - name: Convert simulator screenshot
+      - name: Summarize simulator results
         if: always()
         run: |
-          f=bin/sim-results/simulator-screen.xwd
-          if [ -f "$f" ]; then
-            # Trim the empty virtual-display background so the watch is what you see.
-            sudo convert "xwd:$f" -trim +repage bin/sim-results/simulator-screen.png \
-              && sudo rm -f "$f"
-          fi
           {
             echo "### Simulator (Forerunner 55)"
-            grep -hE '^(PASSED|FAILED|ERROR)|^Smoke test|^ERROR' \
-              bin/sim-results/unit-tests.log bin/sim-results/smoke.log 2>/dev/null || true
+            cat bin/sim-results/summary.md 2>/dev/null || echo "No results (job failed early)"
             if [ -f bin/sim-results/simulator-screen.png ]; then
               echo ""
               echo "Watch face screenshot: download **simulator-results-fr55** under Artifacts"
