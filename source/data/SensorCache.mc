@@ -36,6 +36,26 @@ class SensorCache {
             var bb        = _getBodyBattery();
             var spo2      = _getSpo2();
             var stepsGoal = (activity.stepGoal != null) ? activity.stepGoal : 10000;
+
+            // Optional members: reading one the device lacks (e.g. floorsClimbed on the
+            // barometer-less Forerunner 55) is a fatal Symbol Not Found error that
+            // try/catch cannot catch, so every optional member is checked with `has`.
+            var floors = 0;
+            if (activity has :floorsClimbed && activity.floorsClimbed != null) {
+                floors = activity.floorsClimbed;
+            }
+            var activeMin = 0;
+            if (activity has :activeMinutesWeek && activity.activeMinutesWeek != null) {
+                activeMin = activity.activeMinutesWeek.total;
+            }
+            var batteryDays = 0.0f;
+            if (stats has :batteryInDays && stats.batteryInDays != null) {
+                batteryDays = stats.batteryInDays;
+            }
+            var charging = false;
+            if (stats has :charging && stats.charging != null) {
+                charging = stats.charging;
+            }
             var sunriseMin = -1;
             var sunsetMin  = -1;
 
@@ -50,15 +70,15 @@ class SensorCache {
                 :steps            => (activity.steps != null) ? activity.steps : 0,
                 :stepsGoal        => stepsGoal,
                 :calories         => (activity.calories != null) ? activity.calories : 0,
-                :floorsClimbed    => (activity.floorsClimbed != null) ? activity.floorsClimbed : 0,
-                :activeMinutes    => (activity.activeMinutesWeek != null) ? activity.activeMinutesWeek.total : 0,
+                :floorsClimbed    => floors,
+                :activeMinutes    => activeMin,
                 :heartRate        => hr,
                 :stress           => stress,
                 :bodyBattery      => bb,
                 :spo2             => spo2,
                 :batteryPercent   => stats.battery.toNumber(),
-                :batteryDays      => stats.batteryInDays,
-                :isCharging       => stats.charging,
+                :batteryDays      => batteryDays,
+                :isCharging       => charging,
                 :notificationCount => device.notificationCount,
                 :weatherTemp      => _weatherTemp,
                 :weatherCondition => _weatherCond,
@@ -101,7 +121,7 @@ class SensorCache {
             if (info != null && info.currentHeartRate != null) {
                 return info.currentHeartRate;
             }
-            if (Toybox has :SensorHistory) {
+            if (Toybox has :SensorHistory && SensorHistory has :getHeartRateHistory) {
                 var iter = SensorHistory.getHeartRateHistory({:period => 1});
                 var sample = iter.next();
                 if (sample != null && sample.data != null) {
@@ -114,7 +134,7 @@ class SensorCache {
 
     private function _getStress() as Number {
         try {
-            if (Toybox has :SensorHistory) {
+            if (Toybox has :SensorHistory && SensorHistory has :getStressHistory) {
                 var iter = SensorHistory.getStressHistory({:period => 1});
                 var sample = iter.next();
                 if (sample != null && sample.data != null) {
@@ -127,7 +147,7 @@ class SensorCache {
 
     private function _getBodyBattery() as Number {
         try {
-            if (Toybox has :SensorHistory) {
+            if (Toybox has :SensorHistory && SensorHistory has :getBodyBatteryHistory) {
                 var iter = SensorHistory.getBodyBatteryHistory({:period => 1});
                 var sample = iter.next();
                 if (sample != null && sample.data != null) {
