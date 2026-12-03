@@ -168,9 +168,18 @@ jobs:
 
   # -------------------------------------------------------------------------
   # Job 3: Build .PRG for Forerunner 55 and upload as a downloadable artifact
-  # Downloads the latest Connect IQ SDK dynamically from Garmin's JSON manifest.
-  # Developer signing key is generated fresh each run (sideload only — not for
-  # publishing to the Connect IQ Store, which needs a registered Garmin key).
+  #
+  # Two-part install:
+  #   1. Connect IQ SDK (compiler) — downloaded dynamically from Garmin's
+  #      sdks.json manifest so the URL never goes stale.
+  #   2. Device definitions — monkeyc hard-codes ~/.Garmin/ConnectIQ/Devices
+  #      as the lookup path and they are NOT bundled in the SDK zip. We pull
+  #      them from ghcr.io/matco/connectiq-tester-resources, a public image
+  #      maintained by the community that pre-bundles the full device library.
+  #      Only the /Devices folder is extracted; the image is never run.
+  #
+  # Developer signing key is generated fresh each run (sideload only — not
+  # for publishing to the Connect IQ Store, which needs a registered key).
   # -------------------------------------------------------------------------
   build-prg:
     runs-on: ubuntu-latest
@@ -187,6 +196,9 @@ jobs:
           java-version: "17"
           distribution: "temurin"
 
+      # ------------------------------------------------------------------
+      # Step 1: Connect IQ SDK (compiler binary)
+      # ------------------------------------------------------------------
       - name: Fetch latest SDK URL from Garmin's manifest
         id: sdk
         run: |
@@ -222,6 +234,46 @@ jobs:
           echo "$SDK_BIN" >> "$GITHUB_PATH"
           echo "SDK bin: $SDK_BIN"
 
+      # ------------------------------------------------------------------
+      # Step 2: Device definitions
+      # monkeyc looks for device XML files in ~/.Garmin/ConnectIQ/Devices/
+      # That path is hard-coded and cannot be overridden via a flag.
+      # We extract them from the community-maintained resources image
+      # (ghcr.io/matco/connectiq-tester-resources) which bundles the full
+      # Garmin device library. Only the /Devices directory is used — the
+      # image itself is never executed.
+      # ------------------------------------------------------------------
+      - name: Cache device definitions
+        uses: actions/cache@v4
+        id: devices-cache
+        with:
+          path: ~/.Garmin/ConnectIQ/Devices
+          key: ciq-devices-2026-11-19
+
+      - name: Pull device definitions from community resources image
+        if: steps.devices-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/.Garmin/ConnectIQ/Devices
+          # Pull the image and copy only the /Devices folder (never run it)
+          docker pull ghcr.io/matco/connectiq-tester-resources:2026-11-19 --quiet
+          CONTAINER_ID=$(docker create ghcr.io/matco/connectiq-tester-resources:2026-11-19)
+          docker cp "${CONTAINER_ID}:/Devices/." ~/.Garmin/ConnectIQ/Devices/
+          docker rm "${CONTAINER_ID}"
+          echo "Device definitions installed:"
+          ls ~/.Garmin/ConnectIQ/Devices/ | head -20
+
+      - name: Verify forerunner55 device definition present
+        run: |
+          if [ ! -d ~/.Garmin/ConnectIQ/Devices/forerunner55 ]; then
+            echo "ERROR: forerunner55 device definition not found in:"
+            ls ~/.Garmin/ConnectIQ/Devices/
+            exit 1
+          fi
+          echo "forerunner55 device definition: OK"
+
+      # ------------------------------------------------------------------
+      # Step 3: Compile
+      # ------------------------------------------------------------------
       - name: Generate developer signing key
         # For sideloading only. Publishing to the IQ Store needs a registered key.
         run: |
