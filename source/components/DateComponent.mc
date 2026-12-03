@@ -17,14 +17,25 @@ class DateComponent {
         var cx = dc.getWidth() / 2;
         var cy = dc.getHeight() / 2;
 
-        // Gregorian day_of_week is 1 (Sunday) .. 7 (Saturday); month is 1 .. 12.
-        var dow   = DAY_NAMES[MathUtils.clamp(snapshot.dayOfWeek - 1, 0, 6)];
+        var dow   = getDayName(snapshot.dayOfWeek);
         var day   = snapshot.dayOfMonth.format("%02d");
-        var month = MONTH_NAMES[MathUtils.clamp(snapshot.month - 1, 0, 11)];
+        var month = getMonthName(snapshot.month);
 
         var dateStr = dow + " " + day + " " + month;
 
         dc.setColor(0xAAAAAA, Graphics.COLOR_TRANSPARENT);
         dc.drawText(cx, cy + 20, Graphics.FONT_TINY, dateStr, Graphics.TEXT_JUSTIFY_CENTER);
+    }
+
+    // Input: Gregorian day_of_week, 1 (Sunday) .. 7 (Saturday).
+    // Output: 3-letter day name; out-of-range input is clamped, never throws.
+    function getDayName(dayOfWeek as Number) as String {
+        return DAY_NAMES[MathUtils.clamp(dayOfWeek - 1, 0, 6)];
+    }
+
+    // Input: Gregorian month, 1 (January) .. 12 (December).
+    // Output: 3-letter month name; out-of-range input is clamped, never throws.
+    function getMonthName(month as Number) as String {
+        return MONTH_NAMES[MathUtils.clamp(month - 1, 0, 11)];
     }
 }

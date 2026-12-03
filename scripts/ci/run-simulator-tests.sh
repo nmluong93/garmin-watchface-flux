@@ -1,0 +1,102 @@
+#!/bin/bash
+# Purpose: Run the Connect IQ simulator headless (Xvfb) and test the watch face on a device.
+#
+#   1. Unit tests: build with (:test) code and run `monkeydo <prg> <device> -t`.
+#   2. Smoke test: build the normal app, launch it in the simulator for SMOKE_SECONDS
+#      and fail on any runtime error (crash, Symbol Not Found, out of memory, ...).
+#
+# Meant to run inside ghcr.io/matco/connectiq-tester, which ships the Connect IQ SDK,
+# Garmin's official device files and fonts, the simulator and Xvfb.
+# Usage: run-simulator-tests.sh [device-id]   (default: fr55, the Forerunner 55)
+# Results (logs + screenshot) are written to bin/sim-results/ in the repository.
+
+set -uo pipefail
+
+DEVICE_ID=${1:-fr55}
+SMOKE_SECONDS=${SMOKE_SECONDS:-20}
+REPO_DIR=$(pwd)
+OUT_DIR="$REPO_DIR/bin/sim-results"
+WORK_DIR=/tmp/flux-sim
+ERROR_PATTERN='Error:|Unhandled Exception|Symbol Not Found|Out Of Memory|Stack:|Failed invoking|IQ!'
+
+# The SDK and simulator look for devices/fonts under ~/.Garmin; the image installs them for root.
+export HOME=/root
+
+mkdir -p "$OUT_DIR"
+rm -rf "$WORK_DIR" && cp -r "$REPO_DIR" "$WORK_DIR" && cd "$WORK_DIR" || exit 1
+
+echo "== Environment"
+monkeyc --version || true
+if [[ ! -d "$HOME/.Garmin/ConnectIQ/Devices/$DEVICE_ID" ]]; then
+    echo "ERROR: device '$DEVICE_ID' is not in the image. Devices available:"
+    ls "$HOME/.Garmin/ConnectIQ/Devices/"
+    exit 1
+fi
+grep -o '"connectIQVersion": *"[^"]*"' "$HOME/.Garmin/ConnectIQ/Devices/$DEVICE_ID/compiler.json" \
+    | sort -u | sed "s/^/$DEVICE_ID /"
+
+# The repository manifest lists product ids from our hand-written device profile. Build this
+# copy against the official device only, so unknown ids elsewhere can't break the build.
+sed -i '/<iq:product /d' manifest.xml
+sed -i "s|<iq:products>|<iq:products>\n            <iq:product id=\"$DEVICE_ID\"/>|" manifest.xml
+
+openssl genrsa -out /tmp/key.pem 4096 2>/dev/null
+openssl pkcs8 -topk8 -inform PEM -outform DER -in /tmp/key.pem -out /tmp/key.der -nocrypt
+
+echo "== Compile (unit tests)"
+mkdir -p bin
+if ! monkeyc -f monkey.jungle -d "$DEVICE_ID" -o bin/test.prg -y /tmp/key.der -t 2>&1 \
+        | tee "$OUT_DIR/compile-test.log"; then
+    echo "ERROR: test build failed"; exit 1
+fi
+[[ -f bin/test.prg ]] || { echo "ERROR: test build produced no .prg"; exit 1; }
+
+echo "== Compile (app)"
+if ! monkeyc -f monkey.jungle -d "$DEVICE_ID" -o bin/app.prg -y /tmp/key.der 2>&1 \
+        | tee "$OUT_DIR/compile-app.log"; then
+    echo "ERROR: app build failed"; exit 1
+fi
+[[ -f bin/app.prg ]] || { echo "ERROR: app build produced no .prg"; exit 1; }
+
+echo "== Start simulator"
+export DISPLAY=:99
+Xvfb "$DISPLAY" -screen 0 1280x1024x24 >/dev/null 2>&1 &
+XVFB_PID=$!
+sleep 2
+simulator >"$OUT_DIR/simulator.log" 2>&1 &
+SIM_PID=$!
+trap 'kill $SIM_PID $XVFB_PID 2>/dev/null' EXIT
+sleep 8
+
+status=0
+
+echo "== Unit tests on $DEVICE_ID"
+# monkeydo exits non-zero even when tests pass, so judge by its output instead.
+timeout 180 monkeydo bin/test.prg "$DEVICE_ID" -t >"$OUT_DIR/unit-tests.log" 2>&1
+cat "$OUT_DIR/unit-tests.log"
+if [[ $(grep -E '^(PASSED|FAILED|ERROR)' "$OUT_DIR/unit-tests.log" | tail -1) == PASSED* ]]; then
+    echo "Unit tests: PASSED"
+else
+    echo "ERROR: unit tests did not pass on $DEVICE_ID"
+    status=1
+fi
+
+echo "== Smoke test: run the watch face for ${SMOKE_SECONDS}s on $DEVICE_ID"
+timeout "$SMOKE_SECONDS" monkeydo bin/app.prg "$DEVICE_ID" >"$OUT_DIR/smoke.log" 2>&1
+smoke_exit=$?
+cat "$OUT_DIR/smoke.log"
+if command -v xwd >/dev/null; then
+    xwd -root -silent -display "$DISPLAY" >"$OUT_DIR/simulator-screen.xwd" 2>/dev/null || true
+fi
+if grep -Eq "$ERROR_PATTERN" "$OUT_DIR/smoke.log"; then
+    echo "ERROR: the watch face reported a runtime error in the simulator (see above)"
+    status=1
+elif [[ $smoke_exit -ne 124 ]]; then
+    # 124 = still running when the timeout hit, which is what a healthy watch face does.
+    echo "ERROR: monkeydo exited early with code $smoke_exit; the watch face did not keep running"
+    status=1
+else
+    echo "Smoke test: PASSED (no runtime errors in ${SMOKE_SECONDS}s)"
+fi
+
+exit $status
