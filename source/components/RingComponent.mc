@@ -44,7 +44,7 @@ class RingComponent {
         var end   = (midDeg == 180) ? start - GAUGE_SPAN : start + GAUGE_SPAN;
 
         dc.setPenWidth(GAUGE_WIDTH);
-        dc.setColor(Graphics.COLOR_DK_GRAY, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(Graphics.COLOR_BLUE, Graphics.COLOR_TRANSPARENT);
         dc.drawArc(x, y, GAUGE_RADIUS, dir, start, end);
         if (fill > 0) {
             var fillEnd = (midDeg == 180) ? start - fill : start + fill;

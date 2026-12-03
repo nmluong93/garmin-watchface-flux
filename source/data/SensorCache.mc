@@ -130,7 +130,7 @@ class SensorCache {
                 var iter = SensorHistory.getHeartRateHistory({:period => 1});
                 var sample = iter.next();
                 if (sample != null && sample.data != null) {
-                    return sample.data;
+                    return sample.data.toNumber();
                 }
             }
         } catch (ex instanceof Lang.Exception) {}
@@ -143,7 +143,7 @@ class SensorCache {
                 var iter = SensorHistory.getStressHistory({:period => 1});
                 var sample = iter.next();
                 if (sample != null && sample.data != null) {
-                    return sample.data;
+                    return sample.data.toNumber();
                 }
             }
         } catch (ex instanceof Lang.Exception) {}
@@ -156,7 +156,7 @@ class SensorCache {
                 var iter = SensorHistory.getBodyBatteryHistory({:period => 1});
                 var sample = iter.next();
                 if (sample != null && sample.data != null) {
-                    return sample.data;
+                    return sample.data.toNumber();
                 }
             }
         } catch (ex instanceof Lang.Exception) {}
@@ -169,7 +169,7 @@ class SensorCache {
                 var iter = SensorHistory.getPulseOxHistory({:period => 1});
                 var sample = iter.next();
                 if (sample != null && sample.data != null) {
-                    return sample.data;
+                    return sample.data.toNumber();
                 }
             }
         } catch (ex instanceof Lang.Exception) {}

@@ -53,8 +53,7 @@ class MetricsComponent {
             case FIELD_BATTERY:
                 _drawBatteryIcon(dc, x - 14, y, snapshot.batteryPercent);
                 value = snapshot.batteryPercent.toString();
-                color = _batteryColor(snapshot.batteryPercent);
-                dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+                dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
                 dc.drawText(x, y, Graphics.FONT_XTINY, value,
                             Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
                 return;
