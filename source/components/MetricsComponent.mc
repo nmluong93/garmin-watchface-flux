@@ -7,112 +7,137 @@ import Toybox.Lang;
 class MetricsComponent {
 
     // Layout grid (offsets from the screen centre), tuned for 208x208 round.
-    // Rows are 20 px apart above the time and below the date.
-    public static const COL_X      = 44;
+    // Side items hug a fixed centre gutter: icon next to the gutter, text outside it.
+    public static const GUTTER     = 6;    // half-width of the empty centre gap
+    public static const ICON_W     = 10;   // icon box width
+    public static const COL_X      = 44;   // gauge centres
     public static const ROW_TOP    = -72;
     public static const ROW_UPPER1 = -52;
     public static const ROW_UPPER2 = -32;
     public static const ROW_DATE   = 34;
-    public static const ROW_LOWER  = 60;
-    public static const ROW_BOTTOM = 80;
+    public static const ROW_LOWER  = 56;
+    public static const ROW_BOTTOM = 78;
+
+    // Which side of the gutter a field sits on.
+    public static const SIDE_LEFT   = -1;
+    public static const SIDE_CENTER = 0;
+    public static const SIDE_RIGHT  = 1;
 
     function initialize() {}
 
-    // Draw the data fields around the time, compact values without labels:
-    //   battery (top) / distance + calories / [weather] + notifications /
-    //   TIME / HR + body battery beside the side gauges / steps (bottom).
-    // Positions are tuned for a 208x208 round screen; all text is vertically centred.
+    // Draw the data fields around the time:
+    //   battery (top) / distance | calories / [temperature] | notifications /
+    //   TIME / date / heart rate (gauge) | body battery (gauge) / steps (bottom).
     function draw(dc as Dc, snapshot as SensorSnapshot) as Void {
         var cx = dc.getWidth() / 2;
         var cy = dc.getHeight() / 2;
 
-        // Grid shared with WeatherComponent / DateComponent / RingComponent:
-        // two columns at cx -/+ COL_X, rows ROW_* (see constants below).
-        _drawField(dc, cx,         cy + ROW_TOP,    FIELD_BATTERY,       snapshot);
-        _drawField(dc, cx - COL_X, cy + ROW_UPPER1, FIELD_DISTANCE,      snapshot);
-        _drawField(dc, cx + COL_X, cy + ROW_UPPER1, FIELD_CALORIES,      snapshot);
-        _drawField(dc, cx + COL_X, cy + ROW_UPPER2, FIELD_NOTIFICATIONS, snapshot);
-        _drawField(dc, cx - COL_X, cy + ROW_LOWER,  FIELD_HEART_RATE,    snapshot);
-        _drawField(dc, cx + COL_X, cy + ROW_LOWER,  FIELD_BODY_BATTERY,  snapshot);
-        _drawField(dc, cx,         cy + ROW_BOTTOM, FIELD_STEPS,         snapshot);
+        _drawField(dc, cx, cy + ROW_TOP,    SIDE_CENTER, FIELD_BATTERY,       snapshot);
+        _drawField(dc, cx, cy + ROW_UPPER1, SIDE_LEFT,   FIELD_DISTANCE,      snapshot);
+        _drawField(dc, cx, cy + ROW_UPPER1, SIDE_RIGHT,  FIELD_CALORIES,      snapshot);
+        _drawField(dc, cx, cy + ROW_UPPER2, SIDE_RIGHT,  FIELD_NOTIFICATIONS, snapshot);
+        _drawField(dc, cx, cy + ROW_BOTTOM, SIDE_CENTER, FIELD_STEPS,         snapshot);
+
+        // Gauge values: number centred in the gauge, icon on the gutter side.
+        _drawGaugeValue(dc, cx - COL_X, cy + ROW_LOWER, SIDE_LEFT,  FIELD_HEART_RATE,   snapshot);
+        _drawGaugeValue(dc, cx + COL_X, cy + ROW_LOWER, SIDE_RIGHT, FIELD_BODY_BATTERY, snapshot);
+    }
+
+    // Draw `text` with an icon next to the centre gutter on the given side, or as a
+    // centred icon+text group when side is SIDE_CENTER. Shared with WeatherComponent.
+    static function drawSideItem(
+        dc as Dc, cx as Number, y as Number, side as Number, iconId as Number, text as String
+    ) as Void {
+        var font = Graphics.FONT_XTINY;
+        var vc   = Graphics.TEXT_JUSTIFY_VCENTER;
+        if (side == SIDE_LEFT) {
+            var iconX = cx - GUTTER - ICON_W / 2;
+            DrawUtils.drawIcon(dc, iconX, y, iconId);
+            dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(cx - GUTTER - ICON_W - 3, y, font, text, Graphics.TEXT_JUSTIFY_RIGHT | vc);
+        } else if (side == SIDE_RIGHT) {
+            var iconX = cx + GUTTER + ICON_W / 2;
+            DrawUtils.drawIcon(dc, iconX, y, iconId);
+            dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(cx + GUTTER + ICON_W + 3, y, font, text, Graphics.TEXT_JUSTIFY_LEFT | vc);
+        } else {
+            var textW = dc.getTextWidthInPixels(text, font);
+            var left  = cx - (ICON_W + 3 + textW) / 2;
+            DrawUtils.drawIcon(dc, left + ICON_W / 2, y, iconId);
+            dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(left + ICON_W + 3, y, font, text, Graphics.TEXT_JUSTIFY_LEFT | vc);
+        }
     }
 
     // -------------------------------------------------------------------------
     // Private
     // -------------------------------------------------------------------------
 
-    // Render a single data field as one compact value (unit suffix where useful).
+    // Render one field: pick its icon and compact value, then lay it out by side.
     // Adding a new field: add a case here and in SettingsManager — nowhere else.
     private function _drawField(
-        dc as Dc, x as Number, y as Number, fieldId as Number, snapshot as SensorSnapshot
+        dc as Dc, cx as Number, y as Number, side as Number, fieldId as Number,
+        snapshot as SensorSnapshot
     ) as Void {
-        var value = "";
-        var color = Graphics.COLOR_WHITE;
-
-        switch (fieldId) {
-            case FIELD_STEPS:
-                value = snapshot.steps.toString();
-                break;
-            case FIELD_DISTANCE:
-                value = (snapshot.distanceCm / 100000.0f).format("%.1f") + "km";
-                break;
-            case FIELD_HEART_RATE:
-                value = (snapshot.heartRate > 0) ? snapshot.heartRate.toString() : "--";
-                break;
-            case FIELD_CALORIES:
-                value = snapshot.calories.toString() + "kc";
-                break;
-            case FIELD_BATTERY:
-                // Icon + value centred as one group around x.
-                _drawBatteryIcon(dc, x - 12, y, snapshot.batteryPercent);
-                value = snapshot.batteryPercent.toString();
-                dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-                dc.drawText(x + 2, y, Graphics.FONT_XTINY, value,
-                            Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
-                return;
-            case FIELD_FLOORS:
-                value = snapshot.floorsClimbed.toString() + "fl";
-                break;
-            case FIELD_ACTIVE_MIN:
-                value = snapshot.activeMinutes.toString() + "m";
-                break;
-            case FIELD_BODY_BATTERY:
-                value = (snapshot.bodyBattery >= 0) ? snapshot.bodyBattery.toString() : "--";
-                break;
-            case FIELD_STRESS:
-                value = (snapshot.stress >= 0) ? snapshot.stress.toString() : "--";
-                break;
-            case FIELD_SPO2:
-                value = (snapshot.spo2 >= 0) ? snapshot.spo2.toString() + "%" : "--";
-                break;
-            case FIELD_NOTIFICATIONS:
-                value = snapshot.notificationCount.toString() + " msg";
-                break;
-            case FIELD_SUNRISE:
-                value = _formatMinutes(snapshot.sunriseMinutes);
-                break;
-            case FIELD_SUNSET:
-                value = _formatMinutes(snapshot.sunsetMinutes);
-                break;
-            case FIELD_NONE:
-            default:
-                return; // Nothing to draw
-        }
-
-        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x, y, Graphics.FONT_XTINY, value, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        var value  = _fieldValue(fieldId, snapshot);
+        var iconId = _fieldIcon(fieldId);
+        if (value == null) { return; }
+        drawSideItem(dc, cx, y, side, iconId, value as String);
     }
 
-    // Small battery outline (16x9) with a fill proportional to charge.
-    private function _drawBatteryIcon(dc as Dc, x as Number, y as Number, pct as Number) as Void {
+    // Number centred inside a side gauge, icon just inside it towards the centre.
+    private function _drawGaugeValue(
+        dc as Dc, x as Number, y as Number, side as Number, fieldId as Number,
+        snapshot as SensorSnapshot
+    ) as Void {
+        var value = _fieldValue(fieldId, snapshot);
+        if (value == null) { return; }
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.setPenWidth(1);
-        dc.drawRectangle(x - 8, y - 4, 15, 9);
-        dc.fillRectangle(x + 7, y - 2, 2, 5);
-        var fillW = (11 * MathUtils.clamp(pct, 0, 100)) / 100;
-        if (fillW > 0) {
-            dc.fillRectangle(x - 6, y - 2, fillW, 5);
+        dc.drawText(x, y, Graphics.FONT_XTINY, value as String,
+                    Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        // Icon on the open side of the gauge, facing the centre of the screen.
+        var iconX = (side == SIDE_LEFT) ? x + 24 : x - 24;
+        DrawUtils.drawIcon(dc, iconX, y, _fieldIcon(fieldId));
+    }
+
+    // Compact value text for a field, or null for FIELD_NONE / unknown ids.
+    private function _fieldValue(fieldId as Number, snapshot as SensorSnapshot) as String? {
+        switch (fieldId) {
+            case FIELD_STEPS:         return snapshot.steps.toString();
+            case FIELD_DISTANCE:      return (snapshot.distanceCm / 100000.0f).format("%.1f");
+            case FIELD_HEART_RATE:
+                return (snapshot.heartRate > 0) ? snapshot.heartRate.toString() : "--";
+            case FIELD_CALORIES:      return snapshot.calories.toString();
+            case FIELD_BATTERY:       return snapshot.batteryPercent.toString();
+            case FIELD_FLOORS:        return snapshot.floorsClimbed.toString();
+            case FIELD_ACTIVE_MIN:    return snapshot.activeMinutes.toString();
+            case FIELD_BODY_BATTERY:
+                return (snapshot.bodyBattery >= 0) ? snapshot.bodyBattery.toString() : "--";
+            case FIELD_STRESS:
+                return (snapshot.stress >= 0) ? snapshot.stress.toString() : "--";
+            case FIELD_SPO2:
+                return (snapshot.spo2 >= 0) ? snapshot.spo2.toString() + "%" : "--";
+            case FIELD_NOTIFICATIONS: return snapshot.notificationCount.toString();
+            case FIELD_SUNRISE:       return _formatMinutes(snapshot.sunriseMinutes);
+            case FIELD_SUNSET:        return _formatMinutes(snapshot.sunsetMinutes);
         }
+        return null;
+    }
+
+    // Icon id (DrawUtils.ICON_*) for a field.
+    private function _fieldIcon(fieldId as Number) as Number {
+        switch (fieldId) {
+            case FIELD_STEPS:         return DrawUtils.ICON_STEPS;
+            case FIELD_DISTANCE:      return DrawUtils.ICON_DISTANCE;
+            case FIELD_HEART_RATE:    return DrawUtils.ICON_HEART;
+            case FIELD_CALORIES:      return DrawUtils.ICON_FLAME;
+            case FIELD_BATTERY:       return DrawUtils.ICON_BATTERY;
+            case FIELD_BODY_BATTERY:  return DrawUtils.ICON_BOLT;
+            case FIELD_NOTIFICATIONS: return DrawUtils.ICON_MAIL;
+            case FIELD_SUNRISE:       return DrawUtils.ICON_SUN;
+            case FIELD_SUNSET:        return DrawUtils.ICON_SUN;
+        }
+        return DrawUtils.ICON_NONE;
     }
 
     private function _formatSteps(steps as Number) as String {

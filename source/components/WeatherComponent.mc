@@ -18,10 +18,8 @@ class WeatherComponent {
         // Left of the row just above the time, e.g. "27°C".
         var tempStr = snapshot.weatherIsValid
             ? snapshot.weatherTemp.toString() + "°C" : "--°C";
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx - MetricsComponent.COL_X, cy + MetricsComponent.ROW_UPPER2,
-                    Graphics.FONT_XTINY, tempStr,
-                    Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        MetricsComponent.drawSideItem(dc, cx, cy + MetricsComponent.ROW_UPPER2,
+            MetricsComponent.SIDE_LEFT, DrawUtils.ICON_THERMO, tempStr);
     }
 
     // -------------------------------------------------------------------------
