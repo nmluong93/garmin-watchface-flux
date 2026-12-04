@@ -30,6 +30,8 @@ to the 466 px fēnix 9 Pro.
 Every pull request runs the simulator UI tests on one watch of each screen size and shape
 (marked *CI test*), and CI combines their screenshots into one **ui-gallery** image.
 Older watches (Connect IQ 1.x–3.1, e.g. Forerunner 45, fēnix 5) can't run it.
+On watches with a round sub-display (Instinct 2/3/E/Crossover, Descent G1), data field 2
+is shown in the sub-display and data field 3 is left out, because the sub-display covers it.
 
 <!-- devices:start (generated: python3 scripts/ci/list-devices.py --readme) -->
 | Screen | Shape | Display | Watches (Connect IQ id) |

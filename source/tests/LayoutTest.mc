@@ -121,14 +121,15 @@ function everyElementIsOnScreen(logger as Test.Logger) as Boolean {
     p.assertOnScreen(logger, "battery", p.sideItemBox(MetricsComponent.ROW_TOP, center, "100%"));
     p.assertOnScreen(logger, "field1",
         p.sideItemBox(MetricsComponent.ROW_UPPER1, left, LayoutProbe.SAMPLE_FIELD));
-    if (p.subscreen == null) {   // on Instinct-style watches field 2 is in the sub-display
+    // On Instinct-style watches field 2 is in the sub-display and field 3 is left out.
+    if (p.subscreen == null) {
         p.assertOnScreen(logger, "field2",
             p.sideItemBox(MetricsComponent.ROW_UPPER1, right, LayoutProbe.SAMPLE_FIELD));
+        p.assertOnScreen(logger, "field3",
+            p.sideItemBox(MetricsComponent.ROW_UPPER2, right, LayoutProbe.SAMPLE_FIELD));
     }
     p.assertOnScreen(logger, "temperature",
         p.sideItemBox(MetricsComponent.ROW_UPPER2, left, LayoutProbe.SAMPLE_TEMP));
-    p.assertOnScreen(logger, "field3",
-        p.sideItemBox(MetricsComponent.ROW_UPPER2, right, LayoutProbe.SAMPLE_FIELD));
     p.assertOnScreen(logger, "time",
         p.centredTextBox(0, Graphics.FONT_NUMBER_MEDIUM, LayoutProbe.SAMPLE_TIME));
     p.assertOnScreen(logger, "date",
