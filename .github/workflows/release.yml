@@ -1,0 +1,163 @@
+# Release pipeline: builds the store package (.iq) and the sideload file (.prg) and
+# attaches both to a GitHub Release. Upload the .iq to the Connect IQ store by hand
+# (Garmin has no upload API). See docs/RELEASING.md.
+# FREE CONSTRAINT: GitHub Actions, GitHub Releases and Connect IQ store uploads are free.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]          # e.g. git tag v1.0.1 && git push origin v1.0.1
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release, e.g. 1.0.1 (must be higher than the last store upload)"
+        required: true
+
+permissions:
+  contents: write         # create the GitHub Release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    name: Package and release (Forerunner 55)
+    env:
+      # Base64 of the DER signing key. Every store upload of this app must be signed
+      # with the same key, so it lives in a repository secret.
+      CIQ_DEVELOPER_KEY: ${{ secrets.CIQ_DEVELOPER_KEY }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Work out version and check the signing key
+        id: ver
+        run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            VERSION="${{ github.event.inputs.version }}"
+          else
+            VERSION="${GITHUB_REF_NAME#v}"
+          fi
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Version '$VERSION' must look like 1.2.3"; exit 1
+          fi
+          if [[ -z "$CIQ_DEVELOPER_KEY" ]]; then
+            echo "::error::Add the CIQ_DEVELOPER_KEY repository secret first (docs/RELEASING.md)."
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run test suite
+        run: |
+          pip install -q -r requirements-dev.txt
+          pytest -q tests/
+
+      - name: Set up Java (required by Monkey C compiler)
+        uses: actions/setup-java@v4
+        with:
+          java-version: "17"
+          distribution: "temurin"
+
+      # ------------------------------------------------------------------
+      # Step 1: Connect IQ SDK (compiler binary)
+      # ------------------------------------------------------------------
+      - name: Fetch latest SDK URL from Garmin's manifest
+        id: sdk
+        run: |
+          SDK_JSON=$(curl -sf https://developer.garmin.com/downloads/connect-iq/sdks/sdks.json)
+          # Pick the last (latest) entry's linux filename
+          LINUX_FILE=$(echo "$SDK_JSON" | python3 -c "
+          import sys, json
+          sdks = json.load(sys.stdin)
+          print(sdks[-1]['linux'])
+          ")
+          echo "file=$LINUX_FILE" >> "$GITHUB_OUTPUT"
+          echo "url=https://developer.garmin.com/downloads/connect-iq/sdks/$LINUX_FILE" >> "$GITHUB_OUTPUT"
+          echo "Latest SDK: $LINUX_FILE"
+
+      - name: Cache SDK download
+        uses: actions/cache@v4
+        id: sdk-cache
+        with:
+          path: ~/.ciq-sdk
+          key: ciq-sdk-${{ steps.sdk.outputs.file }}
+
+      - name: Download and extract Connect IQ SDK
+        if: steps.sdk-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/.ciq-sdk
+          curl -fL "${{ steps.sdk.outputs.url }}" -o /tmp/ciq-sdk.zip
+          unzip -q /tmp/ciq-sdk.zip -d ~/.ciq-sdk
+          rm /tmp/ciq-sdk.zip
+
+      - name: Add SDK to PATH
+        run: |
+          SDK_BIN=$(find ~/.ciq-sdk -name "monkeyc" -type f | head -1 | xargs dirname)
+          echo "$SDK_BIN" >> "$GITHUB_PATH"
+          echo "SDK bin: $SDK_BIN"
+
+      # ------------------------------------------------------------------
+      # Step 2: Device definitions
+      # monkeyc hard-codes ~/.Garmin/ConnectIQ/Devices/ as the lookup path
+      # for device JSON files; they are NOT bundled in the SDK zip and
+      # Garmin only distributes them via their GUI SDK Manager (login req'd).
+      # We ship the forerunner55 definition in device-definitions/ and copy
+      # it into place — no Docker, no Garmin account, no external deps.
+      # ------------------------------------------------------------------
+      - name: Install device definitions from repo
+        run: |
+          mkdir -p ~/.Garmin/ConnectIQ/Devices
+          cp -r device-definitions/forerunner55 ~/.Garmin/ConnectIQ/Devices/
+          echo "Device definitions installed:"
+          ls ~/.Garmin/ConnectIQ/Devices/
+          echo "forerunner55 files:"
+          ls ~/.Garmin/ConnectIQ/Devices/forerunner55/
+
+      - name: Prepare store manifest and jungle
+        # Only Forerunner 55 is packaged: it is the only device definition available
+        # here and the only device covered by the simulator tests.
+        run: |
+          sed -e '/<iq:product id=/{/id="forerunner55"/!d}' \
+              -e 's/version="[0-9.]*"/version="${{ steps.ver.outputs.version }}"/' \
+              manifest.xml > store-manifest.xml
+          grep -E 'version=|<iq:product id=' store-manifest.xml
+          {
+            echo 'project.manifest = store-manifest.xml'
+            echo 'base.sourcePath = source'
+            echo 'base.resourcePath = resources'
+            echo 'forerunner55.resourcePath = resources;resources/mip'
+          } > store.jungle
+          echo "$CIQ_DEVELOPER_KEY" | base64 -d > store_key.der
+
+      - name: Build store package (.iq) and sideload file (.prg)
+        run: |
+          mkdir -p bin
+          monkeyc --package-app --release \
+            --output "bin/flux-${{ steps.ver.outputs.version }}.iq" \
+            --jungle store.jungle \
+            --private-key store_key.der
+          monkeyc --release \
+            --output "bin/flux-forerunner55-${{ steps.ver.outputs.version }}.prg" \
+            --jungle store.jungle \
+            --device forerunner55 \
+            --private-key store_key.der
+          ls -la bin/
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ steps.ver.outputs.tag }}"
+          NOTES="Upload the .iq file to the Connect IQ store (docs/RELEASING.md).
+          The .prg file can be copied straight to the watch over USB (GARMIN/APPS)."
+          gh release create "$TAG" bin/*.iq bin/*.prg \
+            --title "Flux $TAG" --notes "$NOTES" --target "$GITHUB_SHA"
+
+      - name: Clean up signing key
+        if: always()
+        run: rm -f store_key.der
