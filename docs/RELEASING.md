@@ -25,11 +25,14 @@ and Connect IQ store uploads (beta or public).
    (each store upload needs a higher version than the last), and run it.
    Or push a tag: `git tag v1.0.0 && git push origin v1.0.0`.
    Or push a branch named `release/1.0.0` from `main`.
-2. When it finishes, open *Releases* and download `flux-<version>.iq`.
+2. When it finishes, open *Releases* and download the file you need:
+   - `flux-beta-<version>.iq`: upload as a **Beta app** (only you can see it, no review).
+   - `flux-<version>.iq`: upload as the public app (Garmin reviews it first).
+   The two have different app ids, so they are separate store entries and can both exist.
 
 ## Upload as a private beta (first time)
 
-1. Go to https://apps.garmin.com/en-US/developer/upload and choose the `.iq` file.
+1. Go to https://apps.garmin.com/en-US/developer/upload and choose `flux-beta-<version>.iq`.
 2. Tick the **Beta app** option, so only your account can see and install it.
    Beta apps are not reviewed by Garmin.
 3. Fill in the name, a short description and a screenshot (the simulator screenshot
