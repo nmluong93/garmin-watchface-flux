@@ -24,6 +24,7 @@ and Connect IQ store uploads (beta or public).
 1. On GitHub: *Actions → Release → Run workflow*, enter a version such as `1.0.0`
    (each store upload needs a higher version than the last), and run it.
    Or push a tag: `git tag v1.0.0 && git push origin v1.0.0`.
+   Or push a branch named `release/1.0.0` from `main`.
 2. When it finishes, open *Releases* and download `flux-<version>.iq`.
 
 ## Upload as a private beta (first time)

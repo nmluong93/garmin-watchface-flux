@@ -7,6 +7,7 @@ name: Release
 on:
   push:
     tags: ["v*"]          # e.g. git tag v1.0.1 && git push origin v1.0.1
+    branches: ["release/*"]  # or push a branch named release/1.0.1
   workflow_dispatch:
     inputs:
       version:
@@ -34,6 +35,8 @@ jobs:
         run: |
           if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
             VERSION="${{ github.event.inputs.version }}"
+          elif [[ "$GITHUB_REF" == refs/heads/release/* ]]; then
+            VERSION="${GITHUB_REF_NAME#release/}"
           else
             VERSION="${GITHUB_REF_NAME#v}"
           fi
