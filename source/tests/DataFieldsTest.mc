@@ -105,9 +105,11 @@ function everyFieldDrawsInEverySlot(logger as Test.Logger) as Boolean {
     for (var i = 0; i < ids.size(); i++) {
         var text = MetricsComponent.getFieldText(ids[i], snap, "C", 0) as String;
         var icon = MetricsComponent.getFieldIcon(ids[i], snap);
-        MetricsComponent.drawSideItem(dc, cx, cy - 52, MetricsComponent.SIDE_LEFT, icon, text);
-        MetricsComponent.drawSideItem(dc, cx, cy - 52, MetricsComponent.SIDE_RIGHT, icon, text);
-        MetricsComponent.drawSideItem(dc, cx, cy + 78, MetricsComponent.SIDE_CENTER, icon, text);
+        var upper  = cy + LayoutUtils.scale(dc, MetricsComponent.ROW_UPPER1);
+        var bottom = cy + LayoutUtils.scale(dc, MetricsComponent.ROW_BOTTOM);
+        MetricsComponent.drawSideItem(dc, cx, upper, MetricsComponent.SIDE_LEFT, icon, text);
+        MetricsComponent.drawSideItem(dc, cx, upper, MetricsComponent.SIDE_RIGHT, icon, text);
+        MetricsComponent.drawSideItem(dc, cx, bottom, MetricsComponent.SIDE_CENTER, icon, text);
     }
     for (var id = 0; id <= DrawUtils.ICON_CALENDAR; id++) {
         DrawUtils.drawIcon(dc, cx, cy, id);
@@ -115,7 +117,7 @@ function everyFieldDrawsInEverySlot(logger as Test.Logger) as Boolean {
     metrics.draw(dc, snap, settings);
     weather.draw(dc, snap, settings.getWeatherUnit());
     cache.refreshLive();
-    var clip = MetricsComponent.getHeartRateClip(cx, cy);
+    var clip = MetricsComponent.getHeartRateClip(dc);
     dc.setClip(clip[0], clip[1], clip[2], clip[3]);
     metrics.drawHeartRate(dc, snap);
     dc.clearClip();
