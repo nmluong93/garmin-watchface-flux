@@ -6,8 +6,8 @@
     <property id="secondsEnabled" type="boolean">true</property>
     <property id="weatherEnabled" type="boolean">true</property>
     <property id="weatherUnit"    type="number">0</property>  <!-- 0 = Celsius, 1 = Fahrenheit -->
-    <property id="dataField1"     type="number">0</property>  <!-- Steps -->
-    <property id="dataField2"     type="number">1</property>  <!-- Heart Rate -->
-    <property id="dataField3"     type="number">3</property>  <!-- Battery -->
-    <property id="dataField4"     type="number">9</property>  <!-- Notifications -->
+    <property id="fieldTopLeft"   type="number">12</property> <!-- Distance -->
+    <property id="fieldTopRight"  type="number">2</property>  <!-- Calories -->
+    <property id="fieldRight"     type="number">9</property>  <!-- Notifications -->
+    <property id="fieldBottom"    type="number">0</property>  <!-- Steps -->
 </properties>

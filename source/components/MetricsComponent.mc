@@ -26,17 +26,19 @@ class MetricsComponent {
     function initialize() {}
 
     // Draw the data fields around the time:
-    //   battery (top) / distance | calories / [temperature] | notifications /
-    //   TIME / date / heart rate (gauge) | body battery (gauge) / steps (bottom).
-    function draw(dc as Dc, snapshot as SensorSnapshot) as Void {
+    //   battery (top) / field 1 | field 2 / [temperature] | field 3 /
+    //   TIME / date / heart rate (gauge) | body battery (gauge) / field 4 (bottom).
+    // Inputs: dc, the sensor snapshot, and settings (the user's field choices,
+    // read only through SettingsManager getters per CLAUDE.md Section 2.3).
+    function draw(dc as Dc, snapshot as SensorSnapshot, settings as SettingsManager) as Void {
         var cx = dc.getWidth() / 2;
         var cy = dc.getHeight() / 2;
 
-        _drawField(dc, cx, cy + ROW_TOP,    SIDE_CENTER, FIELD_BATTERY,       snapshot);
-        _drawField(dc, cx, cy + ROW_UPPER1, SIDE_LEFT,   FIELD_DISTANCE,      snapshot);
-        _drawField(dc, cx, cy + ROW_UPPER1, SIDE_RIGHT,  FIELD_CALORIES,      snapshot);
-        _drawField(dc, cx, cy + ROW_UPPER2, SIDE_RIGHT,  FIELD_NOTIFICATIONS, snapshot);
-        _drawField(dc, cx, cy + ROW_BOTTOM, SIDE_CENTER, FIELD_STEPS,         snapshot);
+        _drawField(dc, cx, cy + ROW_TOP,    SIDE_CENTER, FIELD_BATTERY,           snapshot);
+        _drawField(dc, cx, cy + ROW_UPPER1, SIDE_LEFT,   settings.getDataField1(), snapshot);
+        _drawField(dc, cx, cy + ROW_UPPER1, SIDE_RIGHT,  settings.getDataField2(), snapshot);
+        _drawField(dc, cx, cy + ROW_UPPER2, SIDE_RIGHT,  settings.getDataField3(), snapshot);
+        _drawField(dc, cx, cy + ROW_BOTTOM, SIDE_CENTER, settings.getDataField4(), snapshot);
 
         // Gauge values: number centred in the gauge, icon on the gutter side.
         _drawGaugeValue(dc, cx - COL_X, cy + ROW_LOWER, SIDE_LEFT,  FIELD_HEART_RATE,   snapshot);
@@ -136,6 +138,10 @@ class MetricsComponent {
             case FIELD_NOTIFICATIONS: return DrawUtils.ICON_MAIL;
             case FIELD_SUNRISE:       return DrawUtils.ICON_SUN;
             case FIELD_SUNSET:        return DrawUtils.ICON_SUN;
+            case FIELD_FLOORS:        return DrawUtils.ICON_STAIRS;
+            case FIELD_ACTIVE_MIN:    return DrawUtils.ICON_TIMER;
+            case FIELD_STRESS:        return DrawUtils.ICON_STRESS;
+            case FIELD_SPO2:          return DrawUtils.ICON_DROP;
         }
         return DrawUtils.ICON_NONE;
     }

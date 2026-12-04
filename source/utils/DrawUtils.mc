@@ -60,6 +60,10 @@ class DrawUtils {
     static const ICON_BOLT     = 7;
     static const ICON_STEPS    = 8;
     static const ICON_SUN      = 9;
+    static const ICON_STAIRS   = 10;
+    static const ICON_TIMER    = 11;
+    static const ICON_STRESS   = 12;
+    static const ICON_DROP     = 13;
 
     // Draw icon `id` centred at (x, y) in the accent-free UI colour (light grey).
     static function drawIcon(dc as Dc, x as Number, y as Number, id as Number) as Void {
@@ -116,6 +120,31 @@ class DrawUtils {
                 dc.drawLine(x + 3, y, x + 5, y);
                 dc.drawLine(x, y - 5, x, y - 3);
                 dc.drawLine(x, y + 3, x, y + 5);
+                break;
+            case ICON_STAIRS:  // three steps going up to the right
+                dc.drawLine(x - 5, y + 4, x - 2, y + 4);
+                dc.drawLine(x - 2, y + 4, x - 2, y + 1);
+                dc.drawLine(x - 2, y + 1, x + 1, y + 1);
+                dc.drawLine(x + 1, y + 1, x + 1, y - 2);
+                dc.drawLine(x + 1, y - 2, x + 4, y - 2);
+                dc.drawLine(x + 4, y - 2, x + 4, y - 5);
+                break;
+            case ICON_TIMER:  // stopwatch
+                dc.drawCircle(x, y + 1, 4);
+                dc.drawLine(x, y + 1, x, y - 2);
+                dc.drawLine(x - 1, y - 5, x + 2, y - 5);
+                break;
+            case ICON_STRESS:  // zigzag pulse
+                dc.drawLine(x - 5, y, x - 3, y);
+                dc.drawLine(x - 3, y, x - 1, y - 4);
+                dc.drawLine(x - 1, y - 4, x + 1, y + 4);
+                dc.drawLine(x + 1, y + 4, x + 3, y);
+                dc.drawLine(x + 3, y, x + 5, y);
+                break;
+            case ICON_DROP:  // blood oxygen drop
+                dc.fillCircle(x, y + 2, 3);
+                dc.drawLine(x - 3, y + 1, x, y - 5);
+                dc.drawLine(x + 3, y + 1, x, y - 5);
                 break;
         }
     }

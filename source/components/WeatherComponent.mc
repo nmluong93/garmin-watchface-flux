@@ -10,14 +10,19 @@ class WeatherComponent {
     function initialize() {}
 
     // Draw the temperature at the left of the row above the time.
-    // If weatherIsValid is false, shows "--°C" gracefully.
-    function draw(dc as Dc, snapshot as SensorSnapshot) as Void {
+    // Inputs: dc, snapshot (temperature is always Celsius), and unit ("C" or "F")
+    // from SettingsManager. If weatherIsValid is false, shows "--°C" / "--°F".
+    function draw(dc as Dc, snapshot as SensorSnapshot, unit as String) as Void {
         var cx = dc.getWidth() / 2;
         var cy = dc.getHeight() / 2;
 
-        // Left of the row just above the time, e.g. "27°C".
+        // Left of the row just above the time, e.g. "27°C" or "81°F".
+        var temp = snapshot.weatherTemp;
+        if (unit.equals("F")) {
+            temp = (temp * 9 + 160) / 5;   // integer C -> F: C * 9/5 + 32
+        }
         var tempStr = snapshot.weatherIsValid
-            ? snapshot.weatherTemp.toString() + "°C" : "--°C";
+            ? temp.toString() + "°" + unit : "--°" + unit;
         MetricsComponent.drawSideItem(dc, cx, cy + MetricsComponent.ROW_UPPER2,
             MetricsComponent.SIDE_LEFT, DrawUtils.ICON_THERMO, tempStr);
     }

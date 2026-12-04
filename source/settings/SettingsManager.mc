@@ -32,10 +32,10 @@ class SettingsManager {
     private const KEY_SECONDS_ENABLED    = "secondsEnabled";
     private const KEY_WEATHER_ENABLED    = "weatherEnabled";
     private const KEY_WEATHER_UNIT       = "weatherUnit";     // stored as 0 = C, 1 = F (list settings must be numeric)
-    private const KEY_DATA_FIELD_1       = "dataField1";
-    private const KEY_DATA_FIELD_2       = "dataField2";
-    private const KEY_DATA_FIELD_3       = "dataField3";
-    private const KEY_DATA_FIELD_4       = "dataField4";
+    private const KEY_DATA_FIELD_1       = "fieldTopLeft";
+    private const KEY_DATA_FIELD_2       = "fieldTopRight";
+    private const KEY_DATA_FIELD_3       = "fieldRight";
+    private const KEY_DATA_FIELD_4       = "fieldBottom";
 
     // Preset accent colors
     private const ACCENT_COLORS = [
@@ -61,10 +61,10 @@ class SettingsManager {
         _secondsEnabled = true;
         _weatherEnabled = true;
         _weatherUnit    = "C";
-        _dataField1     = FIELD_STEPS;
-        _dataField2     = FIELD_HEART_RATE;
-        _dataField3     = FIELD_BATTERY;
-        _dataField4     = FIELD_NOTIFICATIONS;
+        _dataField1     = FIELD_DISTANCE;
+        _dataField2     = FIELD_CALORIES;
+        _dataField3     = FIELD_NOTIFICATIONS;
+        _dataField4     = FIELD_STEPS;
         reload();
     }
 
