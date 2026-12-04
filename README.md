@@ -22,36 +22,27 @@ Built with clean architecture, free APIs only, and a battery-first rendering str
 
 ## Supported Watches
 
-Flux runs on **119 Garmin watches**: every Connect IQ watch that supports watch faces and
-Connect IQ 3.2 or newer. The layout is designed for the 208 px Forerunner 55 and scales to
-each screen (positions, gauges and icons), so it looks the same from the 156 px Instinct 2S
-to the 466 px fēnix 9 Pro.
+Flux runs on the **Forerunner 55 and 12 popular Garmin watches** (below). The list is kept
+short on purpose so the store package stays small. The layout is designed for the 208 px
+Forerunner 55 and scales to each screen (positions, gauges and icons).
 
 Every pull request runs the simulator UI tests on one watch of each screen size and shape
 (marked *CI test*), and CI combines their screenshots into one **ui-gallery** image.
-Older watches (Connect IQ 1.x–3.1, e.g. Forerunner 45, fēnix 5) can't run it.
-On watches with a round sub-display (Instinct 2/3/E/Crossover, Descent G1), data field 2
-is shown in the sub-display and data field 3 is left out, because the sub-display covers it.
+On the Instinct 2, whose round sub-display covers part of the face, data field 2 is shown
+in the sub-display and data field 3 is left out.
+
+Want another watch? Add its Connect IQ id to `supported-devices.json` and run
+`python3 scripts/ci/list-devices.py --supported` in the Connect IQ tester image (see CLAUDE.md 4.2b).
 
 <!-- devices:start (generated: python3 scripts/ci/list-devices.py --readme) -->
 | Screen | Shape | Display | Watches (Connect IQ id) |
 |---|---|---|---|
-| 163x156 | semioctagon | MIP | Instinct 2S (CI test) `instinct2s` |
-| 166x166 | semioctagon | MIP | Instinct E 40mm (CI test) `instincte40mm` |
-| 176x176 | semioctagon | MIP | Descent G1 (CI test) `descentg1`, Instinct 2 `instinct2`, Instinct 2X Solar `instinct2x`, Instinct 3 Solar `instinct3solar45mm`, Instinct Crossover `instinctcrossover`, Instinct E 45mm `instincte45mm` |
+| 176x176 | semioctagon | MIP | Instinct 2 (CI test) `instinct2` |
 | 208x208 | round | MIP | Forerunner 55 (CI test) `fr55` |
-| 218x218 | round | MIP | Captain Marvel `legacyherocaptainmarvel`, Forerunner 255s `fr255s`, Forerunner 255s Music `fr255sm`, Rey `legacysagarey`, vívoactive 4S (CI test) `vivoactive4s` |
-| 240x240 | rectangle | LCD | Venu Sq (CI test) `venusq`, Venu Sq. Music Edition `venusqm` |
-| 240x240 | round | MIP | Descent Mk2 S `descentmk2s`, Forerunner 245 `fr245`, Forerunner 245 Music `fr245m`, Forerunner 645 Music `fr645m`, Forerunner 745 `fr745`, Forerunner 945 `fr945`, Forerunner 945 LTE `fr945lte`, fēnix 5 Plus `fenix5plus`, fēnix 5S Plus `fenix5splus`, fēnix 5X Plus `fenix5xplus`, fēnix 6S `fenix6s`, fēnix 6S Pro `fenix6spro`, fēnix 7S `fenix7s`, fēnix 7S Pro `fenix7spro`, MARQ Adventurer `marqadventurer`, MARQ Athlete `marqathlete`, MARQ Aviator `marqaviator`, MARQ Captain `marqcaptain`, MARQ Commander `marqcommander`, MARQ Driver `marqdriver`, MARQ Expedition `marqexpedition`, MARQ Golfer `marqgolfer`, vívoactive 3 Music (CI test) `vivoactive3m` |
-| 260x260 | round | MIP | Darth Vader `legacysagadarthvader`, First Avenger `legacyherofirstavenger`, Forerunner 255 `fr255`, Forerunner 255 Music `fr255m`, Forerunner 955 `fr955`, fēnix 6 `fenix6`, fēnix 6 Pro `fenix6pro`, fēnix 7 `fenix7`, fēnix 7 Pro `fenix7pro`, fēnix 7 Pro - Solar Edition (no Wi-Fi) `fenix7pronowifi`, fēnix 8 Solar 47mm `fenix8solar47mm`, fēnix 9 Pro Solar 47mm `fenix9prosolar47mm`, vívoactive 4 (CI test) `vivoactive4` |
-| 280x280 | round | MIP | Descent Mk2 `descentmk2`, Enduro (CI test) `enduro`, Enduro 3 `enduro3`, Enduro 4 `enduro4`, fēnix 6X Pro `fenix6xpro`, fēnix 7X `fenix7x`, fēnix 7X Pro `fenix7xpro`, fēnix 7X Pro - Solar Edition (no Wi-Fi) `fenix7xpronowifi`, fēnix 8 Solar 51mm `fenix8solar51mm`, fēnix 9 Pro Solar 51mm `fenix9prosolar51mm` |
-| 320x360 | rectangle | AMOLED | Venu Sq 2 (CI test) `venusq2`, Venu Sq 2 Music `venusq2m` |
-| 360x360 | round | AMOLED | Forerunner 265s `fr265s`, Venu 2S (CI test) `venu2s` |
-| 390x390 | round | AMOLED | Approach S50 `approachs50`, Approach S70 42mm `approachs7042mm`, D2 Air (CI test) `d2air`, Descent G2 `descentg2`, Descent Mk3 43mm `descentmk343mm`, epix Pro (Gen 2) 42mm `epix2pro42mm`, Forerunner 165 `fr165`, Forerunner 165 Music `fr165m`, Forerunner 170 `fr170`, Forerunner 170 Music `fr170m`, Forerunner 570 42mm `fr57042mm`, Forerunner 70 `fr70`, Instinct 3 AMOLED 45mm `instinct3amoled45mm`, Instinct Crossover AMOLED `instinctcrossoveramoled`, MARQ (Gen 2) Athlete `marq2`, MARQ (Gen 2) Aviator `marq2aviator`, Venu `venu`, Venu 3S `venu3s`, Venu 4 41mm `venu441mm`, Venu Mercedes-Benz Collection `venud`, vívoactive 5 `vivoactive5`, vívoactive 6 `vivoactive6` |
-| 416x416 | round | AMOLED | Approach S72 43mm `approachs7243mm`, D2 Air X10 `d2airx10`, D2 Mach 1 `d2mach1`, epix (Gen 2) `epix2`, epix Pro (Gen 2) 47mm `epix2pro47mm`, Forerunner 265 `fr265`, fēnix 8 43mm `fenix843mm`, fēnix 9 43mm `fenix943mm`, fēnix 9 Pro 43mm `fenix9pro43mm`, fēnix E `fenixe`, Instinct 3 AMOLED 50mm `instinct3amoled50mm`, Venu 2 (CI test) `venu2`, Venu 2 Plus `venu2plus` |
-| 448x486 | rectangle | AMOLED | Venu X1 (CI test) `venux1` |
-| 454x454 | round | AMOLED | Approach S70 47mm `approachs7047mm`, Approach S72 47mm `approachs7247mm`, D2 Mach 2 `d2mach2`, D2 Mach 2 Pro `d2mach2pro`, Descent Mk3i 51mm `descentmk351mm`, epix Pro (Gen 2) 51mm `epix2pro51mm`, Forerunner 570 47mm `fr57047mm`, Forerunner 965 (CI test) `fr965`, Forerunner 970 `fr970`, fēnix 8 47mm `fenix847mm`, fēnix 8 Pro 47mm `fenix8pro47mm`, fēnix 9 47mm `fenix947mm`, fēnix 9 Pro 47mm `fenix9pro47mm`, MARQ (Gen 3) Athlete `marq3`, Venu 3 `venu3`, Venu 4 45mm `venu445mm` |
-| 466x466 | round | AMOLED | fēnix 9 Pro 51mm (CI test) `fenix9pro51mm` |
+| 260x260 | round | MIP | Forerunner 255 (CI test) `fr255`, fēnix 7 `fenix7` |
+| 390x390 | round | AMOLED | Forerunner 165 `fr165`, Venu 3S `venu3s`, vívoactive 5 (CI test) `vivoactive5`, vívoactive 6 `vivoactive6` |
+| 416x416 | round | AMOLED | epix Pro (Gen 2) 47mm `epix2pro47mm`, Forerunner 265 (CI test) `fr265` |
+| 454x454 | round | AMOLED | Forerunner 965 (CI test) `fr965`, fēnix 8 47mm `fenix847mm`, Venu 3 `venu3` |
 <!-- devices:end -->
 
 ---
