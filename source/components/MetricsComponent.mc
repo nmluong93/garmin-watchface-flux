@@ -33,9 +33,14 @@ class MetricsComponent {
     // Draw the data fields around the time:
     //   battery (top) / field 1 | field 2 / [temperature] | field 3 /
     //   TIME / date / heart rate (gauge) | body battery (gauge) / field 4 (bottom).
-    // Inputs: dc, the sensor snapshot, and settings (the user's field choices,
-    // read only through SettingsManager getters per CLAUDE.md Section 2.3).
-    function draw(dc as Dc, snapshot as SensorSnapshot, settings as SettingsManager) as Void {
+    // Inputs: dc, the sensor snapshot, settings (the user's field choices, read only
+    // through SettingsManager getters per CLAUDE.md Section 2.3), and the sub-display box
+    // [x, y, w, h] of Instinct-style watches or null: field 2 moves into the sub-display
+    // there, because the sub-display covers its slot.
+    function draw(
+        dc as Dc, snapshot as SensorSnapshot, settings as SettingsManager,
+        subscreen as [Number, Number, Number, Number]?
+    ) as Void {
         var cx = dc.getWidth() / 2;
         var cy = dc.getHeight() / 2;
 
@@ -43,8 +48,13 @@ class MetricsComponent {
             snapshot, settings);
         _drawField(dc, cx, cy + LayoutUtils.scale(dc, ROW_UPPER1), SIDE_LEFT,
             settings.getDataField1(), snapshot, settings);
-        _drawField(dc, cx, cy + LayoutUtils.scale(dc, ROW_UPPER1), SIDE_RIGHT,
-            settings.getDataField2(), snapshot, settings);
+        if (subscreen == null) {
+            _drawField(dc, cx, cy + LayoutUtils.scale(dc, ROW_UPPER1), SIDE_RIGHT,
+                settings.getDataField2(), snapshot, settings);
+        } else {
+            _drawField(dc, subscreen[0] + subscreen[2] / 2, subscreen[1] + subscreen[3] / 2,
+                SIDE_CENTER, settings.getDataField2(), snapshot, settings);
+        }
         _drawField(dc, cx, cy + LayoutUtils.scale(dc, ROW_UPPER2), SIDE_RIGHT,
             settings.getDataField3(), snapshot, settings);
         _drawField(dc, cx, cy + LayoutUtils.scale(dc, ROW_BOTTOM), SIDE_CENTER,

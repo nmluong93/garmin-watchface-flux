@@ -4,6 +4,7 @@
 
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.WatchUi;
 
 class LayoutUtils {
 
@@ -30,6 +31,18 @@ class LayoutUtils {
     static function getIconScale(dc as Dc) as Number {
         var zoom = (getScreenSize(dc) + DESIGN_SIZE / 2) / DESIGN_SIZE;
         return (zoom < 1) ? 1 : zoom;
+    }
+
+    // The round sub-display of Instinct-style watches as [x, y, w, h], or null on watches
+    // without one. Allocates: call once (FluxView.onLayout), never in the draw path.
+    static function getSubscreen() as [Number, Number, Number, Number]? {
+        if (WatchUi has :getSubscreen) {
+            var box = WatchUi.getSubscreen();
+            if (box != null) {
+                return [box.x, box.y, box.width, box.height];
+            }
+        }
+        return null;
     }
 
     // True when the box [x, y, w, h] is fully visible on a screen of the given size.

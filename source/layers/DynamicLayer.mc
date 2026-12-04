@@ -13,11 +13,17 @@ class DynamicLayer {
     private var _metricsComponent as MetricsComponent;
     private var _weatherComponent as WeatherComponent;
     private var _ringComponent   as RingComponent;
+    private var _subscreen       as [Number, Number, Number, Number]?;
 
     // Components allocated once here — not inside draw methods.
     // CLAUDE.md Section 4.1: no object allocation in draw path.
-    function initialize(settings as SettingsManager) {
+    // Inputs: settings, and the sub-display box [x, y, w, h] of Instinct-style watches
+    // (null on other watches), which is screen layout, not live data.
+    function initialize(
+        settings as SettingsManager, subscreen as [Number, Number, Number, Number]?
+    ) {
         _settings         = settings;
+        _subscreen        = subscreen;
         _timeComponent    = new TimeComponent();
         _dateComponent    = new DateComponent();
         _metricsComponent = new MetricsComponent();
@@ -38,7 +44,7 @@ class DynamicLayer {
         _timeComponent.draw(dc, snapshot);
         _dateComponent.draw(dc, snapshot);
         _ringComponent.draw(dc, snapshot);
-        _metricsComponent.draw(dc, snapshot, _settings);
+        _metricsComponent.draw(dc, snapshot, _settings, _subscreen);
 
         if (_settings.isWeatherEnabled()) {
             _weatherComponent.draw(dc, snapshot, _settings.getWeatherUnit());

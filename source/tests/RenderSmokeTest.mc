@@ -32,7 +32,7 @@ function layersRenderWithoutError(logger as Test.Logger) as Boolean {
     var appSettings = new SettingsManager();
     var cache       = new SensorCache();
     var staticLayer = new StaticLayer(width, height, appSettings);
-    var dynamic     = new DynamicLayer(appSettings);
+    var dynamic     = new DynamicLayer(appSettings, LayoutUtils.getSubscreen());
 
     staticLayer.render(dc);
     staticLayer.drawCached(dc);

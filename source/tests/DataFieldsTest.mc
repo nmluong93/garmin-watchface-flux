@@ -108,7 +108,8 @@ function everyFieldDrawsInEverySlot(logger as Test.Logger) as Boolean {
     for (var id = 0; id <= DrawUtils.ICON_CALENDAR; id++) {
         DrawUtils.drawIcon(dc, cx, cy, id);
     }
-    metrics.draw(dc, snap, settings);
+    metrics.draw(dc, snap, settings, null);
+    metrics.draw(dc, snap, settings, [cx, 0, cx, cy]);   // Instinct sub-display path
     weather.draw(dc, snap, settings.getWeatherUnit());
     cache.refreshLive();
     var clip = MetricsComponent.getHeartRateClip(dc);

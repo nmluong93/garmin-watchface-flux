@@ -25,6 +25,7 @@ class LayoutProbe {
     var width as Number;
     var height as Number;
     var isRound as Boolean;
+    var subscreen as [Number, Number, Number, Number]?;
     private var _bitmap as Graphics.BufferedBitmap;
 
     function initialize() {
@@ -32,6 +33,7 @@ class LayoutProbe {
         width   = settings.screenWidth;
         height  = settings.screenHeight;
         isRound = settings.screenShape == System.SCREEN_SHAPE_ROUND;
+        subscreen = LayoutUtils.getSubscreen();
         _bitmap = TestCanvas.create();
         dc      = _bitmap.getDc();
     }
@@ -74,7 +76,8 @@ class LayoutProbe {
         return [x - r, y - r, 2 * r, 2 * r];
     }
 
-    // Assert a box is fully on screen; logs it so the CI log shows the layout.
+    // Assert a box is fully on screen and clear of the sub-display (Instinct); logs it so
+    // the CI log shows the layout.
     function assertOnScreen(logger as Test.Logger, name as String, box as Array<Number>)
         as Void {
         logger.debug(name + " " + box[0] + "," + box[1] + " " + box[2] + "x" + box[3]);
@@ -82,6 +85,13 @@ class LayoutProbe {
             LayoutUtils.isBoxOnScreen(box[0], box[1], box[2], box[3], width, height, isRound),
             name + " is off screen on " + width + "x" + height + ": " + box[0] + "," + box[1]
                 + " " + box[2] + "x" + box[3]);
+        if (subscreen != null) {
+            var sub = subscreen as [Number, Number, Number, Number];
+            var clear = box[0] + box[2] <= sub[0] || box[0] >= sub[0] + sub[2]
+                || box[1] + box[3] <= sub[1] || box[1] >= sub[1] + sub[3];
+            Test.assertMessage(clear, name + " is under the sub-display " + sub[0] + ","
+                + sub[1] + " " + sub[2] + "x" + sub[3]);
+        }
     }
 }
 
@@ -111,8 +121,10 @@ function everyElementIsOnScreen(logger as Test.Logger) as Boolean {
     p.assertOnScreen(logger, "battery", p.sideItemBox(MetricsComponent.ROW_TOP, center, "100%"));
     p.assertOnScreen(logger, "field1",
         p.sideItemBox(MetricsComponent.ROW_UPPER1, left, LayoutProbe.SAMPLE_FIELD));
-    p.assertOnScreen(logger, "field2",
-        p.sideItemBox(MetricsComponent.ROW_UPPER1, right, LayoutProbe.SAMPLE_FIELD));
+    if (p.subscreen == null) {   // on Instinct-style watches field 2 is in the sub-display
+        p.assertOnScreen(logger, "field2",
+            p.sideItemBox(MetricsComponent.ROW_UPPER1, right, LayoutProbe.SAMPLE_FIELD));
+    }
     p.assertOnScreen(logger, "temperature",
         p.sideItemBox(MetricsComponent.ROW_UPPER2, left, LayoutProbe.SAMPLE_TEMP));
     p.assertOnScreen(logger, "field3",

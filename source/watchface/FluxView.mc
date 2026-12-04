@@ -33,7 +33,8 @@ class FluxView extends WatchUi.WatchFace {
         _sensorCache    = new SensorCache();
         _weatherFetcher = new WeatherFetcher(_settings as SettingsManager);
         _staticLayer    = new StaticLayer(dc.getWidth(), dc.getHeight(), _settings as SettingsManager);
-        _dynamicLayer   = new DynamicLayer(_settings as SettingsManager);
+        _dynamicLayer   = new DynamicLayer(_settings as SettingsManager,
+            LayoutUtils.getSubscreen());
 
         // Pre-define the partial-update regions (scaled to this screen) so that
         // onPartialUpdate never allocates.

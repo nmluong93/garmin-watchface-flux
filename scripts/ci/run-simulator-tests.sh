@@ -86,19 +86,26 @@ echo "== Smoke test: run the watch face for ${SMOKE_SECONDS}s on $DEVICE_ID"
 monkeydo bin/app.prg "$DEVICE_ID" >"$OUT_DIR/smoke.log" 2>&1 &
 MONKEYDO_PID=$!
 sleep "$SMOKE_SECONDS"
-# Capture the screen while the watch face is still running, after it has drawn.
-if command -v xwd >/dev/null; then
-    xwd -root -silent -display "$DISPLAY" >/tmp/screen.xwd 2>/dev/null || true
-    if command -v convert >/dev/null && [[ -s /tmp/screen.xwd ]]; then
-        # Trim the empty virtual-display background so the watch is what you see.
-        convert xwd:/tmp/screen.xwd -trim +repage "$OUT_DIR/simulator-screen.png" || true
-        # Put the target look (docs/reference) next to the simulator for review.
-        ref="$REPO_DIR/docs/reference/fr55-expected-ui.jpg"
-        if [[ "$DEVICE_ID" == fr55 && -f "$ref" && -f "$OUT_DIR/simulator-screen.png" ]]; then
-            convert \( "$ref" -resize x440 -bordercolor white -border 6x0 \) \
-                \( "$OUT_DIR/simulator-screen.png" -resize x440 \) +append \
-                "$OUT_DIR/simulator-comparison.png" || true
-        fi
+# Capture the screen while the watch face is still running, after it has drawn. Big
+# screens can take longer to show the face, so retake a blank (single-colour) capture.
+capture_screen() {
+    xwd -root -silent -display "$DISPLAY" >/tmp/screen.xwd 2>/dev/null || return 1
+    convert xwd:/tmp/screen.xwd -trim +repage "$OUT_DIR/simulator-screen.png" || return 1
+}
+if command -v xwd >/dev/null && command -v convert >/dev/null; then
+    for attempt in 1 2 3 4; do
+        capture_screen || break
+        spread=$(convert "$OUT_DIR/simulator-screen.png" -format '%[fx:standard_deviation]' info:)
+        echo "Screenshot attempt $attempt: colour spread $spread"
+        awk -v s="$spread" 'BEGIN { exit !(s > 0.05) }' && break
+        sleep 10
+    done
+    # Put the target look (docs/reference) next to the simulator for review.
+    ref="$REPO_DIR/docs/reference/fr55-expected-ui.jpg"
+    if [[ "$DEVICE_ID" == fr55 && -f "$ref" && -f "$OUT_DIR/simulator-screen.png" ]]; then
+        convert \( "$ref" -resize x440 -bordercolor white -border 6x0 \) \
+            \( "$OUT_DIR/simulator-screen.png" -resize x440 \) +append \
+            "$OUT_DIR/simulator-comparison.png" || true
     fi
 fi
 if kill -0 "$MONKEYDO_PID" 2>/dev/null; then
