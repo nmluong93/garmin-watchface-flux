@@ -12,6 +12,7 @@
     <string id="DataField2Title">Top right field</string>
     <string id="DataField3Title">Right field (above time)</string>
     <string id="DataField4Title">Bottom field</string>
+    <string id="SecondTimeZoneTitle">Second time zone (hours from UTC, e.g. 7 or 5.5)</string>
 
     <!-- Accent colors -->
     <string id="ColorBlue">Electric Blue</string>
@@ -38,5 +39,32 @@
     <string id="FieldSunrise">Sunrise</string>
     <string id="FieldSunset">Sunset</string>
     <string id="FieldDistance">Distance</string>
+    <string id="FieldStepsGoal">Steps goal %</string>
+    <string id="FieldActiveDay">Active minutes today</string>
+    <string id="FieldActiveGoal">Active minutes goal %</string>
+    <string id="FieldMoveBar">Move bar level</string>
+    <string id="FieldRecovery">Recovery time</string>
+    <string id="FieldRestingHr">Resting heart rate</string>
+    <string id="FieldAvgRestingHr">Resting HR 7-day average</string>
+    <string id="FieldHrMin">Lowest heart rate (4 h)</string>
+    <string id="FieldHrMax">Highest heart rate (4 h)</string>
+    <string id="FieldRespiration">Respiration rate</string>
+    <string id="FieldVo2max">VO2 max</string>
+    <string id="FieldCity">Location (city)</string>
+    <string id="FieldCondition">Weather condition</string>
+    <string id="FieldRainChance">Chance of rain</string>
+    <string id="FieldHumidity">Humidity</string>
+    <string id="FieldFeelsLike">Feels-like temperature</string>
+    <string id="FieldHighLow">High / low temperature</string>
+    <string id="FieldWind">Wind</string>
+    <string id="FieldSunNext">Time to sunrise/sunset</string>
+    <string id="FieldSecondTime">Second time zone</string>
+    <string id="FieldWeekNumber">Week number</string>
+    <string id="FieldDayOfYear">Day of year</string>
+    <string id="FieldMoon">Moon phase</string>
+    <string id="FieldBatteryDays">Battery days left</string>
+    <string id="FieldPhone">Phone connected</string>
+    <string id="FieldAlarms">Alarms set</string>
+    <string id="FieldDnd">Do not disturb</string>
     <string id="FieldNone">None</string>
 </strings>

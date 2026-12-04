@@ -51,8 +51,92 @@ class MathUtils {
     }
 
     // -------------------------------------------------------------------------
+    // Calendar helpers. Inputs: Gregorian year, month (1-12), day (1-31).
+    // -------------------------------------------------------------------------
+
+    // Day of the year, 1..366.
+    static function getDayOfYear(year as Number, month as Number, day as Number) as Number {
+        var cumulative = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
+        var doy = cumulative[clamp(month, 1, 12) - 1] + day;
+        if (month > 2 && _isLeapYear(year)) { doy += 1; }
+        return doy;
+    }
+
+    // ISO 8601 week number, 1..53 (weeks start on Monday; week 1 holds the first Thursday).
+    static function getIsoWeek(year as Number, month as Number, day as Number) as Number {
+        var doy = getDayOfYear(year, month, day);
+        var isoDow = _isoWeekday(year, month, day);          // 1 = Monday .. 7 = Sunday
+        var week = (doy - isoDow + 10) / 7;
+        if (week < 1) {
+            return _isoWeeksInYear(year - 1);
+        }
+        if (week > _isoWeeksInYear(year)) {
+            return 1;
+        }
+        return week;
+    }
+
+    // -------------------------------------------------------------------------
+    // Sunrise / sunset (NOAA almanac algorithm), pure math.
+    // Inputs: latitude/longitude in degrees, day of year, local UTC offset in minutes,
+    // and whether to compute sunrise (true) or sunset (false).
+    // Output: local minutes since midnight, or -1 when the sun doesn't rise/set that day.
+    // FREE CONSTRAINT: no sun API (Weather.getSunrise needs Connect IQ 4.1).
+    // -------------------------------------------------------------------------
+    static function getSunTime(
+        lat as Float, lon as Float, dayOfYear as Number, utcOffsetMin as Number,
+        isSunrise as Boolean
+    ) as Number {
+        var rad = Math.PI / 180.0;
+        var lngHour = lon / 15.0;
+        var t = dayOfYear + ((isSunrise ? 6.0 : 18.0) - lngHour) / 24.0;
+        var m = 0.9856 * t - 3.289;
+        var l = _wrap(
+            m + 1.916 * Math.sin(m * rad) + 0.020 * Math.sin(2.0 * m * rad) + 282.634, 360.0);
+        var ra = _wrap(Math.atan(0.91764 * Math.tan(l * rad)) / rad, 360.0);
+        ra = ra + (Math.floor(l / 90.0) * 90.0 - Math.floor(ra / 90.0) * 90.0);
+        ra = ra / 15.0;
+        var sinDec = 0.39782 * Math.sin(l * rad);
+        var cosDec = Math.cos(Math.asin(sinDec));
+        var cosH = (Math.cos(90.833 * rad) - sinDec * Math.sin(lat * rad))
+            / (cosDec * Math.cos(lat * rad));
+        if (cosH > 1.0 || cosH < -1.0) { return -1; }
+        var h = Math.acos(cosH) / rad;
+        if (isSunrise) { h = 360.0 - h; }
+        h = h / 15.0;
+        var localT = h + ra - 0.06571 * t - 6.622;
+        var ut = _wrap(localT - lngHour, 24.0);
+        var minutes = (ut * 60.0).toNumber() + utcOffsetMin;
+        return ((minutes % 1440) + 1440) % 1440;
+    }
+
+    // -------------------------------------------------------------------------
     // Private
     // -------------------------------------------------------------------------
+
+    private static function _isLeapYear(year as Number) as Boolean {
+        return (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
+    }
+
+    // ISO weekday 1 = Monday .. 7 = Sunday (from the Julian Day Number).
+    private static function _isoWeekday(year as Number, month as Number, day as Number) as Number {
+        return (_toJulianDay(year, month, day).toNumber() % 7) + 1;
+    }
+
+    // A year has 53 ISO weeks when Jan 1 is a Thursday, or a Wednesday in a leap year.
+    private static function _isoWeeksInYear(year as Number) as Number {
+        var jan1 = _isoWeekday(year, 1, 1);
+        if (jan1 == 4 || (jan1 == 3 && _isLeapYear(year))) { return 53; }
+        return 52;
+    }
+
+    // Wrap a value into [0, range).
+    private static function _wrap(value as Float or Double, range as Float) as Float {
+        var v = value.toFloat();
+        while (v < 0.0) { v += range; }
+        while (v >= range) { v -= range; }
+        return v;
+    }
 
     private static function _toJulianDay(year as Number, month as Number, day as Number) as Float {
         var a = (14 - month) / 12;

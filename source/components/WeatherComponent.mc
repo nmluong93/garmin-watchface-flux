@@ -9,7 +9,8 @@ class WeatherComponent {
 
     function initialize() {}
 
-    // Draw the temperature at the left of the row above the time.
+    // Draw the temperature at the left of the row above the time, with the current
+    // weather condition icon (or a thermometer when the condition is unknown).
     // Inputs: dc, snapshot (temperature is always Celsius), and unit ("C" or "F")
     // from SettingsManager. If weatherIsValid is false, shows "--°C" / "--°F".
     function draw(dc as Dc, snapshot as SensorSnapshot, unit as String) as Void {
@@ -24,7 +25,8 @@ class WeatherComponent {
         var tempStr = snapshot.weatherIsValid
             ? temp.toString() + "°" + unit : "--°" + unit;
         MetricsComponent.drawSideItem(dc, cx, cy + MetricsComponent.ROW_UPPER2,
-            MetricsComponent.SIDE_LEFT, DrawUtils.ICON_THERMO, tempStr);
+            MetricsComponent.SIDE_LEFT,
+            MetricsComponent.conditionIcon(snapshot.garminCondition), tempStr);
     }
 
     // -------------------------------------------------------------------------

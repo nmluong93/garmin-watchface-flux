@@ -19,6 +19,8 @@ class FluxView extends WatchUi.WatchFace {
 
     // Partial update region for seconds (set in onLayout)
     private var _secondsClipRect as [Number, Number, Number, Number]?;
+    // Partial update region for the live heart rate number (set in onLayout)
+    private var _heartRateClipRect as [Number, Number, Number, Number]?;
 
     function initialize() {
         WatchFace.initialize();
@@ -37,6 +39,7 @@ class FluxView extends WatchUi.WatchFace {
         var cx = dc.getWidth() / 2;
         var cy = dc.getHeight() / 2;
         _secondsClipRect = [cx + 60, cy + 25, 24, 18]; // [x, y, width, height]
+        _heartRateClipRect = MetricsComponent.getHeartRateClip(cx, cy);
 
         // Render static layer once and cache it
         (_staticLayer as StaticLayer).render(dc);
@@ -61,17 +64,27 @@ class FluxView extends WatchUi.WatchFace {
         (_dynamicLayer as DynamicLayer).draw(dc, snapshot);
     }
 
-    // Called every second when seconds display is enabled.
-    // CLAUDE.md Section 4.1: redraw seconds region only — no full repaint.
+    // Called every second in low-power mode.
+    // CLAUDE.md Section 4.1: redraw only the seconds region, and the heart rate number
+    // when it changed — no full repaint.
     function onPartialUpdate(dc as Dc) as Void {
-        if (!(_settings as SettingsManager).isSecondsEnabled()) {
-            return;
+        var cache = _sensorCache as SensorCache;
+        var hrChanged = cache.refreshLive();
+        var snapshot = cache.getSnapshot();
+
+        if (hrChanged) {
+            var hrClip = _heartRateClipRect as [Number, Number, Number, Number];
+            dc.setClip(hrClip[0], hrClip[1], hrClip[2], hrClip[3]);
+            (_dynamicLayer as DynamicLayer).drawHeartRate(dc, snapshot);
+            dc.clearClip();
         }
 
-        var clip = _secondsClipRect as [Number, Number, Number, Number];
-        dc.setClip(clip[0], clip[1], clip[2], clip[3]);
-        (_dynamicLayer as DynamicLayer).drawSeconds(dc, (_sensorCache as SensorCache).getSnapshot());
-        dc.clearClip();
+        if ((_settings as SettingsManager).isSecondsEnabled()) {
+            var clip = _secondsClipRect as [Number, Number, Number, Number];
+            dc.setClip(clip[0], clip[1], clip[2], clip[3]);
+            (_dynamicLayer as DynamicLayer).drawSeconds(dc, snapshot);
+            dc.clearClip();
+        }
     }
 
     // Called when the watch enters low-power / AOD mode.

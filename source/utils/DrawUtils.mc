@@ -64,6 +64,18 @@ class DrawUtils {
     static const ICON_TIMER    = 11;
     static const ICON_STRESS   = 12;
     static const ICON_DROP     = 13;
+    static const ICON_CLOUD    = 14;
+    static const ICON_PARTLY   = 15;   // sun behind a cloud
+    static const ICON_RAIN     = 16;
+    static const ICON_STORM    = 17;
+    static const ICON_SNOW     = 18;
+    static const ICON_FOG      = 19;
+    static const ICON_WIND     = 20;
+    static const ICON_PHONE    = 21;
+    static const ICON_BELL     = 22;
+    static const ICON_MOON     = 23;
+    static const ICON_GLOBE    = 24;
+    static const ICON_CALENDAR = 25;
 
     // Draw icon `id` centred at (x, y) in the accent-free UI colour (light grey).
     static function drawIcon(dc as Dc, x as Number, y as Number, id as Number) as Void {
@@ -146,6 +158,79 @@ class DrawUtils {
                 dc.drawLine(x - 3, y + 1, x, y - 5);
                 dc.drawLine(x + 3, y + 1, x, y - 5);
                 break;
+            case ICON_CLOUD:
+                _cloud(dc, x, y);
+                break;
+            case ICON_PARTLY:
+                dc.drawCircle(x - 2, y - 3, 2);
+                dc.drawLine(x - 6, y - 3, x - 5, y - 3);
+                dc.drawLine(x - 2, y - 7, x - 2, y - 6);
+                dc.drawLine(x + 1, y - 6, x + 2, y - 7);
+                _cloud(dc, x + 1, y + 2);
+                break;
+            case ICON_RAIN:
+                _cloud(dc, x, y - 2);
+                dc.drawLine(x - 3, y + 3, x - 4, y + 5);
+                dc.drawLine(x, y + 3, x - 1, y + 5);
+                dc.drawLine(x + 3, y + 3, x + 2, y + 5);
+                break;
+            case ICON_STORM:
+                _cloud(dc, x, y - 2);
+                dc.drawLine(x + 1, y + 2, x - 1, y + 4);
+                dc.drawLine(x - 1, y + 4, x + 1, y + 4);
+                dc.drawLine(x + 1, y + 4, x - 1, y + 6);
+                break;
+            case ICON_SNOW:
+                _cloud(dc, x, y - 2);
+                dc.fillRectangle(x - 3, y + 3, 1, 1);
+                dc.fillRectangle(x, y + 5, 1, 1);
+                dc.fillRectangle(x + 3, y + 3, 1, 1);
+                break;
+            case ICON_FOG:
+                dc.drawLine(x - 5, y - 3, x + 4, y - 3);
+                dc.drawLine(x - 4, y, x + 5, y);
+                dc.drawLine(x - 5, y + 3, x + 4, y + 3);
+                break;
+            case ICON_WIND:
+                dc.drawLine(x - 5, y - 3, x + 3, y - 3);
+                dc.drawLine(x - 5, y, x + 5, y);
+                dc.drawLine(x - 5, y + 3, x + 1, y + 3);
+                break;
+            case ICON_PHONE:
+                dc.drawRectangle(x - 3, y - 5, 7, 11);
+                dc.drawLine(x - 1, y + 3, x + 2, y + 3);
+                break;
+            case ICON_BELL:
+                dc.fillCircle(x, y - 1, 3);
+                dc.fillRectangle(x - 3, y - 1, 7, 4);
+                dc.drawLine(x - 5, y + 3, x + 6, y + 3);
+                dc.fillRectangle(x, y + 4, 1, 2);
+                break;
+            case ICON_MOON:
+                dc.fillCircle(x, y, 4);
+                dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
+                dc.fillCircle(x + 2, y - 2, 4);
+                dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
+                break;
+            case ICON_GLOBE:
+                dc.drawCircle(x, y, 4);
+                dc.drawLine(x - 4, y, x + 5, y);
+                dc.drawEllipse(x, y, 2, 4);
+                break;
+            case ICON_CALENDAR:
+                dc.drawRectangle(x - 5, y - 4, 11, 9);
+                dc.drawLine(x - 5, y - 2, x + 5, y - 2);
+                dc.fillRectangle(x - 3, y - 6, 1, 3);
+                dc.fillRectangle(x + 3, y - 6, 1, 3);
+                break;
         }
+    }
+
+    // Small filled cloud centred at (x, y), about 10x6 px.
+    private static function _cloud(dc as Dc, x as Number, y as Number) as Void {
+        dc.fillCircle(x - 2, y, 2);
+        dc.fillCircle(x + 1, y - 1, 3);
+        dc.fillCircle(x + 4, y + 1, 2);
+        dc.fillRectangle(x - 4, y + 1, 9, 2);
     }
 }
