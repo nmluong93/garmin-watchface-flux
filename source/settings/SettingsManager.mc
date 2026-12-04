@@ -22,6 +22,17 @@ const FIELD_SUNSET        = 11;
 const FIELD_DISTANCE      = 12;
 const FIELD_NONE          = 99;
 
+// Setting ids used by the on-watch settings menu (SettingsMenu) to read/write one setting
+// without knowing its storage key.
+const SETTING_ACCENT_COLOR = 0;
+const SETTING_SECONDS      = 1;
+const SETTING_WEATHER      = 2;
+const SETTING_WEATHER_UNIT = 3;
+const SETTING_FIELD_1      = 4;
+const SETTING_FIELD_2      = 5;
+const SETTING_FIELD_3      = 6;
+const SETTING_FIELD_4      = 7;
+
 class SettingsManager {
 
     // -------------------------------------------------------------------------
@@ -48,6 +59,7 @@ class SettingsManager {
 
     // Cached values — reloaded in reload()
     private var _accentColor     as Number;
+    private var _accentIndex     as Number;
     private var _secondsEnabled  as Boolean;
     private var _weatherEnabled  as Boolean;
     private var _weatherUnit     as String;
@@ -58,6 +70,7 @@ class SettingsManager {
 
     function initialize() {
         _accentColor    = ACCENT_COLORS[0];
+        _accentIndex    = 0;
         _secondsEnabled = true;
         _weatherEnabled = true;
         _weatherUnit    = "C";
@@ -74,6 +87,7 @@ class SettingsManager {
             var colorIdx = Application.Properties.getValue(KEY_ACCENT_COLOR);
             if (colorIdx instanceof Number && colorIdx >= 0 && colorIdx < ACCENT_COLORS.size()) {
                 _accentColor = ACCENT_COLORS[colorIdx];
+                _accentIndex = colorIdx;
             }
 
             var sec = Application.Properties.getValue(KEY_SECONDS_ENABLED);
@@ -110,4 +124,60 @@ class SettingsManager {
     function getDataField2()     as Number  { return _dataField2;     }
     function getDataField3()     as Number  { return _dataField3;     }
     function getDataField4()     as Number  { return _dataField4;     }
+
+    // -------------------------------------------------------------------------
+    // On-watch settings menu access. A sideloaded watch face has no settings page in
+    // the Connect IQ phone app, so the watch menu writes settings through here.
+    // -------------------------------------------------------------------------
+
+    // Current stored value of a SETTING_* id: a list index / field id, or 1/0 for on/off.
+    function getSettingValue(settingId as Number) as Number {
+        switch (settingId) {
+            case SETTING_ACCENT_COLOR: return _accentIndex;
+            case SETTING_SECONDS:      return _secondsEnabled ? 1 : 0;
+            case SETTING_WEATHER:      return _weatherEnabled ? 1 : 0;
+            case SETTING_WEATHER_UNIT: return _weatherUnit.equals("F") ? 1 : 0;
+            case SETTING_FIELD_1:      return _dataField1;
+            case SETTING_FIELD_2:      return _dataField2;
+            case SETTING_FIELD_3:      return _dataField3;
+            case SETTING_FIELD_4:      return _dataField4;
+        }
+        return 0;
+    }
+
+    // Save a SETTING_* id to persistent storage and reload the cached values.
+    // Inputs: setting id and its new value (as returned by getSettingValue). Output: none.
+    function setSettingValue(settingId as Number, value as Number) as Void {
+        try {
+            switch (settingId) {
+                case SETTING_ACCENT_COLOR:
+                    Application.Properties.setValue(KEY_ACCENT_COLOR, value);
+                    break;
+                case SETTING_SECONDS:
+                    Application.Properties.setValue(KEY_SECONDS_ENABLED, value == 1);
+                    break;
+                case SETTING_WEATHER:
+                    Application.Properties.setValue(KEY_WEATHER_ENABLED, value == 1);
+                    break;
+                case SETTING_WEATHER_UNIT:
+                    Application.Properties.setValue(KEY_WEATHER_UNIT, value);
+                    break;
+                case SETTING_FIELD_1:
+                    Application.Properties.setValue(KEY_DATA_FIELD_1, value);
+                    break;
+                case SETTING_FIELD_2:
+                    Application.Properties.setValue(KEY_DATA_FIELD_2, value);
+                    break;
+                case SETTING_FIELD_3:
+                    Application.Properties.setValue(KEY_DATA_FIELD_3, value);
+                    break;
+                case SETTING_FIELD_4:
+                    Application.Properties.setValue(KEY_DATA_FIELD_4, value);
+                    break;
+            }
+        } catch (ex instanceof Lang.Exception) {
+            // Storage write failed: keep the previous value
+        }
+        reload();
+    }
 }

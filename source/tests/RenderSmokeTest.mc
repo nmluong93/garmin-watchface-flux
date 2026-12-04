@@ -47,3 +47,26 @@ function layersRenderWithoutError(logger as Test.Logger) as Boolean {
     logger.debug("rendered " + width + "x" + height);
     return true;
 }
+
+// Builds the on-watch settings menu and checks every option has a label, and that a
+// value written through SettingsManager reads back (restoring the original after).
+(:test)
+function settingsMenuBuildsAndSaves(logger as Test.Logger) as Boolean {
+    var settings = new SettingsManager();
+    var menu = new SettingsMenu(settings);
+    Test.assertMessage(menu != null, "settings menu is null");
+    var ids = [SETTING_ACCENT_COLOR, SETTING_WEATHER_UNIT, SETTING_FIELD_1];
+    for (var i = 0; i < ids.size(); i++) {
+        var options = SettingsMenu.getOptions(ids[i]);
+        for (var j = 0; j < options.size(); j++) {
+            var label = SettingsMenu.getOptionLabel(ids[i], options[j]);
+            Test.assertMessage(label.length() > 0, "empty label for " + options[j]);
+        }
+    }
+    var original = settings.getSettingValue(SETTING_FIELD_1);
+    settings.setSettingValue(SETTING_FIELD_1, FIELD_BODY_BATTERY);
+    Test.assertEqualMessage(settings.getSettingValue(SETTING_FIELD_1), FIELD_BODY_BATTERY,
+        "field 1 did not save");
+    settings.setSettingValue(SETTING_FIELD_1, original);
+    return true;
+}
