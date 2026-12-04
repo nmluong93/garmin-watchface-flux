@@ -6,6 +6,18 @@ import Toybox.Lang;
 
 class DrawUtils {
 
+    // Create an offscreen bitmap. createBufferedBitmap() is API 4.0+ (graphics pool) and
+    // the BufferedBitmap constructor is gone there; API 3.x watches only have the
+    // constructor (app heap). Input: BufferedBitmap options. Output: the bitmap.
+    static function createBitmap(options as {
+        :width as Number, :height as Number, :palette as Array<ColorType>
+    }) as Graphics.BufferedBitmap {
+        if (Graphics has :createBufferedBitmap) {
+            return Graphics.createBufferedBitmap(options).get() as Graphics.BufferedBitmap;
+        }
+        return new Graphics.BufferedBitmap(options);
+    }
+
     // Draw centered text at (x, y).
     static function drawCentered(
         dc as Dc, x as Number, y as Number,

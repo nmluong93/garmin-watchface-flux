@@ -32,12 +32,8 @@ class LayoutProbe {
         width   = settings.screenWidth;
         height  = settings.screenHeight;
         isRound = settings.screenShape == System.SCREEN_SHAPE_ROUND;
-        _bitmap = new Graphics.BufferedBitmap({
-            :width   => width,
-            :height  => height,
-            :palette => [Graphics.COLOR_BLACK, Graphics.COLOR_WHITE]
-        });
-        dc = _bitmap.getDc();
+        _bitmap = TestCanvas.create();
+        dc      = _bitmap.getDc();
     }
 
     // Box [x, y, w, h] of an icon + text side item, laid out like

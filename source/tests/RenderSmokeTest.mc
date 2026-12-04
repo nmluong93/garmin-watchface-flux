@@ -26,12 +26,7 @@ function layersRenderWithoutError(logger as Test.Logger) as Boolean {
     var settings = System.getDeviceSettings();
     var width    = settings.screenWidth;
     var height   = settings.screenHeight;
-    var target   = new Graphics.BufferedBitmap({
-        :width   => width,
-        :height  => height,
-        :palette => [Graphics.COLOR_BLACK, Graphics.COLOR_WHITE,
-                     Graphics.COLOR_LT_GRAY, Graphics.COLOR_BLUE]
-    });
+    var target   = TestCanvas.create();
     var dc = target.getDc();
 
     var appSettings = new SettingsManager();
