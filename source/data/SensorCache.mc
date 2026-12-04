@@ -9,6 +9,7 @@ import Toybox.System;
 import Toybox.Time;
 import Toybox.Time.Gregorian;
 import Toybox.UserProfile;
+import Toybox.Weather;
 
 class SensorCache {
 
@@ -40,6 +41,10 @@ class SensorCache {
             // Optional members: reading one the device lacks (e.g. floorsClimbed on the
             // barometer-less Forerunner 55) is a fatal Symbol Not Found error that
             // try/catch cannot catch, so every optional member is checked with `has`.
+            var distanceCm = 0;
+            if (activity has :distance && activity.distance != null) {
+                distanceCm = activity.distance;
+            }
             var floors = 0;
             if (activity has :floorsClimbed && activity.floorsClimbed != null) {
                 floors = activity.floorsClimbed;
@@ -59,6 +64,22 @@ class SensorCache {
             var sunriseMin = -1;
             var sunsetMin  = -1;
 
+            // Weather: phone-pushed data (WeatherFetcher) wins; otherwise fall back to the
+            // watch's own Garmin weather, synced free by Garmin Connect (FREE CONSTRAINT:
+            // no API key, no network call from the watch face).
+            var wxTemp  = _weatherTemp;
+            var wxCond  = _weatherCond;
+            var wxHum   = _weatherHum;
+            var wxValid = _weatherValid;
+            if (!wxValid) {
+                var cc = _getGarminConditions();
+                if (cc != null && cc.temperature != null) {
+                    wxTemp  = cc.temperature.toNumber();
+                    wxHum   = (cc.relativeHumidity != null) ? cc.relativeHumidity.toNumber() : -1;
+                    wxValid = true;
+                }
+            }
+
             _snapshot = new SensorSnapshot({
                 :hour             => now.hour,
                 :minute           => now.min,
@@ -68,6 +89,7 @@ class SensorCache {
                 :month            => now.month,
                 :year             => now.year,
                 :steps            => (activity.steps != null) ? activity.steps : 0,
+                :distanceCm       => distanceCm,
                 :stepsGoal        => stepsGoal,
                 :calories         => (activity.calories != null) ? activity.calories : 0,
                 :floorsClimbed    => floors,
@@ -80,10 +102,10 @@ class SensorCache {
                 :batteryDays      => batteryDays,
                 :isCharging       => charging,
                 :notificationCount => device.notificationCount,
-                :weatherTemp      => _weatherTemp,
-                :weatherCondition => _weatherCond,
-                :weatherHumidity  => _weatherHum,
-                :weatherIsValid   => _weatherValid,
+                :weatherTemp      => wxTemp,
+                :weatherCondition => wxCond,
+                :weatherHumidity  => wxHum,
+                :weatherIsValid   => wxValid,
                 :sunriseMinutes   => sunriseMin,
                 :sunsetMinutes    => sunsetMin
             });
@@ -125,11 +147,21 @@ class SensorCache {
                 var iter = SensorHistory.getHeartRateHistory({:period => 1});
                 var sample = iter.next();
                 if (sample != null && sample.data != null) {
-                    return sample.data;
+                    return sample.data.toNumber();
                 }
             }
         } catch (ex instanceof Lang.Exception) {}
         return -1;
+    }
+
+    // Garmin's own current conditions (API 3.2+), or null when unavailable.
+    private function _getGarminConditions() as Weather.CurrentConditions? {
+        try {
+            if (Toybox has :Weather && Weather has :getCurrentConditions) {
+                return Weather.getCurrentConditions();
+            }
+        } catch (ex instanceof Lang.Exception) {}
+        return null;
     }
 
     private function _getStress() as Number {
@@ -138,7 +170,7 @@ class SensorCache {
                 var iter = SensorHistory.getStressHistory({:period => 1});
                 var sample = iter.next();
                 if (sample != null && sample.data != null) {
-                    return sample.data;
+                    return sample.data.toNumber();
                 }
             }
         } catch (ex instanceof Lang.Exception) {}
@@ -151,7 +183,7 @@ class SensorCache {
                 var iter = SensorHistory.getBodyBatteryHistory({:period => 1});
                 var sample = iter.next();
                 if (sample != null && sample.data != null) {
-                    return sample.data;
+                    return sample.data.toNumber();
                 }
             }
         } catch (ex instanceof Lang.Exception) {}
@@ -164,7 +196,7 @@ class SensorCache {
                 var iter = SensorHistory.getPulseOxHistory({:period => 1});
                 var sample = iter.next();
                 if (sample != null && sample.data != null) {
-                    return sample.data;
+                    return sample.data.toNumber();
                 }
             }
         } catch (ex instanceof Lang.Exception) {}

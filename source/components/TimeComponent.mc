@@ -19,7 +19,11 @@ class TimeComponent {
         var timeStr = hour + ":" + minute;
 
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, cy - 20, Graphics.FONT_NUMBER_THAI_HOT, timeStr, Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(cx, cy, Graphics.FONT_NUMBER_MEDIUM, timeStr,
+                    Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+
+        // Seconds are also drawn on the full update so they show between partial updates.
+        _drawSecondsText(dc, cx, cy, snapshot);
     }
 
     // Draw seconds — called in onPartialUpdate() with a clipped dc.
@@ -32,9 +36,7 @@ class TimeComponent {
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
         dc.clear();
 
-        var secStr = snapshot.second.format("%02d");
-        dc.setColor(0x888888, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, cy + 52, Graphics.FONT_TINY, secStr, Graphics.TEXT_JUSTIFY_CENTER);
+        _drawSecondsText(dc, cx, cy, snapshot);
     }
 
     // AOD draw: white time on black, no seconds, no color.
@@ -45,6 +47,16 @@ class TimeComponent {
 
         var timeStr = snapshot.hour.format("%02d") + ":" + snapshot.minute.format("%02d");
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, cy - 20, Graphics.FONT_NUMBER_HOT, timeStr, Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(cx, cy, Graphics.FONT_NUMBER_MEDIUM, timeStr,
+                    Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+    }
+
+    // Small seconds digits at the lower right of the time (inside the partial-update clip).
+    private function _drawSecondsText(
+        dc as Dc, cx as Number, cy as Number, snapshot as SensorSnapshot
+    ) as Void {
+        dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx + 72, cy + 34, Graphics.FONT_XTINY, snapshot.second.format("%02d"),
+                    Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 }

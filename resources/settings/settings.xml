@@ -34,7 +34,7 @@
     </setting>
 
     <!-- Data Field Slots 1–4 -->
-    <setting propertyKey="dataField1" title="@Strings.DataField1Title">
+    <setting propertyKey="fieldTopLeft" title="@Strings.DataField1Title">
         <settingConfig type="list">
             <listEntry value="0">@Strings.FieldSteps</listEntry>
             <listEntry value="1">@Strings.FieldHeartRate</listEntry>
@@ -48,11 +48,12 @@
             <listEntry value="9">@Strings.FieldNotifications</listEntry>
             <listEntry value="10">@Strings.FieldSunrise</listEntry>
             <listEntry value="11">@Strings.FieldSunset</listEntry>
+            <listEntry value="12">@Strings.FieldDistance</listEntry>
             <listEntry value="99">@Strings.FieldNone</listEntry>
         </settingConfig>
     </setting>
 
-    <setting propertyKey="dataField2" title="@Strings.DataField2Title">
+    <setting propertyKey="fieldTopRight" title="@Strings.DataField2Title">
         <settingConfig type="list">
             <listEntry value="0">@Strings.FieldSteps</listEntry>
             <listEntry value="1">@Strings.FieldHeartRate</listEntry>
@@ -66,11 +67,12 @@
             <listEntry value="9">@Strings.FieldNotifications</listEntry>
             <listEntry value="10">@Strings.FieldSunrise</listEntry>
             <listEntry value="11">@Strings.FieldSunset</listEntry>
+            <listEntry value="12">@Strings.FieldDistance</listEntry>
             <listEntry value="99">@Strings.FieldNone</listEntry>
         </settingConfig>
     </setting>
 
-    <setting propertyKey="dataField3" title="@Strings.DataField3Title">
+    <setting propertyKey="fieldRight" title="@Strings.DataField3Title">
         <settingConfig type="list">
             <listEntry value="0">@Strings.FieldSteps</listEntry>
             <listEntry value="1">@Strings.FieldHeartRate</listEntry>
@@ -84,11 +86,12 @@
             <listEntry value="9">@Strings.FieldNotifications</listEntry>
             <listEntry value="10">@Strings.FieldSunrise</listEntry>
             <listEntry value="11">@Strings.FieldSunset</listEntry>
+            <listEntry value="12">@Strings.FieldDistance</listEntry>
             <listEntry value="99">@Strings.FieldNone</listEntry>
         </settingConfig>
     </setting>
 
-    <setting propertyKey="dataField4" title="@Strings.DataField4Title">
+    <setting propertyKey="fieldBottom" title="@Strings.DataField4Title">
         <settingConfig type="list">
             <listEntry value="0">@Strings.FieldSteps</listEntry>
             <listEntry value="1">@Strings.FieldHeartRate</listEntry>
@@ -102,6 +105,7 @@
             <listEntry value="9">@Strings.FieldNotifications</listEntry>
             <listEntry value="10">@Strings.FieldSunrise</listEntry>
             <listEntry value="11">@Strings.FieldSunset</listEntry>
+            <listEntry value="12">@Strings.FieldDistance</listEntry>
             <listEntry value="99">@Strings.FieldNone</listEntry>
         </settingConfig>
     </setting>

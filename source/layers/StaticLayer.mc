@@ -3,6 +3,7 @@
 
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.Math;
 
 class StaticLayer {
 
@@ -79,24 +80,27 @@ class StaticLayer {
     // Private draw helpers
     // -------------------------------------------------------------------------
 
-    // Draw the decorative ring/arc around the watch face edge.
+    // Draw 12 hour tick marks around the edge; 12/3/6/9 are longer.
+    // Pure trigonometry, done once into the cached bitmap.
     private function _drawRingBackground(dc as Dc) as Void {
-        var cx     = _width / 2;
-        var cy     = _height / 2;
-        var radius = (_width / 2) - 8;
-        var color  = _settings.getAccentColor();
-
-        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+        var cx    = _width / 2;
+        var cy    = _height / 2;
+        var outer = (_width / 2) - 6;
+        dc.setColor(_settings.getAccentColor(), Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(3);
-        dc.drawCircle(cx, cy, radius);
+        for (var i = 0; i < 12; i++) {
+            var len   = (i % 3 == 0) ? 12 : 7;
+            var angle = i * Math.PI / 6.0;
+            var sinA  = Math.sin(angle);
+            var cosA  = Math.cos(angle);
+            dc.drawLine(
+                cx + (outer * sinA).toNumber(), cy - (outer * cosA).toNumber(),
+                cx + ((outer - len) * sinA).toNumber(), cy - ((outer - len) * cosA).toNumber()
+            );
+        }
     }
 
-    // Draw subtle separator lines between data field regions.
+    // No separators in this style; kept as an extension point for themes.
     private function _drawSeparators(dc as Dc) as Void {
-        var cx = _width / 2;
-        dc.setColor(0x333333, Graphics.COLOR_TRANSPARENT);
-        dc.setPenWidth(1);
-        // Horizontal separator below time
-        dc.drawLine(cx - 60, (_height / 2) + 35, cx + 60, (_height / 2) + 35);
     }
 }

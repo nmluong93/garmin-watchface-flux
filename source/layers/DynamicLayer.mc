@@ -38,10 +38,10 @@ class DynamicLayer {
         _timeComponent.draw(dc, snapshot);
         _dateComponent.draw(dc, snapshot);
         _ringComponent.draw(dc, snapshot);
-        _metricsComponent.draw(dc, snapshot);
+        _metricsComponent.draw(dc, snapshot, _settings);
 
         if (_settings.isWeatherEnabled()) {
-            _weatherComponent.draw(dc, snapshot);
+            _weatherComponent.draw(dc, snapshot, _settings.getWeatherUnit());
         }
     }
 

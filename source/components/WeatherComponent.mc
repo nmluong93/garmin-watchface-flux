@@ -9,25 +9,22 @@ class WeatherComponent {
 
     function initialize() {}
 
-    // Draw weather temperature and condition at top of watch face.
-    // If weatherIsValid is false, shows "--°" gracefully.
-    function draw(dc as Dc, snapshot as SensorSnapshot) as Void {
+    // Draw the temperature at the left of the row above the time.
+    // Inputs: dc, snapshot (temperature is always Celsius), and unit ("C" or "F")
+    // from SettingsManager. If weatherIsValid is false, shows "--°C" / "--°F".
+    function draw(dc as Dc, snapshot as SensorSnapshot, unit as String) as Void {
         var cx = dc.getWidth() / 2;
         var cy = dc.getHeight() / 2;
 
-        if (!snapshot.weatherIsValid) {
-            dc.setColor(0x555555, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, cy - 65, Graphics.FONT_TINY, "--°", Graphics.TEXT_JUSTIFY_CENTER);
-            return;
+        // Left of the row just above the time, e.g. "27°C" or "81°F".
+        var temp = snapshot.weatherTemp;
+        if (unit.equals("F")) {
+            temp = (temp * 9 + 160) / 5;   // integer C -> F: C * 9/5 + 32
         }
-
-        var tempStr  = snapshot.weatherTemp.toString() + "°";
-        var condIcon = _conditionIcon(snapshot.weatherCondition);
-
-        dc.setColor(0xCCCCCC, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx - 15, cy - 65, Graphics.FONT_TINY, condIcon, Graphics.TEXT_JUSTIFY_RIGHT);
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx - 10, cy - 65, Graphics.FONT_TINY, tempStr, Graphics.TEXT_JUSTIFY_LEFT);
+        var tempStr = snapshot.weatherIsValid
+            ? temp.toString() + "°" + unit : "--°" + unit;
+        MetricsComponent.drawSideItem(dc, cx, cy + MetricsComponent.ROW_UPPER2,
+            MetricsComponent.SIDE_LEFT, DrawUtils.ICON_THERMO, tempStr);
     }
 
     // -------------------------------------------------------------------------

@@ -45,4 +45,107 @@ class DrawUtils {
         dc.setColor(valueColor, Graphics.COLOR_TRANSPARENT);
         dc.drawText(x, y + 14, Graphics.FONT_TINY, value, Graphics.TEXT_JUSTIFY_CENTER);
     }
+
+    // -------------------------------------------------------------------------
+    // Tiny line-art icons (about 10x10 px), drawn with primitives only.
+    // FREE CONSTRAINT: no icon fonts or image assets — plain dc drawing calls.
+    // -------------------------------------------------------------------------
+    static const ICON_NONE     = 0;
+    static const ICON_BATTERY  = 1;
+    static const ICON_DISTANCE = 2;
+    static const ICON_FLAME    = 3;
+    static const ICON_MAIL     = 4;
+    static const ICON_THERMO   = 5;
+    static const ICON_HEART    = 6;
+    static const ICON_BOLT     = 7;
+    static const ICON_STEPS    = 8;
+    static const ICON_SUN      = 9;
+    static const ICON_STAIRS   = 10;
+    static const ICON_TIMER    = 11;
+    static const ICON_STRESS   = 12;
+    static const ICON_DROP     = 13;
+
+    // Draw icon `id` centred at (x, y) in the accent-free UI colour (light grey).
+    static function drawIcon(dc as Dc, x as Number, y as Number, id as Number) as Void {
+        dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(1);
+        switch (id) {
+            case ICON_BATTERY:
+                dc.drawRectangle(x - 6, y - 3, 11, 7);
+                dc.fillRectangle(x + 5, y - 1, 2, 3);
+                dc.fillRectangle(x - 4, y - 1, 7, 3);
+                break;
+            case ICON_DISTANCE:  // map pin
+                dc.drawCircle(x, y - 2, 3);
+                dc.drawLine(x - 3, y - 1, x, y + 5);
+                dc.drawLine(x + 3, y - 1, x, y + 5);
+                break;
+            case ICON_FLAME:
+                dc.fillCircle(x, y + 2, 3);
+                dc.drawLine(x - 3, y + 1, x, y - 5);
+                dc.drawLine(x + 3, y + 1, x, y - 5);
+                dc.drawLine(x, y - 5, x, y + 2);
+                break;
+            case ICON_MAIL:
+                dc.drawRectangle(x - 5, y - 3, 11, 8);
+                dc.drawLine(x - 5, y - 3, x, y + 1);
+                dc.drawLine(x, y + 1, x + 5, y - 3);
+                break;
+            case ICON_THERMO:
+                dc.drawLine(x, y - 5, x, y + 2);
+                dc.drawLine(x + 1, y - 5, x + 1, y + 2);
+                dc.fillCircle(x, y + 3, 2);
+                break;
+            case ICON_HEART:
+                dc.fillCircle(x - 2, y - 1, 2);
+                dc.fillCircle(x + 2, y - 1, 2);
+                dc.drawLine(x - 4, y, x, y + 4);
+                dc.drawLine(x + 4, y, x, y + 4);
+                dc.drawLine(x - 3, y, x, y + 3);
+                dc.drawLine(x + 3, y, x, y + 3);
+                dc.drawLine(x - 2, y + 1, x + 3, y + 1);
+                break;
+            case ICON_BOLT:
+                dc.drawLine(x + 2, y - 5, x - 2, y);
+                dc.drawLine(x - 2, y, x + 2, y);
+                dc.drawLine(x + 2, y, x - 2, y + 5);
+                break;
+            case ICON_STEPS:  // two footprints
+                dc.fillEllipse(x - 2, y - 1, 2, 3);
+                dc.fillEllipse(x + 2, y + 1, 2, 3);
+                break;
+            case ICON_SUN:
+                dc.drawCircle(x, y, 2);
+                dc.drawLine(x - 5, y, x - 3, y);
+                dc.drawLine(x + 3, y, x + 5, y);
+                dc.drawLine(x, y - 5, x, y - 3);
+                dc.drawLine(x, y + 3, x, y + 5);
+                break;
+            case ICON_STAIRS:  // three steps going up to the right
+                dc.drawLine(x - 5, y + 4, x - 2, y + 4);
+                dc.drawLine(x - 2, y + 4, x - 2, y + 1);
+                dc.drawLine(x - 2, y + 1, x + 1, y + 1);
+                dc.drawLine(x + 1, y + 1, x + 1, y - 2);
+                dc.drawLine(x + 1, y - 2, x + 4, y - 2);
+                dc.drawLine(x + 4, y - 2, x + 4, y - 5);
+                break;
+            case ICON_TIMER:  // stopwatch
+                dc.drawCircle(x, y + 1, 4);
+                dc.drawLine(x, y + 1, x, y - 2);
+                dc.drawLine(x - 1, y - 5, x + 2, y - 5);
+                break;
+            case ICON_STRESS:  // zigzag pulse
+                dc.drawLine(x - 5, y, x - 3, y);
+                dc.drawLine(x - 3, y, x - 1, y - 4);
+                dc.drawLine(x - 1, y - 4, x + 1, y + 4);
+                dc.drawLine(x + 1, y + 4, x + 3, y);
+                dc.drawLine(x + 3, y, x + 5, y);
+                break;
+            case ICON_DROP:  // blood oxygen drop
+                dc.fillCircle(x, y + 2, 3);
+                dc.drawLine(x - 3, y + 1, x, y - 5);
+                dc.drawLine(x + 3, y + 1, x, y - 5);
+                break;
+        }
+    }
 }
