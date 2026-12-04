@@ -2,10 +2,11 @@
 <!-- String resources for Flux watch face -->
 <strings>
     <string id="AppName">Flux</string>
+    <string id="SettingsTitle">Flux Settings</string>
 
     <!-- Settings titles (resources/settings/settings.xml) -->
     <string id="AccentColorTitle">Accent Color</string>
-    <string id="SecondsTitle">Seconds Ring</string>
+    <string id="SecondsTitle">Seconds</string>
     <string id="WeatherTitle">Show Weather</string>
     <string id="WeatherUnitTitle">Temperature Unit</string>
     <string id="DataField1Title">Top left field</string>
