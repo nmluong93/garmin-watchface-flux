@@ -24,17 +24,12 @@ class StaticLayer {
     // Call once in onLayout, and again only when settings change.
     function render(dc as Dc) as Void {
         // Allocate the offscreen bitmap (DrawUtils.createBitmap picks the API).
-        // A small palette keeps the bitmap at a few bits per pixel so it fits the
-        // watch face memory limit on API 3.x, where bitmaps use app heap.
+        // The layer is accent ticks on black, so a 2-colour palette is enough: 1 bit per
+        // pixel fits the API 3.x heap, and black-and-white watches (Instinct) accept it.
         var options = {
             :width   => _width,
             :height  => _height,
-            :palette => [
-                Graphics.COLOR_BLACK,
-                0x333333,
-                _settings.getAccentColor(),
-                Graphics.COLOR_WHITE
-            ]
+            :palette => [Graphics.COLOR_BLACK, _settings.getAccentColor()]
         };
         _cache = DrawUtils.createBitmap(options);
 

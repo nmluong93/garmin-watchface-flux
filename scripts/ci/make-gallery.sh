@@ -10,6 +10,7 @@ IN_DIR=$1
 DEVICES_JSON=$2
 OUT=$3
 TILE_HEIGHT=300
+FONT=DejaVu-Sans   # from fonts-dejavu-core; ImageMagick's default font isn't installed
 WORK=$(mktemp -d)
 
 tiles=()
@@ -21,9 +22,9 @@ while IFS=$'\t' read -r id label; do
             -extent "$((TILE_HEIGHT + 40))x$TILE_HEIGHT" "$tile"
     else
         convert -size "$((TILE_HEIGHT + 40))x$TILE_HEIGHT" xc:gray20 -fill white \
-            -gravity center -pointsize 20 -annotate 0 "no screenshot" "$tile"
+            -font "$FONT" -gravity center -pointsize 20 -annotate 0 "no screenshot" "$tile"
     fi
-    convert "$tile" -background white -fill black -pointsize 16 \
+    convert "$tile" -background white -fill black -font "$FONT" -pointsize 16 \
         label:"$label" -gravity center -append "$tile"
     tiles+=("$tile")
 done < <(python3 - "$DEVICES_JSON" <<'PY'
