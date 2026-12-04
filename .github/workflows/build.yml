@@ -190,6 +190,12 @@ jobs:
       - name: Pull Connect IQ tester image
         run: docker pull ghcr.io/matco/connectiq-tester:latest
 
+      - name: List Garmin devices in the simulator image
+        run: |
+          docker run --rm -v "$PWD:/app" -w /app --entrypoint /bin/bash \
+            ghcr.io/matco/connectiq-tester:latest \
+            -c "HOME=/root python3 scripts/ci/list-devices.py; ls /root/.Garmin/ConnectIQ/Devices/fr55; head -c 3000 /root/.Garmin/ConnectIQ/Devices/fr55/compiler.json"
+
       - name: Run unit tests and smoke test in the simulator
         run: |
           docker run --rm \
