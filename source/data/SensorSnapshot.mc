@@ -4,7 +4,8 @@
 
 import Toybox.Lang;
 
-// All fields are read-only after construction.
+// All fields are read-only after construction, except `second` and `heartRate`, which
+// SensorCache.refreshLive() updates in place every second (no allocation in onPartialUpdate).
 // Components draw from this snapshot — they must not hold a reference across frames.
 // Usage: var snap = new SensorSnapshot({:hour => 12, :minute => 0, ...});
 class SensorSnapshot {
@@ -50,6 +51,33 @@ class SensorSnapshot {
     public var sunriseMinutes  as Number;  // minutes since midnight, -1 if unavailable
     public var sunsetMinutes   as Number;
 
+    // Extra data fields (see SettingsManager FIELD_*)
+    public var activeMinutesDay     as Number;   // active minutes today
+    public var activeMinutesWeekGoal as Number;   // weekly active-minutes goal, 0 if unknown
+    public var moveBarLevel         as Number;   // 0..5, -1 if unavailable
+    public var recoveryHours        as Number;   // hours until recovered, -1 if unavailable
+    public var respirationRate      as Number;   // breaths/min, -1 if unavailable
+    public var restingHeartRate     as Number;
+    public var avgRestingHeartRate  as Number;   // 7-day average
+    public var heartRateMin         as Number;   // lowest in the last 4 hours
+    public var heartRateMax         as Number;   // highest in the last 4 hours
+    public var vo2max               as Number;   // running VO2 max
+    public var phoneConnected       as Boolean;
+    public var alarmCount           as Number;
+    public var doNotDisturb         as Boolean;
+    public var feelsLike            as Number;   // celsius
+    public var tempHigh             as Number;   // celsius, today's forecast high
+    public var tempLow              as Number;   // celsius, today's forecast low
+    public var rainChance           as Number;   // percent
+    public var windSpeedKmh         as Number;
+    public var windBearing          as Number;   // degrees the wind comes from
+    public var garminCondition      as Number;   // Weather.CONDITION_* code, -1 if unknown
+    public var locationName         as String;   // weather observation place, e.g. a city
+    public var utcMinutes           as Number;   // minutes since midnight UTC
+    public var dayOfYear            as Number;
+    public var weekNumber           as Number;   // ISO week
+    public var moonPhase            as Number;   // 0 = new .. 4 = full .. 7
+
     // Accepts a Dictionary with all snapshot values.
     // All keys are symbols matching field names (e.g. :hour, :minute, etc.)
     // Missing keys default to safe zero/false values.
@@ -81,5 +109,30 @@ class SensorSnapshot {
         weatherIsValid    = (data[:weatherIsValid]    != null) ? data[:weatherIsValid]    as Boolean : false;
         sunriseMinutes    = (data[:sunriseMinutes]    != null) ? data[:sunriseMinutes]    as Number  : -1;
         sunsetMinutes     = (data[:sunsetMinutes]     != null) ? data[:sunsetMinutes]     as Number  : -1;
+        activeMinutesDay = (data[:activeMinutesDay] != null) ? data[:activeMinutesDay] as Number : 0;
+        activeMinutesWeekGoal = (data[:activeMinutesWeekGoal] != null) ? data[:activeMinutesWeekGoal] as Number : 0;
+        moveBarLevel = (data[:moveBarLevel] != null) ? data[:moveBarLevel] as Number : -1;
+        recoveryHours = (data[:recoveryHours] != null) ? data[:recoveryHours] as Number : -1;
+        respirationRate = (data[:respirationRate] != null) ? data[:respirationRate] as Number : -1;
+        restingHeartRate = (data[:restingHeartRate] != null) ? data[:restingHeartRate] as Number : -1;
+        avgRestingHeartRate = (data[:avgRestingHeartRate] != null) ? data[:avgRestingHeartRate] as Number : -1;
+        heartRateMin = (data[:heartRateMin] != null) ? data[:heartRateMin] as Number : -1;
+        heartRateMax = (data[:heartRateMax] != null) ? data[:heartRateMax] as Number : -1;
+        vo2max = (data[:vo2max] != null) ? data[:vo2max] as Number : -1;
+        phoneConnected = (data[:phoneConnected] != null) ? data[:phoneConnected] as Boolean : false;
+        alarmCount = (data[:alarmCount] != null) ? data[:alarmCount] as Number : 0;
+        doNotDisturb = (data[:doNotDisturb] != null) ? data[:doNotDisturb] as Boolean : false;
+        feelsLike = (data[:feelsLike] != null) ? data[:feelsLike] as Number : -999;
+        tempHigh = (data[:tempHigh] != null) ? data[:tempHigh] as Number : -999;
+        tempLow = (data[:tempLow] != null) ? data[:tempLow] as Number : -999;
+        rainChance = (data[:rainChance] != null) ? data[:rainChance] as Number : -1;
+        windSpeedKmh = (data[:windSpeedKmh] != null) ? data[:windSpeedKmh] as Number : -1;
+        windBearing = (data[:windBearing] != null) ? data[:windBearing] as Number : -1;
+        garminCondition = (data[:garminCondition] != null) ? data[:garminCondition] as Number : -1;
+        locationName = (data[:locationName] != null) ? data[:locationName] as String : "";
+        utcMinutes = (data[:utcMinutes] != null) ? data[:utcMinutes] as Number : 0;
+        dayOfYear = (data[:dayOfYear] != null) ? data[:dayOfYear] as Number : 1;
+        weekNumber = (data[:weekNumber] != null) ? data[:weekNumber] as Number : 1;
+        moonPhase = (data[:moonPhase] != null) ? data[:moonPhase] as Number : 0;
     }
 }

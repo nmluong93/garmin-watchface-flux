@@ -19,6 +19,15 @@ class SensorCache {
     private var _weatherHum   as Number      = -1;
     private var _weatherValid as Boolean     = false;
 
+    // Slow-changing values, recomputed at most every SLOW_REFRESH_SEC (battery: 4.3/4.1).
+    private static const SLOW_REFRESH_SEC = 10 * 60;
+    private static const HR_RANGE_SEC     = 4 * 60 * 60;
+    private var _slowAt       as Number      = 0;
+    private var _hrMin        as Number      = -1;
+    private var _hrMax        as Number      = -1;
+    private var _sunRise      as Number      = -1;
+    private var _sunSet       as Number      = -1;
+
     function initialize() {
         _snapshot = null;
     }
@@ -61,8 +70,113 @@ class SensorCache {
             if (stats has :charging && stats.charging != null) {
                 charging = stats.charging;
             }
-            var sunriseMin = -1;
-            var sunsetMin  = -1;
+            var clock      = System.getClockTime();
+            var utcOffMin  = clock.timeZoneOffset / 60;
+            var localMin   = now.hour * 60 + now.min;
+            var utcMin     = ((localMin - utcOffMin) % 1440 + 1440) % 1440;
+            var doy        = MathUtils.getDayOfYear(now.year, now.month, now.day);
+
+            var activeDay = 0;
+            if (activity has :activeMinutesDay && activity.activeMinutesDay != null) {
+                activeDay = activity.activeMinutesDay.total;
+            }
+            var activeGoal = 0;
+            if (activity has :activeMinutesWeekGoal && activity.activeMinutesWeekGoal != null) {
+                activeGoal = activity.activeMinutesWeekGoal;
+            }
+            var moveBar = -1;
+            if (activity has :moveBarLevel && activity.moveBarLevel != null) {
+                moveBar = activity.moveBarLevel;
+            }
+            var recovery = -1;
+            if (activity has :timeToRecovery && activity.timeToRecovery != null) {
+                recovery = activity.timeToRecovery;
+            }
+            var respiration = -1;
+            if (activity has :respirationRate && activity.respirationRate != null) {
+                respiration = activity.respirationRate.toNumber();
+            }
+
+            var restingHr = -1;
+            var avgRestingHr = -1;
+            var vo2 = -1;
+            var profile = UserProfile.getProfile();
+            if (profile != null) {
+                if (profile has :restingHeartRate && profile.restingHeartRate != null) {
+                    restingHr = profile.restingHeartRate;
+                }
+                if (profile has :averageRestingHeartRate
+                        && profile.averageRestingHeartRate != null) {
+                    avgRestingHr = profile.averageRestingHeartRate;
+                }
+                if (profile has :vo2maxRunning && profile.vo2maxRunning != null) {
+                    vo2 = profile.vo2maxRunning;
+                }
+            }
+
+            var phone = false;
+            if (device has :phoneConnected && device.phoneConnected != null) {
+                phone = device.phoneConnected;
+            }
+            var alarms = 0;
+            if (device has :alarmCount && device.alarmCount != null) {
+                alarms = device.alarmCount;
+            }
+            var dnd = false;
+            if (device has :doNotDisturb && device.doNotDisturb != null) {
+                dnd = device.doNotDisturb;
+            }
+
+            // Garmin weather (synced free by Garmin Connect), for the extra weather fields.
+            var cc = _getGarminConditions();
+            var feels = -999;
+            var high = -999;
+            var low = -999;
+            var rain = -1;
+            var windKmh = -1;
+            var windDir = -1;
+            var garminCond = -1;
+            var place = "";
+            var gHum = -1;
+            if (cc != null) {
+                if (cc has :feelsLikeTemperature && cc.feelsLikeTemperature != null) {
+                    feels = cc.feelsLikeTemperature.toNumber();
+                }
+                if (cc has :highTemperature && cc.highTemperature != null) {
+                    high = cc.highTemperature.toNumber();
+                }
+                if (cc has :lowTemperature && cc.lowTemperature != null) {
+                    low = cc.lowTemperature.toNumber();
+                }
+                if (cc has :precipitationChance && cc.precipitationChance != null) {
+                    rain = cc.precipitationChance.toNumber();
+                }
+                if (cc has :windSpeed && cc.windSpeed != null) {
+                    windKmh = (cc.windSpeed * 3.6).toNumber();   // m/s -> km/h
+                }
+                if (cc has :windBearing && cc.windBearing != null) {
+                    windDir = cc.windBearing.toNumber();
+                }
+                if (cc has :condition && cc.condition != null) {
+                    garminCond = cc.condition;
+                }
+                if (cc has :observationLocationName && cc.observationLocationName != null) {
+                    place = cc.observationLocationName;
+                }
+                if (cc has :relativeHumidity && cc.relativeHumidity != null) {
+                    gHum = cc.relativeHumidity.toNumber();
+                }
+            }
+
+            // Heart rate range and sun times change slowly: refresh every 10 minutes.
+            var nowSec = Time.now().value();
+            if (_slowAt == 0 || nowSec - _slowAt >= SLOW_REFRESH_SEC) {
+                _refreshHeartRateRange();
+                _refreshSunTimes(cc, doy, utcOffMin);
+                _slowAt = nowSec;
+            }
+            var sunriseMin = _sunRise;
+            var sunsetMin  = _sunSet;
 
             // Weather: phone-pushed data (WeatherFetcher) wins; otherwise fall back to the
             // watch's own Garmin weather, synced free by Garmin Connect (FREE CONSTRAINT:
@@ -71,14 +185,12 @@ class SensorCache {
             var wxCond  = _weatherCond;
             var wxHum   = _weatherHum;
             var wxValid = _weatherValid;
-            if (!wxValid) {
-                var cc = _getGarminConditions();
-                if (cc != null && cc.temperature != null) {
-                    wxTemp  = cc.temperature.toNumber();
-                    wxHum   = (cc.relativeHumidity != null) ? cc.relativeHumidity.toNumber() : -1;
-                    wxValid = true;
-                }
+            if (!wxValid && cc != null && cc.temperature != null) {
+                wxTemp  = cc.temperature.toNumber();
+                wxHum   = gHum;
+                wxValid = true;
             }
+            if (wxHum < 0) { wxHum = gHum; }
 
             _snapshot = new SensorSnapshot({
                 :hour             => now.hour,
@@ -107,11 +219,54 @@ class SensorCache {
                 :weatherHumidity  => wxHum,
                 :weatherIsValid   => wxValid,
                 :sunriseMinutes   => sunriseMin,
-                :sunsetMinutes    => sunsetMin
+                :sunsetMinutes    => sunsetMin,
+                :activeMinutesDay => activeDay,
+                :activeMinutesWeekGoal => activeGoal,
+                :moveBarLevel     => moveBar,
+                :recoveryHours    => recovery,
+                :respirationRate  => respiration,
+                :restingHeartRate => restingHr,
+                :avgRestingHeartRate => avgRestingHr,
+                :heartRateMin     => _hrMin,
+                :heartRateMax     => _hrMax,
+                :vo2max           => vo2,
+                :phoneConnected   => phone,
+                :alarmCount       => alarms,
+                :doNotDisturb     => dnd,
+                :feelsLike        => feels,
+                :tempHigh         => high,
+                :tempLow          => low,
+                :rainChance       => rain,
+                :windSpeedKmh     => windKmh,
+                :windBearing      => windDir,
+                :garminCondition  => garminCond,
+                :locationName     => place,
+                :utcMinutes       => utcMin,
+                :dayOfYear        => doy,
+                :weekNumber       => MathUtils.getIsoWeek(now.year, now.month, now.day),
+                :moonPhase        => MathUtils.getMoonPhase(now.year, now.month, now.day)
             });
         } catch (ex instanceof Lang.Exception) {
             // Silent fallback: keep previous snapshot if refresh fails
         }
+    }
+
+    // Cheap per-second update for onPartialUpdate: refreshes only the seconds and the
+    // live heart rate in the current snapshot, in place (no allocation, CLAUDE.md 4.1).
+    // Output: true when the heart rate changed and its region needs a redraw.
+    function refreshLive() as Boolean {
+        if (_snapshot == null) { return false; }
+        var snap = _snapshot as SensorSnapshot;
+        snap.second = System.getClockTime().sec;
+        try {
+            var info = Activity.getActivityInfo();
+            if (info != null && info.currentHeartRate != null
+                    && info.currentHeartRate != snap.heartRate) {
+                snap.heartRate = info.currentHeartRate as Number;
+                return true;
+            }
+        } catch (ex instanceof Lang.Exception) {}
+        return false;
     }
 
     // Returns the most recently built snapshot. Never null after first refresh().
@@ -152,6 +307,51 @@ class SensorCache {
             }
         } catch (ex instanceof Lang.Exception) {}
         return -1;
+    }
+
+    // Lowest and highest heart rate over the last HR_RANGE_SEC, from sensor history.
+    private function _refreshHeartRateRange() as Void {
+        try {
+            if (Toybox has :SensorHistory && SensorHistory has :getHeartRateHistory) {
+                var iter = SensorHistory.getHeartRateHistory(
+                    {:period => new Time.Duration(HR_RANGE_SEC)});
+                var lo = iter.getMin();
+                var hi = iter.getMax();
+                _hrMin = (lo != null) ? lo.toNumber() : -1;
+                _hrMax = (hi != null) ? hi.toNumber() : -1;
+            }
+        } catch (ex instanceof Lang.Exception) {
+            _hrMin = -1;
+            _hrMax = -1;
+        }
+    }
+
+    // Sunrise/sunset (local minutes) from the weather observation position, or the last
+    // known GPS position. Left at -1 when no position is known yet.
+    private function _refreshSunTimes(
+        cc as Weather.CurrentConditions?, doy as Number, utcOffMin as Number
+    ) as Void {
+        try {
+            var loc = null;
+            if (cc != null && cc has :observationLocationPosition) {
+                loc = cc.observationLocationPosition;
+            }
+            if (loc == null) {
+                var info = Activity.getActivityInfo();
+                if (info != null && info has :currentLocation) {
+                    loc = info.currentLocation;
+                }
+            }
+            if (loc == null) { return; }
+            var deg = loc.toDegrees();
+            var lat = deg[0].toFloat();
+            var lon = deg[1].toFloat();
+            if (lat == 0.0 && lon == 0.0) { return; }   // "no fix" placeholder
+            _sunRise = MathUtils.getSunTime(lat, lon, doy, utcOffMin, true);
+            _sunSet  = MathUtils.getSunTime(lat, lon, doy, utcOffMin, false);
+        } catch (ex instanceof Lang.Exception) {
+            // Keep the previous values
+        }
     }
 
     // Garmin's own current conditions (API 3.2+), or null when unavailable.

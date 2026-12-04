@@ -45,6 +45,13 @@ class DynamicLayer {
         }
     }
 
+    // Live heart rate — called from FluxView.onPartialUpdate() with a clipped dc when the
+    // heart rate changed, so the number keeps up between once-a-minute full updates.
+    function drawHeartRate(dc as Dc, snapshot as SensorSnapshot) as Void {
+        if (System.getDeviceSettings().doNotDisturb) { return; }  // AOD path shows time only
+        _metricsComponent.drawHeartRate(dc, snapshot);
+    }
+
     // Partial draw — called from FluxView.onPartialUpdate() every second.
     // CLAUDE.md Section 4.1: draw seconds region only, dc is already clipped.
     function drawSeconds(dc as Dc, snapshot as SensorSnapshot) as Void {

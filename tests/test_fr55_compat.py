@@ -44,6 +44,26 @@ FR55_OPTIONAL_SYMBOLS = {
     "getSunrise": "Weather: API 4.1+ (FR55 is API 3.4)",
     "getCurrentConditions": "Weather: API 3.2+, not on every device",
     "getSunset": "Weather: API 4.1+ (FR55 is API 3.4)",
+    # Extra data fields: members that not every device or API level has
+    "activeMinutesDay": "ActivityMonitor.Info: not on every device",
+    "activeMinutesWeekGoal": "ActivityMonitor.Info: not on every device",
+    "moveBarLevel": "ActivityMonitor.Info: not on every device",
+    "timeToRecovery": "ActivityMonitor.Info: API 3.3+, device-dependent",
+    "respirationRate": "ActivityMonitor.Info: API 3.2+, device-dependent",
+    "restingHeartRate": "UserProfile.Profile: device-dependent",
+    "averageRestingHeartRate": "UserProfile.Profile: API 3.3+, device-dependent",
+    "vo2maxRunning": "UserProfile.Profile: device-dependent",
+    "phoneConnected": "System.DeviceSettings: not on every device",
+    "alarmCount": "System.DeviceSettings: not on every device",
+    "feelsLikeTemperature": "Weather.CurrentConditions: may be missing",
+    "highTemperature": "Weather.CurrentConditions: may be missing",
+    "lowTemperature": "Weather.CurrentConditions: may be missing",
+    "precipitationChance": "Weather.CurrentConditions: may be missing",
+    "windSpeed": "Weather.CurrentConditions: may be missing",
+    "windBearing": "Weather.CurrentConditions: may be missing",
+    "observationLocationName": "Weather.CurrentConditions: may be missing",
+    "observationLocationPosition": "Weather.CurrentConditions: may be missing",
+    "currentLocation": "Activity.Info: may be missing",
 }
 
 # How many lines above a use a `has` guard may sit (covers `if (x has :foo) {` blocks).

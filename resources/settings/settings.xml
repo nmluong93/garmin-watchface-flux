@@ -37,77 +37,186 @@
     <setting propertyKey="fieldTopLeft" title="@Strings.DataField1Title">
         <settingConfig type="list">
             <listEntry value="0">@Strings.FieldSteps</listEntry>
-            <listEntry value="1">@Strings.FieldHeartRate</listEntry>
+            <listEntry value="13">@Strings.FieldStepsGoal</listEntry>
+            <listEntry value="12">@Strings.FieldDistance</listEntry>
             <listEntry value="2">@Strings.FieldCalories</listEntry>
-            <listEntry value="3">@Strings.FieldBattery</listEntry>
-            <listEntry value="4">@Strings.FieldFloors</listEntry>
             <listEntry value="5">@Strings.FieldActiveMin</listEntry>
+            <listEntry value="14">@Strings.FieldActiveDay</listEntry>
+            <listEntry value="15">@Strings.FieldActiveGoal</listEntry>
+            <listEntry value="16">@Strings.FieldMoveBar</listEntry>
+            <listEntry value="17">@Strings.FieldRecovery</listEntry>
+            <listEntry value="1">@Strings.FieldHeartRate</listEntry>
+            <listEntry value="19">@Strings.FieldRestingHr</listEntry>
+            <listEntry value="20">@Strings.FieldAvgRestingHr</listEntry>
+            <listEntry value="21">@Strings.FieldHrMin</listEntry>
+            <listEntry value="22">@Strings.FieldHrMax</listEntry>
             <listEntry value="6">@Strings.FieldBodyBattery</listEntry>
             <listEntry value="7">@Strings.FieldStress</listEntry>
-            <listEntry value="8">@Strings.FieldSpo2</listEntry>
-            <listEntry value="9">@Strings.FieldNotifications</listEntry>
+            <listEntry value="18">@Strings.FieldRespiration</listEntry>
+            <listEntry value="23">@Strings.FieldVo2max</listEntry>
+            <listEntry value="39">@Strings.FieldCity</listEntry>
+            <listEntry value="33">@Strings.FieldCondition</listEntry>
+            <listEntry value="30">@Strings.FieldRainChance</listEntry>
+            <listEntry value="31">@Strings.FieldHumidity</listEntry>
+            <listEntry value="28">@Strings.FieldFeelsLike</listEntry>
+            <listEntry value="29">@Strings.FieldHighLow</listEntry>
+            <listEntry value="32">@Strings.FieldWind</listEntry>
             <listEntry value="10">@Strings.FieldSunrise</listEntry>
             <listEntry value="11">@Strings.FieldSunset</listEntry>
-            <listEntry value="12">@Strings.FieldDistance</listEntry>
+            <listEntry value="38">@Strings.FieldSunNext</listEntry>
+            <listEntry value="34">@Strings.FieldSecondTime</listEntry>
+            <listEntry value="35">@Strings.FieldWeekNumber</listEntry>
+            <listEntry value="37">@Strings.FieldDayOfYear</listEntry>
+            <listEntry value="36">@Strings.FieldMoon</listEntry>
+            <listEntry value="3">@Strings.FieldBattery</listEntry>
+            <listEntry value="24">@Strings.FieldBatteryDays</listEntry>
+            <listEntry value="9">@Strings.FieldNotifications</listEntry>
+            <listEntry value="25">@Strings.FieldPhone</listEntry>
+            <listEntry value="26">@Strings.FieldAlarms</listEntry>
+            <listEntry value="27">@Strings.FieldDnd</listEntry>
             <listEntry value="99">@Strings.FieldNone</listEntry>
+
         </settingConfig>
     </setting>
 
     <setting propertyKey="fieldTopRight" title="@Strings.DataField2Title">
         <settingConfig type="list">
             <listEntry value="0">@Strings.FieldSteps</listEntry>
-            <listEntry value="1">@Strings.FieldHeartRate</listEntry>
+            <listEntry value="13">@Strings.FieldStepsGoal</listEntry>
+            <listEntry value="12">@Strings.FieldDistance</listEntry>
             <listEntry value="2">@Strings.FieldCalories</listEntry>
-            <listEntry value="3">@Strings.FieldBattery</listEntry>
-            <listEntry value="4">@Strings.FieldFloors</listEntry>
             <listEntry value="5">@Strings.FieldActiveMin</listEntry>
+            <listEntry value="14">@Strings.FieldActiveDay</listEntry>
+            <listEntry value="15">@Strings.FieldActiveGoal</listEntry>
+            <listEntry value="16">@Strings.FieldMoveBar</listEntry>
+            <listEntry value="17">@Strings.FieldRecovery</listEntry>
+            <listEntry value="1">@Strings.FieldHeartRate</listEntry>
+            <listEntry value="19">@Strings.FieldRestingHr</listEntry>
+            <listEntry value="20">@Strings.FieldAvgRestingHr</listEntry>
+            <listEntry value="21">@Strings.FieldHrMin</listEntry>
+            <listEntry value="22">@Strings.FieldHrMax</listEntry>
             <listEntry value="6">@Strings.FieldBodyBattery</listEntry>
             <listEntry value="7">@Strings.FieldStress</listEntry>
-            <listEntry value="8">@Strings.FieldSpo2</listEntry>
-            <listEntry value="9">@Strings.FieldNotifications</listEntry>
+            <listEntry value="18">@Strings.FieldRespiration</listEntry>
+            <listEntry value="23">@Strings.FieldVo2max</listEntry>
+            <listEntry value="39">@Strings.FieldCity</listEntry>
+            <listEntry value="33">@Strings.FieldCondition</listEntry>
+            <listEntry value="30">@Strings.FieldRainChance</listEntry>
+            <listEntry value="31">@Strings.FieldHumidity</listEntry>
+            <listEntry value="28">@Strings.FieldFeelsLike</listEntry>
+            <listEntry value="29">@Strings.FieldHighLow</listEntry>
+            <listEntry value="32">@Strings.FieldWind</listEntry>
             <listEntry value="10">@Strings.FieldSunrise</listEntry>
             <listEntry value="11">@Strings.FieldSunset</listEntry>
-            <listEntry value="12">@Strings.FieldDistance</listEntry>
+            <listEntry value="38">@Strings.FieldSunNext</listEntry>
+            <listEntry value="34">@Strings.FieldSecondTime</listEntry>
+            <listEntry value="35">@Strings.FieldWeekNumber</listEntry>
+            <listEntry value="37">@Strings.FieldDayOfYear</listEntry>
+            <listEntry value="36">@Strings.FieldMoon</listEntry>
+            <listEntry value="3">@Strings.FieldBattery</listEntry>
+            <listEntry value="24">@Strings.FieldBatteryDays</listEntry>
+            <listEntry value="9">@Strings.FieldNotifications</listEntry>
+            <listEntry value="25">@Strings.FieldPhone</listEntry>
+            <listEntry value="26">@Strings.FieldAlarms</listEntry>
+            <listEntry value="27">@Strings.FieldDnd</listEntry>
             <listEntry value="99">@Strings.FieldNone</listEntry>
+
         </settingConfig>
     </setting>
 
     <setting propertyKey="fieldRight" title="@Strings.DataField3Title">
         <settingConfig type="list">
             <listEntry value="0">@Strings.FieldSteps</listEntry>
-            <listEntry value="1">@Strings.FieldHeartRate</listEntry>
+            <listEntry value="13">@Strings.FieldStepsGoal</listEntry>
+            <listEntry value="12">@Strings.FieldDistance</listEntry>
             <listEntry value="2">@Strings.FieldCalories</listEntry>
-            <listEntry value="3">@Strings.FieldBattery</listEntry>
-            <listEntry value="4">@Strings.FieldFloors</listEntry>
             <listEntry value="5">@Strings.FieldActiveMin</listEntry>
+            <listEntry value="14">@Strings.FieldActiveDay</listEntry>
+            <listEntry value="15">@Strings.FieldActiveGoal</listEntry>
+            <listEntry value="16">@Strings.FieldMoveBar</listEntry>
+            <listEntry value="17">@Strings.FieldRecovery</listEntry>
+            <listEntry value="1">@Strings.FieldHeartRate</listEntry>
+            <listEntry value="19">@Strings.FieldRestingHr</listEntry>
+            <listEntry value="20">@Strings.FieldAvgRestingHr</listEntry>
+            <listEntry value="21">@Strings.FieldHrMin</listEntry>
+            <listEntry value="22">@Strings.FieldHrMax</listEntry>
             <listEntry value="6">@Strings.FieldBodyBattery</listEntry>
             <listEntry value="7">@Strings.FieldStress</listEntry>
-            <listEntry value="8">@Strings.FieldSpo2</listEntry>
-            <listEntry value="9">@Strings.FieldNotifications</listEntry>
+            <listEntry value="18">@Strings.FieldRespiration</listEntry>
+            <listEntry value="23">@Strings.FieldVo2max</listEntry>
+            <listEntry value="39">@Strings.FieldCity</listEntry>
+            <listEntry value="33">@Strings.FieldCondition</listEntry>
+            <listEntry value="30">@Strings.FieldRainChance</listEntry>
+            <listEntry value="31">@Strings.FieldHumidity</listEntry>
+            <listEntry value="28">@Strings.FieldFeelsLike</listEntry>
+            <listEntry value="29">@Strings.FieldHighLow</listEntry>
+            <listEntry value="32">@Strings.FieldWind</listEntry>
             <listEntry value="10">@Strings.FieldSunrise</listEntry>
             <listEntry value="11">@Strings.FieldSunset</listEntry>
-            <listEntry value="12">@Strings.FieldDistance</listEntry>
+            <listEntry value="38">@Strings.FieldSunNext</listEntry>
+            <listEntry value="34">@Strings.FieldSecondTime</listEntry>
+            <listEntry value="35">@Strings.FieldWeekNumber</listEntry>
+            <listEntry value="37">@Strings.FieldDayOfYear</listEntry>
+            <listEntry value="36">@Strings.FieldMoon</listEntry>
+            <listEntry value="3">@Strings.FieldBattery</listEntry>
+            <listEntry value="24">@Strings.FieldBatteryDays</listEntry>
+            <listEntry value="9">@Strings.FieldNotifications</listEntry>
+            <listEntry value="25">@Strings.FieldPhone</listEntry>
+            <listEntry value="26">@Strings.FieldAlarms</listEntry>
+            <listEntry value="27">@Strings.FieldDnd</listEntry>
             <listEntry value="99">@Strings.FieldNone</listEntry>
+
         </settingConfig>
     </setting>
 
     <setting propertyKey="fieldBottom" title="@Strings.DataField4Title">
         <settingConfig type="list">
             <listEntry value="0">@Strings.FieldSteps</listEntry>
-            <listEntry value="1">@Strings.FieldHeartRate</listEntry>
+            <listEntry value="13">@Strings.FieldStepsGoal</listEntry>
+            <listEntry value="12">@Strings.FieldDistance</listEntry>
             <listEntry value="2">@Strings.FieldCalories</listEntry>
-            <listEntry value="3">@Strings.FieldBattery</listEntry>
-            <listEntry value="4">@Strings.FieldFloors</listEntry>
             <listEntry value="5">@Strings.FieldActiveMin</listEntry>
+            <listEntry value="14">@Strings.FieldActiveDay</listEntry>
+            <listEntry value="15">@Strings.FieldActiveGoal</listEntry>
+            <listEntry value="16">@Strings.FieldMoveBar</listEntry>
+            <listEntry value="17">@Strings.FieldRecovery</listEntry>
+            <listEntry value="1">@Strings.FieldHeartRate</listEntry>
+            <listEntry value="19">@Strings.FieldRestingHr</listEntry>
+            <listEntry value="20">@Strings.FieldAvgRestingHr</listEntry>
+            <listEntry value="21">@Strings.FieldHrMin</listEntry>
+            <listEntry value="22">@Strings.FieldHrMax</listEntry>
             <listEntry value="6">@Strings.FieldBodyBattery</listEntry>
             <listEntry value="7">@Strings.FieldStress</listEntry>
-            <listEntry value="8">@Strings.FieldSpo2</listEntry>
-            <listEntry value="9">@Strings.FieldNotifications</listEntry>
+            <listEntry value="18">@Strings.FieldRespiration</listEntry>
+            <listEntry value="23">@Strings.FieldVo2max</listEntry>
+            <listEntry value="39">@Strings.FieldCity</listEntry>
+            <listEntry value="33">@Strings.FieldCondition</listEntry>
+            <listEntry value="30">@Strings.FieldRainChance</listEntry>
+            <listEntry value="31">@Strings.FieldHumidity</listEntry>
+            <listEntry value="28">@Strings.FieldFeelsLike</listEntry>
+            <listEntry value="29">@Strings.FieldHighLow</listEntry>
+            <listEntry value="32">@Strings.FieldWind</listEntry>
             <listEntry value="10">@Strings.FieldSunrise</listEntry>
             <listEntry value="11">@Strings.FieldSunset</listEntry>
-            <listEntry value="12">@Strings.FieldDistance</listEntry>
+            <listEntry value="38">@Strings.FieldSunNext</listEntry>
+            <listEntry value="34">@Strings.FieldSecondTime</listEntry>
+            <listEntry value="35">@Strings.FieldWeekNumber</listEntry>
+            <listEntry value="37">@Strings.FieldDayOfYear</listEntry>
+            <listEntry value="36">@Strings.FieldMoon</listEntry>
+            <listEntry value="3">@Strings.FieldBattery</listEntry>
+            <listEntry value="24">@Strings.FieldBatteryDays</listEntry>
+            <listEntry value="9">@Strings.FieldNotifications</listEntry>
+            <listEntry value="25">@Strings.FieldPhone</listEntry>
+            <listEntry value="26">@Strings.FieldAlarms</listEntry>
+            <listEntry value="27">@Strings.FieldDnd</listEntry>
             <listEntry value="99">@Strings.FieldNone</listEntry>
+
         </settingConfig>
+    </setting>
+
+    <!-- Second time zone, used by the "Second time zone" data field -->
+    <setting propertyKey="secondTimeZone" title="@Strings.SecondTimeZoneTitle">
+        <settingConfig type="numeric" min="-12" max="14" />
     </setting>
 
 </settings>

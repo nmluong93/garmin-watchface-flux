@@ -20,6 +20,33 @@ const FIELD_NOTIFICATIONS = 9;
 const FIELD_SUNRISE       = 10;
 const FIELD_SUNSET        = 11;
 const FIELD_DISTANCE      = 12;
+const FIELD_STEPS_GOAL    = 13;   // % of daily step goal
+const FIELD_ACTIVE_DAY    = 14;   // active minutes today
+const FIELD_ACTIVE_GOAL   = 15;   // % of weekly active-minutes goal
+const FIELD_MOVE_BAR      = 16;   // inactivity move bar level 0-5
+const FIELD_RECOVERY      = 17;   // recovery time, hours
+const FIELD_RESPIRATION   = 18;   // breaths per minute
+const FIELD_RESTING_HR    = 19;
+const FIELD_AVG_RESTING_HR = 20;  // 7-day average resting heart rate
+const FIELD_HR_MIN        = 21;   // lowest heart rate, last 4 hours
+const FIELD_HR_MAX        = 22;   // highest heart rate, last 4 hours
+const FIELD_VO2MAX        = 23;
+const FIELD_BATTERY_DAYS  = 24;
+const FIELD_PHONE         = 25;   // phone connected on/off
+const FIELD_ALARMS        = 26;
+const FIELD_DND           = 27;   // do not disturb on/off
+const FIELD_FEELS_LIKE    = 28;
+const FIELD_HIGH_LOW      = 29;   // today's high / low temperature
+const FIELD_RAIN_CHANCE   = 30;
+const FIELD_HUMIDITY      = 31;
+const FIELD_WIND          = 32;
+const FIELD_CONDITION     = 33;   // weather condition icon + name
+const FIELD_SECOND_TIME   = 34;   // second time zone
+const FIELD_WEEK_NUMBER   = 35;
+const FIELD_MOON          = 36;
+const FIELD_DAY_OF_YEAR   = 37;
+const FIELD_SUN_NEXT      = 38;   // time until next sunrise or sunset
+const FIELD_CITY          = 39;   // weather location name
 const FIELD_NONE          = 99;
 
 class SettingsManager {
@@ -36,6 +63,7 @@ class SettingsManager {
     private const KEY_DATA_FIELD_2       = "fieldTopRight";
     private const KEY_DATA_FIELD_3       = "fieldRight";
     private const KEY_DATA_FIELD_4       = "fieldBottom";
+    private const KEY_SECOND_TZ          = "secondTimeZone";  // hours from UTC, e.g. 7 or 5.5
 
     // Preset accent colors
     private const ACCENT_COLORS = [
@@ -55,16 +83,18 @@ class SettingsManager {
     private var _dataField2      as Number;
     private var _dataField3      as Number;
     private var _dataField4      as Number;
+    private var _secondTzMinutes as Number;
 
     function initialize() {
         _accentColor    = ACCENT_COLORS[0];
         _secondsEnabled = true;
         _weatherEnabled = true;
         _weatherUnit    = "C";
-        _dataField1     = FIELD_DISTANCE;
-        _dataField2     = FIELD_CALORIES;
-        _dataField3     = FIELD_NOTIFICATIONS;
-        _dataField4     = FIELD_STEPS;
+        _dataField1     = FIELD_RAIN_CHANCE;
+        _dataField2     = FIELD_HUMIDITY;
+        _dataField3     = FIELD_STEPS;
+        _dataField4     = FIELD_CITY;
+        _secondTzMinutes = 0;
         reload();
     }
 
@@ -93,6 +123,10 @@ class SettingsManager {
             if (f3 instanceof Number) { _dataField3 = f3; }
             var f4 = Application.Properties.getValue(KEY_DATA_FIELD_4);
             if (f4 instanceof Number) { _dataField4 = f4; }
+            var tz = Application.Properties.getValue(KEY_SECOND_TZ);
+            if (tz instanceof Float || tz instanceof Number) {
+                _secondTzMinutes = (tz.toFloat() * 60.0f).toNumber();
+            }
         } catch (ex instanceof Lang.Exception) {
             // Keep defaults on any storage error
         }
@@ -110,4 +144,6 @@ class SettingsManager {
     function getDataField2()     as Number  { return _dataField2;     }
     function getDataField3()     as Number  { return _dataField3;     }
     function getDataField4()     as Number  { return _dataField4;     }
+    // Second time zone as minutes from UTC (e.g. 420 for UTC+7).
+    function getSecondTimeZoneMinutes() as Number { return _secondTzMinutes; }
 }
