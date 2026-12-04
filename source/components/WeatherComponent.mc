@@ -24,7 +24,8 @@ class WeatherComponent {
         }
         var tempStr = snapshot.weatherIsValid
             ? temp.toString() + "°" + unit : "--°" + unit;
-        MetricsComponent.drawSideItem(dc, cx, cy + MetricsComponent.ROW_UPPER2,
+        var y = cy + LayoutUtils.scale(dc, MetricsComponent.ROW_UPPER2);
+        MetricsComponent.drawSideItem(dc, cx, y,
             MetricsComponent.SIDE_LEFT,
             MetricsComponent.conditionIcon(snapshot.garminCondition), tempStr);
     }

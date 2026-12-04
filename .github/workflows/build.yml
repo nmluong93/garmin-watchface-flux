@@ -67,9 +67,9 @@ jobs:
             echo "ERROR: manifest.xml missing"
             exit 1
           fi
-          grep -q "forerunner55" manifest.xml \
-            || (echo "ERROR: Forerunner 55 not in manifest.xml" && exit 1)
-          echo "manifest.xml OK — FR55 listed"
+          grep -q '<iq:product id="fr55"/>' manifest.xml \
+            || (echo "ERROR: Forerunner 55 (fr55) not in manifest.xml" && exit 1)
+          echo "manifest.xml OK — $(grep -c '<iq:product id=' manifest.xml) watches listed"
 
       - name: Check all required source files exist
         run: |
@@ -89,6 +89,7 @@ jobs:
             "source/components/RingComponent.mc"
             "source/utils/MathUtils.mc"
             "source/utils/DrawUtils.mc"
+            "source/utils/LayoutUtils.mc"
           )
           failed=0
           for f in "${required[@]}"; do
@@ -167,21 +168,46 @@ jobs:
           echo "Folder structure OK"
 
   # -------------------------------------------------------------------------
-  # Job 3: Simulator tests on the Forerunner 55 (official Garmin device files)
+  # Job 3: Pick the simulator test watches — one per screen size and shape,
+  # marked "simulatorTest": true in supported-devices.json.
+  # -------------------------------------------------------------------------
+  devices:
+    runs-on: ubuntu-latest
+    name: Pick simulator test watches
+    outputs:
+      matrix: ${{ steps.pick.outputs.matrix }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Read supported-devices.json
+        id: pick
+        run: |
+          matrix=$(python3 scripts/ci/list-devices.py --matrix supported-devices.json)
+          echo "$matrix"
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
+  # -------------------------------------------------------------------------
+  # Job 4: Simulator UI tests on every screen size (official Garmin device files)
   #
   # Runs the Connect IQ simulator headless under Xvfb inside the public
   # ghcr.io/matco/connectiq-tester image, which bundles the Connect IQ SDK,
   # Garmin's official device definitions + fonts and the simulator.
   # FREE CONSTRAINT: public image, no Garmin login or secrets needed.
-  #   - Unit tests: source/tests/*.mc, (:test) functions, `monkeydo -t`
-  #   - Smoke test: launches the watch face and fails on any runtime error
-  #     (e.g. "Symbol Not Found" from an API the API 3.4 watch doesn't have)
+  #   - Unit + layout tests: source/tests/*.mc, (:test) functions, `monkeydo -t`
+  #     (LayoutTest.mc fails when anything falls off this screen or overlaps)
+  #   - Smoke test: launches the watch face, fails on any runtime error, and
+  #     saves a screenshot of this watch
   # -------------------------------------------------------------------------
   simulator:
     runs-on: ubuntu-latest
-    name: Simulator Tests (Forerunner 55)
-    needs: [test, lint]
+    name: Simulator Tests (${{ matrix.name }})
+    needs: [test, lint, devices]
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.devices.outputs.matrix) }}
 
     steps:
       - name: Checkout
@@ -190,161 +216,101 @@ jobs:
       - name: Pull Connect IQ tester image
         run: docker pull ghcr.io/matco/connectiq-tester:latest
 
-      - name: Run unit tests and smoke test in the simulator
+      - name: Run unit, layout and smoke tests in the simulator
         run: |
           docker run --rm \
             -v "$PWD:/app" -w /app \
             --entrypoint /bin/bash \
             ghcr.io/matco/connectiq-tester:latest \
             -c "(apt-get update -qq && apt-get install -y -qq --no-install-recommends x11-apps imagemagick >/dev/null) || true; \
-                scripts/ci/run-simulator-tests.sh fr55"
+                scripts/ci/run-simulator-tests.sh ${{ matrix.id }}"
 
       - name: Summarize simulator results
         if: always()
         run: |
           {
-            echo "### Simulator (Forerunner 55)"
+            echo "### Simulator: ${{ matrix.name }} (${{ matrix.screen }})"
             cat bin/sim-results/summary.md 2>/dev/null || echo "No results (job failed early)"
-            if [ -f bin/sim-results/simulator-screen.png ]; then
-              echo ""
-              echo "Watch face: download **simulator-results-fr55** under Artifacts."
-              echo "\`simulator-comparison.png\` = target look (docs/reference) | simulator."
-            fi
           } >> "$GITHUB_STEP_SUMMARY"
-          for img in bin/sim-results/simulator-comparison.png bin/sim-results/simulator-screen.png; do
-            [ -f "$img" ] || continue
-            echo "::group::$(basename "$img") (base64)"
-            base64 -w0 "$img"; echo
-            echo "::endgroup::"
-          done
 
       - name: Upload simulator results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: simulator-results-fr55
+          name: simulator-results-${{ matrix.id }}
           path: bin/sim-results/
           retention-days: 14
 
   # -------------------------------------------------------------------------
-  # Job 4: Build .PRG for Forerunner 55 and upload as a downloadable artifact
-  #
-  # Two-part install:
-  #   1. Connect IQ SDK (compiler) — downloaded dynamically from Garmin's
-  #      sdks.json manifest so the URL never goes stale.
-  #   2. Device definitions — monkeyc hard-codes ~/.Garmin/ConnectIQ/Devices
-  #      as the lookup path and they are NOT bundled in the SDK zip. We ship
-  #      the forerunner55 device definition files in device-definitions/ and
-  #      copy them into place. No Docker, no Garmin login, no external deps.
-  #
-  # Developer signing key is generated fresh each run (sideload only — not
-  # for publishing to the Connect IQ Store, which needs a registered key).
+  # Job 5: One picture with the watch face on every tested screen, for review
+  # -------------------------------------------------------------------------
+  gallery:
+    runs-on: ubuntu-latest
+    name: UI Gallery (all screen sizes)
+    needs: [simulator]
+    if: always() && needs.simulator.result != 'skipped'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download simulator screenshots
+        uses: actions/download-artifact@v4
+        with:
+          pattern: simulator-results-*
+          path: bin/sim-all
+
+      - name: Build the gallery
+        run: |
+          docker run --rm -v "$PWD:/app" -w /app --entrypoint /bin/bash \
+            ghcr.io/matco/connectiq-tester:latest \
+            -c "(apt-get update -qq && apt-get install -y -qq --no-install-recommends imagemagick fonts-dejavu-core >/dev/null) || true; \
+                scripts/ci/make-gallery.sh bin/sim-all supported-devices.json bin/ui-gallery.png"
+          echo "::group::ui-gallery.png (base64)"
+          base64 -w0 bin/ui-gallery.png; echo
+          echo "::endgroup::"
+          echo "UI gallery: download **ui-gallery** under Artifacts." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the gallery
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-gallery
+          path: bin/ui-gallery.png
+          retention-days: 14
+
+  # -------------------------------------------------------------------------
+  # Job 6: Build the store package (.iq) for every supported watch and the
+  # Forerunner 55 sideload file (.prg), in the container with Garmin's official
+  # device files. Signed with a throwaway key: this only checks that it builds
+  # (the Release workflow signs with the real key).
   # -------------------------------------------------------------------------
   build-prg:
     runs-on: ubuntu-latest
-    name: Build PRG (Forerunner 55)
+    name: Build PRG
     needs: [test, lint, simulator]   # only build if tests, lint and simulator pass
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up Java (required by Monkey C compiler)
-        uses: actions/setup-java@v4
-        with:
-          java-version: "17"
-          distribution: "temurin"
-
-      # ------------------------------------------------------------------
-      # Step 1: Connect IQ SDK (compiler binary)
-      # ------------------------------------------------------------------
-      - name: Fetch latest SDK URL from Garmin's manifest
-        id: sdk
+      - name: Generate a throwaway signing key
         run: |
-          SDK_JSON=$(curl -sf https://developer.garmin.com/downloads/connect-iq/sdks/sdks.json)
-          # Pick the last (latest) entry's linux filename
-          LINUX_FILE=$(echo "$SDK_JSON" | python3 -c "
-          import sys, json
-          sdks = json.load(sys.stdin)
-          print(sdks[-1]['linux'])
-          ")
-          echo "file=$LINUX_FILE" >> "$GITHUB_OUTPUT"
-          echo "url=https://developer.garmin.com/downloads/connect-iq/sdks/$LINUX_FILE" >> "$GITHUB_OUTPUT"
-          echo "Latest SDK: $LINUX_FILE"
-
-      - name: Cache SDK download
-        uses: actions/cache@v4
-        id: sdk-cache
-        with:
-          path: ~/.ciq-sdk
-          key: ciq-sdk-${{ steps.sdk.outputs.file }}
-
-      - name: Download and extract Connect IQ SDK
-        if: steps.sdk-cache.outputs.cache-hit != 'true'
-        run: |
-          mkdir -p ~/.ciq-sdk
-          curl -fL "${{ steps.sdk.outputs.url }}" -o /tmp/ciq-sdk.zip
-          unzip -q /tmp/ciq-sdk.zip -d ~/.ciq-sdk
-          rm /tmp/ciq-sdk.zip
-
-      - name: Add SDK to PATH
-        run: |
-          SDK_BIN=$(find ~/.ciq-sdk -name "monkeyc" -type f | head -1 | xargs dirname)
-          echo "$SDK_BIN" >> "$GITHUB_PATH"
-          echo "SDK bin: $SDK_BIN"
-
-      # ------------------------------------------------------------------
-      # Step 2: Device definitions
-      # monkeyc hard-codes ~/.Garmin/ConnectIQ/Devices/ as the lookup path
-      # for device JSON files; they are NOT bundled in the SDK zip and
-      # Garmin only distributes them via their GUI SDK Manager (login req'd).
-      # We ship the forerunner55 definition in device-definitions/ and copy
-      # it into place — no Docker, no Garmin account, no external deps.
-      # ------------------------------------------------------------------
-      - name: Install device definitions from repo
-        run: |
-          mkdir -p ~/.Garmin/ConnectIQ/Devices
-          cp -r device-definitions/forerunner55 ~/.Garmin/ConnectIQ/Devices/
-          echo "Device definitions installed:"
-          ls ~/.Garmin/ConnectIQ/Devices/
-          echo "forerunner55 files:"
-          ls ~/.Garmin/ConnectIQ/Devices/forerunner55/
-
-      # ------------------------------------------------------------------
-      # Step 3: Compile
-      # ------------------------------------------------------------------
-      - name: Generate developer signing key
-        # For sideloading only. Publishing to the IQ Store needs a registered key.
-        run: |
-          monkeyc --version
           openssl genrsa -out developer_key.pem 4096
           openssl pkcs8 -topk8 -inform PEM -outform DER \
             -in developer_key.pem -out developer_key.der -nocrypt
 
-      - name: Build PRG for Forerunner 55
+      - name: Build the store package and the FR55 sideload file
         run: |
-          mkdir -p bin
-          monkeyc \
-            --output bin/flux-forerunner55.prg \
-            --jungle monkey.jungle \
-            --device forerunner55 \
-            --private-key developer_key.der \
-            --release
+          docker run --rm -v "$PWD:/app" -w /app --entrypoint /bin/bash \
+            ghcr.io/matco/connectiq-tester:latest \
+            -c "scripts/ci/package-store.sh developer_key.der bin/store"
 
       - name: Upload PRG artifact
         uses: actions/upload-artifact@v4
         with:
-          name: flux-forerunner55-prg
-          path: bin/flux-forerunner55.prg
+          name: flux-fr55-prg
+          path: bin/store/flux-fr55.prg
           retention-days: 30
-
-      - name: Check the store package (.iq) builds
-        # Same packaging as the Release workflow, in the container that has Garmin's
-        # official fr55 device files, signed with the throwaway key and not uploaded.
-        run: |
-          docker run --rm -v "$PWD:/app" -w /app --entrypoint /bin/bash \
-            ghcr.io/matco/connectiq-tester:latest \
-            -c "scripts/ci/package-store.sh developer_key.der /tmp/store-check"
 
       - name: Clean up signing key
         if: always()

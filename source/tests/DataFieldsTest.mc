@@ -85,13 +85,7 @@ function everyConditionCodeMaps(logger as Test.Logger) as Boolean {
 // Draw every field in every slot, every icon, and the live heart rate path.
 (:test)
 function everyFieldDrawsInEverySlot(logger as Test.Logger) as Boolean {
-    var dev = System.getDeviceSettings();
-    var target = new Graphics.BufferedBitmap({
-        :width   => dev.screenWidth,
-        :height  => dev.screenHeight,
-        :palette => [Graphics.COLOR_BLACK, Graphics.COLOR_WHITE,
-                     Graphics.COLOR_LT_GRAY, Graphics.COLOR_BLUE]
-    });
+    var target = TestCanvas.create();
     var dc = target.getDc();
     var cache = new SensorCache();
     cache.refresh();
@@ -100,22 +94,25 @@ function everyFieldDrawsInEverySlot(logger as Test.Logger) as Boolean {
     var weather = new WeatherComponent();
     var settings = new SettingsManager();
     var ids = ALL_FIELD_IDS;
-    var cx = dev.screenWidth / 2;
-    var cy = dev.screenHeight / 2;
+    var cx = dc.getWidth() / 2;
+    var cy = dc.getHeight() / 2;
     for (var i = 0; i < ids.size(); i++) {
         var text = MetricsComponent.getFieldText(ids[i], snap, "C", 0) as String;
         var icon = MetricsComponent.getFieldIcon(ids[i], snap);
-        MetricsComponent.drawSideItem(dc, cx, cy - 52, MetricsComponent.SIDE_LEFT, icon, text);
-        MetricsComponent.drawSideItem(dc, cx, cy - 52, MetricsComponent.SIDE_RIGHT, icon, text);
-        MetricsComponent.drawSideItem(dc, cx, cy + 78, MetricsComponent.SIDE_CENTER, icon, text);
+        var upper  = cy + LayoutUtils.scale(dc, MetricsComponent.ROW_UPPER1);
+        var bottom = cy + LayoutUtils.scale(dc, MetricsComponent.ROW_BOTTOM);
+        MetricsComponent.drawSideItem(dc, cx, upper, MetricsComponent.SIDE_LEFT, icon, text);
+        MetricsComponent.drawSideItem(dc, cx, upper, MetricsComponent.SIDE_RIGHT, icon, text);
+        MetricsComponent.drawSideItem(dc, cx, bottom, MetricsComponent.SIDE_CENTER, icon, text);
     }
     for (var id = 0; id <= DrawUtils.ICON_CALENDAR; id++) {
         DrawUtils.drawIcon(dc, cx, cy, id);
     }
-    metrics.draw(dc, snap, settings);
+    metrics.draw(dc, snap, settings, null);
+    metrics.draw(dc, snap, settings, [cx, 0, cx, cy]);   // Instinct sub-display path
     weather.draw(dc, snap, settings.getWeatherUnit());
     cache.refreshLive();
-    var clip = MetricsComponent.getHeartRateClip(cx, cy);
+    var clip = MetricsComponent.getHeartRateClip(dc);
     dc.setClip(clip[0], clip[1], clip[2], clip[3]);
     metrics.drawHeartRate(dc, snap);
     dc.clearClip();

@@ -21,3 +21,5 @@ developer_key.der
 # Simulator state
 simulator/
 tests/__pycache__/
+__pycache__/
+*.pyc

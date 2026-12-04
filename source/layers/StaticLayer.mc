@@ -23,25 +23,15 @@ class StaticLayer {
     // Render all static elements into the internal bitmap cache.
     // Call once in onLayout, and again only when settings change.
     function render(dc as Dc) as Void {
-        // Allocate offscreen bitmap. createBufferedBitmap() is API 4.0+; Forerunner 55
-        // is API 3.4, so fall back to the BufferedBitmap constructor there.
-        // A small palette keeps the bitmap at a few bits per pixel so it fits the
-        // watch face memory limit on API 3.x, where bitmaps use app heap.
+        // Allocate the offscreen bitmap (DrawUtils.createBitmap picks the API).
+        // The layer is accent ticks on black, so a 2-colour palette is enough: 1 bit per
+        // pixel fits the API 3.x heap, and black-and-white watches (Instinct) accept it.
         var options = {
             :width   => _width,
             :height  => _height,
-            :palette => [
-                Graphics.COLOR_BLACK,
-                0x333333,
-                _settings.getAccentColor(),
-                Graphics.COLOR_WHITE
-            ]
+            :palette => [Graphics.COLOR_BLACK, _settings.getAccentColor()]
         };
-        if (Graphics has :createBufferedBitmap) {
-            _cache = Graphics.createBufferedBitmap(options).get() as Graphics.BufferedBitmap;
-        } else {
-            _cache = new Graphics.BufferedBitmap(options);
-        }
+        _cache = DrawUtils.createBitmap(options);
 
         var bdc = (_cache as Graphics.BufferedBitmap).getDc();
         bdc.setColor(Graphics.COLOR_TRANSPARENT, Graphics.COLOR_BLACK);
@@ -83,13 +73,15 @@ class StaticLayer {
     // Draw 12 hour tick marks around the edge; 12/3/6/9 are longer.
     // Pure trigonometry, done once into the cached bitmap.
     private function _drawRingBackground(dc as Dc) as Void {
-        var cx    = _width / 2;
-        var cy    = _height / 2;
-        var outer = (_width / 2) - 6;
+        var cx        = _width / 2;
+        var cy        = _height / 2;
+        var outer     = LayoutUtils.getScreenSize(dc) / 2 - LayoutUtils.scale(dc, 6);
+        var longTick  = LayoutUtils.scale(dc, 12);
+        var shortTick = LayoutUtils.scale(dc, 7);
         dc.setColor(_settings.getAccentColor(), Graphics.COLOR_TRANSPARENT);
-        dc.setPenWidth(3);
+        dc.setPenWidth(LayoutUtils.scale(dc, 3));
         for (var i = 0; i < 12; i++) {
-            var len   = (i % 3 == 0) ? 12 : 7;
+            var len   = (i % 3 == 0) ? longTick : shortTick;
             var angle = i * Math.PI / 6.0;
             var sinA  = Math.sin(angle);
             var cosA  = Math.cos(angle);

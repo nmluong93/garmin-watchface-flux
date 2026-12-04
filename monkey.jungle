@@ -6,6 +6,3 @@ project.manifest = manifest.xml
 # Base source and resources for all devices
 base.sourcePath = source
 base.resourcePath = resources
-
-# MIP-specific resource override for target build device
-forerunner55.resourcePath = resources;resources/mip
