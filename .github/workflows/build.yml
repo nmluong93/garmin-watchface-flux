@@ -167,7 +167,67 @@ jobs:
           echo "Folder structure OK"
 
   # -------------------------------------------------------------------------
-  # Job 3: Build .PRG for Forerunner 55 and upload as a downloadable artifact
+  # Job 3: Simulator tests on the Forerunner 55 (official Garmin device files)
+  #
+  # Runs the Connect IQ simulator headless under Xvfb inside the public
+  # ghcr.io/matco/connectiq-tester image, which bundles the Connect IQ SDK,
+  # Garmin's official device definitions + fonts and the simulator.
+  # FREE CONSTRAINT: public image, no Garmin login or secrets needed.
+  #   - Unit tests: source/tests/*.mc, (:test) functions, `monkeydo -t`
+  #   - Smoke test: launches the watch face and fails on any runtime error
+  #     (e.g. "Symbol Not Found" from an API the API 3.4 watch doesn't have)
+  # -------------------------------------------------------------------------
+  simulator:
+    runs-on: ubuntu-latest
+    name: Simulator Tests (Forerunner 55)
+    needs: [test, lint]
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Pull Connect IQ tester image
+        run: docker pull ghcr.io/matco/connectiq-tester:latest
+
+      - name: Run unit tests and smoke test in the simulator
+        run: |
+          docker run --rm \
+            -v "$PWD:/app" -w /app \
+            --entrypoint /bin/bash \
+            ghcr.io/matco/connectiq-tester:latest \
+            -c "(apt-get update -qq && apt-get install -y -qq --no-install-recommends x11-apps imagemagick >/dev/null) || true; \
+                scripts/ci/run-simulator-tests.sh fr55"
+
+      - name: Summarize simulator results
+        if: always()
+        run: |
+          {
+            echo "### Simulator (Forerunner 55)"
+            cat bin/sim-results/summary.md 2>/dev/null || echo "No results (job failed early)"
+            if [ -f bin/sim-results/simulator-screen.png ]; then
+              echo ""
+              echo "Watch face: download **simulator-results-fr55** under Artifacts."
+              echo "\`simulator-comparison.png\` = target look (docs/reference) | simulator."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          for img in bin/sim-results/simulator-comparison.png bin/sim-results/simulator-screen.png; do
+            [ -f "$img" ] || continue
+            echo "::group::$(basename "$img") (base64)"
+            base64 -w0 "$img"; echo
+            echo "::endgroup::"
+          done
+
+      - name: Upload simulator results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: simulator-results-fr55
+          path: bin/sim-results/
+          retention-days: 14
+
+  # -------------------------------------------------------------------------
+  # Job 4: Build .PRG for Forerunner 55 and upload as a downloadable artifact
   #
   # Two-part install:
   #   1. Connect IQ SDK (compiler) — downloaded dynamically from Garmin's
@@ -183,7 +243,7 @@ jobs:
   build-prg:
     runs-on: ubuntu-latest
     name: Build PRG (Forerunner 55)
-    needs: [test, lint]   # only build if tests and lint pass
+    needs: [test, lint, simulator]   # only build if tests, lint and simulator pass
 
     steps:
       - name: Checkout
