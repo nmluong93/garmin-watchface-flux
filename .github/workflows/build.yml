@@ -339,21 +339,12 @@ jobs:
           retention-days: 30
 
       - name: Check the store package (.iq) builds
-        # Same packaging as the Release workflow, signed with the throwaway key and
-        # not uploaded: catches export problems before a release is attempted.
+        # Same packaging as the Release workflow, in the container that has Garmin's
+        # official fr55 device files, signed with the throwaway key and not uploaded.
         run: |
-          sed '/<iq:product id=/{/id="forerunner55"/!d}' manifest.xml > store-manifest.xml
-          {
-            echo 'project.manifest = store-manifest.xml'
-            echo 'base.sourcePath = source'
-            echo 'base.resourcePath = resources'
-            echo 'forerunner55.resourcePath = resources;resources/mip'
-          } > store.jungle
-          monkeyc --package-app --release \
-            --output /tmp/flux-check.iq \
-            --jungle store.jungle \
-            --private-key developer_key.der
-          ls -la /tmp/flux-check.iq
+          docker run --rm -v "$PWD:/app" -w /app --entrypoint /bin/bash \
+            ghcr.io/matco/connectiq-tester:latest \
+            -c "scripts/ci/package-store.sh developer_key.der /tmp/store-check"
 
       - name: Clean up signing key
         if: always()

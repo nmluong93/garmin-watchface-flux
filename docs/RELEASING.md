@@ -1,7 +1,8 @@
 # Releasing Flux to the Connect IQ store
 
 The **Release** workflow (`.github/workflows/release.yml`) runs the tests, builds the
-store package (`.iq`) and a sideload file (`.prg`) for the Forerunner 55, and attaches
+store package (`.iq`) and a sideload file (`.prg`) for the Forerunner 55 (official
+product id `fr55`, built with `scripts/ci/package-store.sh`), and attaches
 both to a GitHub Release. Garmin has no upload API, so the store upload is done by hand.
 
 Everything here is free: GitHub Actions, GitHub Releases, the Garmin developer account
