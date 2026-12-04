@@ -5,8 +5,10 @@
 #       Print every device in the SDK image (~/.Garmin/ConnectIQ/Devices): id, screen,
 #       shape, display, Connect IQ version and watch-face memory.
 #   list-devices.py --supported [devices-dir]
-#       Print supported-devices.json content: every watch-face device with Connect IQ
-#       >= MIN_API_LEVEL. Keeps the simulatorTest picks of the existing file.
+#       Print supported-devices.json content refreshed from Garmin's device files: the
+#       watches already listed there (a short, hand-picked list that keeps the store
+#       package small), if they support watch faces at Connect IQ >= MIN_API_LEVEL.
+#       Keeps the simulatorTest picks.
 #   list-devices.py --matrix supported-devices.json
 #       Print the GitHub Actions matrix: the simulatorTest watch of each screen size.
 #   list-devices.py --readme supported-devices.json
@@ -16,7 +18,7 @@ import os
 import re
 import sys
 
-MIN_API_LEVEL = "3.2.0"
+MIN_API_LEVEL = "3.4.0"
 SUPPORTED_FILE = os.path.join(os.path.dirname(__file__), "..", "..", "supported-devices.json")
 
 
@@ -57,9 +59,12 @@ def read_devices(devices_dir):
 
 
 def supported(rows, previous):
+    listed = {d["id"] for d in previous.get("devices", [])}
     tested = {d["id"] for d in previous.get("devices", []) if d.get("simulatorTest")}
     devices = []
     for r in rows:
+        if r["id"] not in listed:
+            continue
         if not r["watchFace"] or version_tuple(r["ciq"]) < version_tuple(MIN_API_LEVEL):
             continue
         devices.append({
