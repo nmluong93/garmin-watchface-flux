@@ -338,6 +338,14 @@ jobs:
           path: bin/flux-forerunner55.prg
           retention-days: 30
 
+      - name: Check the store package (.iq) builds
+        # Same packaging as the Release workflow, in the container that has Garmin's
+        # official fr55 device files, signed with the throwaway key and not uploaded.
+        run: |
+          docker run --rm -v "$PWD:/app" -w /app --entrypoint /bin/bash \
+            ghcr.io/matco/connectiq-tester:latest \
+            -c "scripts/ci/package-store.sh developer_key.der /tmp/store-check"
+
       - name: Clean up signing key
         if: always()
         run: rm -f developer_key.pem developer_key.der

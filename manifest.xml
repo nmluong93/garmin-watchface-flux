@@ -2,7 +2,7 @@
 <iq:manifest xmlns:iq="http://www.garmin.com/xml/connectiq" version="3">
     <iq:application
         entry="FluxApp"
-        id="a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+        id="6172b01b-fc74-4496-8fa1-d397a1acbfc8"
         launcherIcon="@Drawables.LauncherIcon"
         minSdkVersion="3.4.0"
         name="@Strings.AppName"
