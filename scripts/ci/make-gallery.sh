@@ -1,0 +1,39 @@
+#!/bin/bash
+# Purpose: Combine the simulator screenshots of every tested watch into one labelled image.
+#
+# Usage: make-gallery.sh <artifacts-dir> <supported-devices.json> <out.png>
+# <artifacts-dir> holds one simulator-results-<device-id>/ folder per watch (CI artifacts).
+# Each tile is scaled to the same height and labelled "<name> <width>x<height> <shape>".
+set -euo pipefail
+
+IN_DIR=$1
+DEVICES_JSON=$2
+OUT=$3
+TILE_HEIGHT=300
+WORK=$(mktemp -d)
+
+tiles=()
+while IFS=$'\t' read -r id label; do
+    shot="$IN_DIR/simulator-results-$id/simulator-screen.png"
+    tile="$WORK/$id.png"
+    if [[ -f "$shot" ]]; then
+        convert "$shot" -resize "x$TILE_HEIGHT" -background black -gravity center \
+            -extent "$((TILE_HEIGHT + 40))x$TILE_HEIGHT" "$tile"
+    else
+        convert -size "$((TILE_HEIGHT + 40))x$TILE_HEIGHT" xc:gray20 -fill white \
+            -gravity center -pointsize 20 -annotate 0 "no screenshot" "$tile"
+    fi
+    convert "$tile" -background white -fill black -pointsize 16 \
+        label:"$label" -gravity center -append "$tile"
+    tiles+=("$tile")
+done < <(python3 - "$DEVICES_JSON" <<'PY'
+import json, re, sys
+for d in json.load(open(sys.argv[1], encoding="utf-8"))["devices"]:
+    if d.get("simulatorTest"):
+        name = re.sub(r"[®™]", "", d["name"].split(" / ")[0]).strip()
+        print("{}\t{} {}x{} {}".format(d["id"], name, d["width"], d["height"], d["shape"]))
+PY
+)
+
+montage "${tiles[@]}" -tile 4x -geometry +6+6 -background white "$OUT"
+echo "Gallery: $OUT (${#tiles[@]} watches)"

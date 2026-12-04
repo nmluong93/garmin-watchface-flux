@@ -83,13 +83,15 @@ class StaticLayer {
     // Draw 12 hour tick marks around the edge; 12/3/6/9 are longer.
     // Pure trigonometry, done once into the cached bitmap.
     private function _drawRingBackground(dc as Dc) as Void {
-        var cx    = _width / 2;
-        var cy    = _height / 2;
-        var outer = (_width / 2) - 6;
+        var cx        = _width / 2;
+        var cy        = _height / 2;
+        var outer     = LayoutUtils.getScreenSize(dc) / 2 - LayoutUtils.scale(dc, 6);
+        var longTick  = LayoutUtils.scale(dc, 12);
+        var shortTick = LayoutUtils.scale(dc, 7);
         dc.setColor(_settings.getAccentColor(), Graphics.COLOR_TRANSPARENT);
-        dc.setPenWidth(3);
+        dc.setPenWidth(LayoutUtils.scale(dc, 3));
         for (var i = 0; i < 12; i++) {
-            var len   = (i % 3 == 0) ? 12 : 7;
+            var len   = (i % 3 == 0) ? longTick : shortTick;
             var angle = i * Math.PI / 6.0;
             var sinA  = Math.sin(angle);
             var cosA  = Math.cos(angle);

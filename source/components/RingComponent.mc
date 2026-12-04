@@ -7,8 +7,9 @@ import Toybox.Math;
 
 class RingComponent {
 
-    private const GAUGE_RADIUS = 14;
-    private const GAUGE_WIDTH  = 3;
+    // Gauge size in 208 px design units (scaled with LayoutUtils).
+    public static const GAUGE_RADIUS = 14;
+    public static const GAUGE_WIDTH  = 3;
     private const GAUGE_SPAN   = 100;  // degrees of arc per gauge
     private const GAUGE_COLOR  = 0x00BFFF;  // same cyan as the default accent / ticks
 
@@ -20,17 +21,18 @@ class RingComponent {
     function draw(dc as Dc, snapshot as SensorSnapshot) as Void {
         var cx = dc.getWidth() / 2;
         var cy = dc.getHeight() / 2;
-        var gy = cy + MetricsComponent.ROW_LOWER;
+        var gy   = cy + LayoutUtils.scale(dc, MetricsComponent.ROW_LOWER);
+        var colX = LayoutUtils.scale(dc, MetricsComponent.COL_X);
 
         // Heart rate: 40..200 bpm mapped to 0..1
         var hrProgress = (snapshot.heartRate > 0)
             ? _clampProgress(snapshot.heartRate - 40, 160) : 0.0f;
-        _drawGauge(dc, cx - MetricsComponent.COL_X, gy, 180, hrProgress, GAUGE_COLOR);
+        _drawGauge(dc, cx - colX, gy, 180, hrProgress, GAUGE_COLOR);
 
         // Body battery: 0..100
         var bbProgress = (snapshot.bodyBattery >= 0)
             ? _clampProgress(snapshot.bodyBattery, 100) : 0.0f;
-        _drawGauge(dc, cx + MetricsComponent.COL_X, gy, 0, bbProgress, GAUGE_COLOR);
+        _drawGauge(dc, cx + colX, gy, 0, bbProgress, GAUGE_COLOR);
     }
 
     // Arc of GAUGE_SPAN degrees centred on `midDeg` (0 = 3 o'clock, 180 = 9 o'clock),
@@ -44,13 +46,14 @@ class RingComponent {
         var dir   = (midDeg == 180) ? Graphics.ARC_CLOCKWISE : Graphics.ARC_COUNTER_CLOCKWISE;
         var end   = (midDeg == 180) ? start - GAUGE_SPAN : start + GAUGE_SPAN;
 
-        dc.setPenWidth(GAUGE_WIDTH);
+        var radius = LayoutUtils.scale(dc, GAUGE_RADIUS);
+        dc.setPenWidth(LayoutUtils.scale(dc, GAUGE_WIDTH));
         dc.setColor(Graphics.COLOR_BLUE, Graphics.COLOR_TRANSPARENT);
-        dc.drawArc(x, y, GAUGE_RADIUS, dir, start, end);
+        dc.drawArc(x, y, radius, dir, start, end);
         if (fill > 0) {
             var fillEnd = (midDeg == 180) ? start - fill : start + fill;
             dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-            dc.drawArc(x, y, GAUGE_RADIUS, dir, start, fillEnd);
+            dc.drawArc(x, y, radius, dir, start, fillEnd);
         }
     }
 

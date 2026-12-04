@@ -35,13 +35,9 @@ fi
 grep -o '"connectIQVersion": *"[^"]*"' "$HOME/.Garmin/ConnectIQ/Devices/$DEVICE_ID/compiler.json" \
     | sort -u | sed "s/^/$DEVICE_ID /"
 
-# The repository manifest lists product ids from our hand-written device profile. Build this
-# copy against the official device only, so unknown ids elsewhere can't break the build.
+# Build this copy for the device under test only, which keeps the compile fast.
 sed -i '/<iq:product /d' manifest.xml
 sed -i "s|<iq:products>|<iq:products>\n            <iq:product id=\"$DEVICE_ID\"/>|" manifest.xml
-# Same for device qualifiers in the jungle (e.g. "forerunner55.resourcePath"): the official
-# id is fr55, and monkeyc rejects qualifiers for devices it doesn't know.
-sed -i -E '/^forerunner55\./d' monkey.jungle
 
 openssl genrsa -out /tmp/key.pem 4096 2>/dev/null
 openssl pkcs8 -topk8 -inform PEM -outform DER -in /tmp/key.pem -out /tmp/key.der -nocrypt
@@ -98,7 +94,7 @@ if command -v xwd >/dev/null; then
         convert xwd:/tmp/screen.xwd -trim +repage "$OUT_DIR/simulator-screen.png" || true
         # Put the target look (docs/reference) next to the simulator for review.
         ref="$REPO_DIR/docs/reference/fr55-expected-ui.jpg"
-        if [[ -f "$ref" && -f "$OUT_DIR/simulator-screen.png" ]]; then
+        if [[ "$DEVICE_ID" == fr55 && -f "$ref" && -f "$OUT_DIR/simulator-screen.png" ]]; then
             convert \( "$ref" -resize x440 -bordercolor white -border 6x0 \) \
                 \( "$OUT_DIR/simulator-screen.png" -resize x440 \) +append \
                 "$OUT_DIR/simulator-comparison.png" || true

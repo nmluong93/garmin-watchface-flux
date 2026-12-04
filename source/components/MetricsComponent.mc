@@ -6,17 +6,20 @@ import Toybox.Lang;
 
 class MetricsComponent {
 
-    // Layout grid (offsets from the screen centre), tuned for 208x208 round.
+    // Layout grid (offsets from the screen centre) in 208 px design units; scaled to the
+    // real screen with LayoutUtils.scale() at draw time.
     // Side items hug a fixed centre gutter: icon next to the gutter, text outside it.
-    public static const GUTTER     = 10;   // half-width of the empty centre gap
-    public static const ICON_W     = 10;   // icon box width
-    public static const COL_X      = 44;   // gauge centres
-    public static const ROW_TOP    = -72;
-    public static const ROW_UPPER1 = -52;
-    public static const ROW_UPPER2 = -32;
-    public static const ROW_DATE   = 34;
-    public static const ROW_LOWER  = 56;
-    public static const ROW_BOTTOM = 78;
+    public static const GUTTER       = 10;   // half-width of the empty centre gap
+    public static const ICON_W       = 10;   // icon box width (times the icon zoom)
+    public static const TEXT_GAP     = 3;    // space between an icon and its text
+    public static const GAUGE_ICON_X = 24;   // gauge icon offset from the gauge centre
+    public static const COL_X        = 44;   // gauge centres
+    public static const ROW_TOP      = -72;
+    public static const ROW_UPPER1   = -52;
+    public static const ROW_UPPER2   = -32;
+    public static const ROW_DATE     = 34;
+    public static const ROW_LOWER    = 56;
+    public static const ROW_BOTTOM   = 78;
 
     // Which side of the gutter a field sits on.
     public static const SIDE_LEFT   = -1;
@@ -36,19 +39,22 @@ class MetricsComponent {
         var cx = dc.getWidth() / 2;
         var cy = dc.getHeight() / 2;
 
-        _drawField(dc, cx, cy + ROW_TOP, SIDE_CENTER, FIELD_BATTERY, snapshot, settings);
-        _drawField(dc, cx, cy + ROW_UPPER1, SIDE_LEFT, settings.getDataField1(),
+        _drawField(dc, cx, cy + LayoutUtils.scale(dc, ROW_TOP), SIDE_CENTER, FIELD_BATTERY,
             snapshot, settings);
-        _drawField(dc, cx, cy + ROW_UPPER1, SIDE_RIGHT, settings.getDataField2(),
-            snapshot, settings);
-        _drawField(dc, cx, cy + ROW_UPPER2, SIDE_RIGHT, settings.getDataField3(),
-            snapshot, settings);
-        _drawField(dc, cx, cy + ROW_BOTTOM, SIDE_CENTER, settings.getDataField4(),
-            snapshot, settings);
+        _drawField(dc, cx, cy + LayoutUtils.scale(dc, ROW_UPPER1), SIDE_LEFT,
+            settings.getDataField1(), snapshot, settings);
+        _drawField(dc, cx, cy + LayoutUtils.scale(dc, ROW_UPPER1), SIDE_RIGHT,
+            settings.getDataField2(), snapshot, settings);
+        _drawField(dc, cx, cy + LayoutUtils.scale(dc, ROW_UPPER2), SIDE_RIGHT,
+            settings.getDataField3(), snapshot, settings);
+        _drawField(dc, cx, cy + LayoutUtils.scale(dc, ROW_BOTTOM), SIDE_CENTER,
+            settings.getDataField4(), snapshot, settings);
 
         // Gauge values: number centred in the gauge, icon on the gutter side.
-        _drawGaugeValue(dc, cx - COL_X, cy + ROW_LOWER, SIDE_LEFT,  FIELD_HEART_RATE,   snapshot);
-        _drawGaugeValue(dc, cx + COL_X, cy + ROW_LOWER, SIDE_RIGHT, FIELD_BODY_BATTERY, snapshot);
+        var colX   = LayoutUtils.scale(dc, COL_X);
+        var gaugeY = cy + LayoutUtils.scale(dc, ROW_LOWER);
+        _drawGaugeValue(dc, cx - colX, gaugeY, SIDE_LEFT, FIELD_HEART_RATE, snapshot);
+        _drawGaugeValue(dc, cx + colX, gaugeY, SIDE_RIGHT, FIELD_BODY_BATTERY, snapshot);
     }
 
     // Draw `text` with an icon next to the centre gutter on the given side, or as a
@@ -56,25 +62,30 @@ class MetricsComponent {
     static function drawSideItem(
         dc as Dc, cx as Number, y as Number, side as Number, iconId as Number, text as String
     ) as Void {
-        var font = Graphics.FONT_XTINY;
-        var vc   = Graphics.TEXT_JUSTIFY_VCENTER;
+        var font   = Graphics.FONT_XTINY;
+        var just   = Graphics.TEXT_JUSTIFY_VCENTER;
+        var gutter = LayoutUtils.scale(dc, GUTTER);
+        var iconW  = ICON_W * LayoutUtils.getIconScale(dc);
+        var gap    = LayoutUtils.scale(dc, TEXT_GAP);
+        var iconX;
+        var textX;
         if (side == SIDE_LEFT) {
-            var iconX = cx - GUTTER - ICON_W / 2;
-            DrawUtils.drawIcon(dc, iconX, y, iconId);
-            dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx - GUTTER - ICON_W - 3, y, font, text, Graphics.TEXT_JUSTIFY_RIGHT | vc);
+            iconX = cx - gutter - iconW / 2;
+            textX = cx - gutter - iconW - gap;
+            just |= Graphics.TEXT_JUSTIFY_RIGHT;
         } else if (side == SIDE_RIGHT) {
-            var iconX = cx + GUTTER + ICON_W / 2;
-            DrawUtils.drawIcon(dc, iconX, y, iconId);
-            dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx + GUTTER + ICON_W + 3, y, font, text, Graphics.TEXT_JUSTIFY_LEFT | vc);
+            iconX = cx + gutter + iconW / 2;
+            textX = cx + gutter + iconW + gap;
+            just |= Graphics.TEXT_JUSTIFY_LEFT;
         } else {
-            var textW = dc.getTextWidthInPixels(text, font);
-            var left  = cx - (ICON_W + 3 + textW) / 2;
-            DrawUtils.drawIcon(dc, left + ICON_W / 2, y, iconId);
-            dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(left + ICON_W + 3, y, font, text, Graphics.TEXT_JUSTIFY_LEFT | vc);
+            var left = cx - (iconW + gap + dc.getTextWidthInPixels(text, font)) / 2;
+            iconX = left + iconW / 2;
+            textX = left + iconW + gap;
+            just |= Graphics.TEXT_JUSTIFY_LEFT;
         }
+        DrawUtils.drawIcon(dc, iconX, y, iconId);
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(textX, y, font, text, just);
     }
 
     // -------------------------------------------------------------------------
@@ -94,12 +105,17 @@ class MetricsComponent {
         drawSideItem(dc, cx, y, side, iconId, value as String);
     }
 
-    // Clip rectangle [x, y, w, h] around the heart rate number inside the left gauge,
-    // inside the gauge ring so a partial update never touches the arc.
-    // Inputs: screen centre. Output: the rectangle (allocated once by FluxView).
-    static function getHeartRateClip(cx as Number, cy as Number)
-        as [Number, Number, Number, Number] {
-        return [cx - COL_X - 11, cy + ROW_LOWER - 7, 22, 15];
+    // Clip rectangle [x, y, w, h] around the heart rate number inside the left gauge.
+    // Sized from the real font so 3 digits always fit; DynamicLayer redraws the gauge
+    // under the same clip, so an overlap with the arc is repainted, never left blank.
+    // Input: dc of the screen. Output: the rectangle (allocated once by FluxView.onLayout).
+    static function getHeartRateClip(dc as Dc) as [Number, Number, Number, Number] {
+        var font = Graphics.FONT_XTINY;
+        var w    = dc.getTextWidthInPixels("888", font) + 2;
+        var h    = dc.getFontHeight(font);
+        var x    = dc.getWidth() / 2 - LayoutUtils.scale(dc, COL_X);
+        var y    = dc.getHeight() / 2 + LayoutUtils.scale(dc, ROW_LOWER);
+        return [x - w / 2, y - h / 2, w, h];
     }
 
     // Redraw only the live heart rate number (called from onPartialUpdate with the dc
@@ -108,12 +124,9 @@ class MetricsComponent {
         try {
             dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
             dc.clear();
-            var cx = dc.getWidth() / 2;
-            var cy = dc.getHeight() / 2;
-            dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx - COL_X, cy + ROW_LOWER, Graphics.FONT_XTINY,
-                _orDash(snapshot.heartRate, ""),
-                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            var x = dc.getWidth() / 2 - LayoutUtils.scale(dc, COL_X);
+            var y = dc.getHeight() / 2 + LayoutUtils.scale(dc, ROW_LOWER);
+            _drawGaugeValue(dc, x, y, SIDE_LEFT, FIELD_HEART_RATE, snapshot);
         } catch (ex instanceof Lang.Exception) {
             // Never let a draw throw (CLAUDE.md 6.2)
         }
@@ -130,7 +143,8 @@ class MetricsComponent {
         dc.drawText(x, y, Graphics.FONT_XTINY, value as String,
                     Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         // Icon on the open side of the gauge, facing the centre of the screen.
-        var iconX = (side == SIDE_LEFT) ? x + 24 : x - 24;
+        var offset = LayoutUtils.scale(dc, GAUGE_ICON_X);
+        var iconX  = (side == SIDE_LEFT) ? x + offset : x - offset;
         DrawUtils.drawIcon(dc, iconX, y, getFieldIcon(fieldId, snapshot));
     }
 

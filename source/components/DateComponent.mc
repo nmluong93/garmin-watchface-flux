@@ -20,7 +20,8 @@ class DateComponent {
         var dateStr = getDayName(snapshot.dayOfWeek) + " " + snapshot.dayOfMonth.toString();
 
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, cy + MetricsComponent.ROW_DATE, Graphics.FONT_XTINY, dateStr,
+        var y = cy + LayoutUtils.scale(dc, MetricsComponent.ROW_DATE);
+        dc.drawText(cx, y, Graphics.FONT_XTINY, dateStr,
                     Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 

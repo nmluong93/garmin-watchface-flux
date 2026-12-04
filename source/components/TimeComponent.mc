@@ -6,7 +6,22 @@ import Toybox.Lang;
 
 class TimeComponent {
 
+    // Seconds position in 208 px design units, from the screen centre.
+    public static const SECONDS_X = 72;
+    public static const SECONDS_Y = 34;
+
     function initialize() {}
+
+    // Clip rectangle [x, y, w, h] around the seconds digits, sized from the real font.
+    // Input: dc of the screen. Output: the rectangle (allocated once by FluxView.onLayout).
+    static function getSecondsClip(dc as Dc) as [Number, Number, Number, Number] {
+        var font = Graphics.FONT_XTINY;
+        var w    = dc.getTextWidthInPixels("88", font) + 4;
+        var h    = dc.getFontHeight(font);
+        var x    = dc.getWidth() / 2 + LayoutUtils.scale(dc, SECONDS_X);
+        var y    = dc.getHeight() / 2 + LayoutUtils.scale(dc, SECONDS_Y);
+        return [x - w / 2, y - h / 2, w, h];
+    }
 
     // Draw HH:MM in the center of the watch face.
     // dc and snapshot are the only inputs — no Garmin API calls here.
@@ -56,7 +71,9 @@ class TimeComponent {
         dc as Dc, cx as Number, cy as Number, snapshot as SensorSnapshot
     ) as Void {
         dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx + 72, cy + 34, Graphics.FONT_XTINY, snapshot.second.format("%02d"),
+        var x = cx + LayoutUtils.scale(dc, SECONDS_X);
+        var y = cy + LayoutUtils.scale(dc, SECONDS_Y);
+        dc.drawText(x, y, Graphics.FONT_XTINY, snapshot.second.format("%02d"),
                     Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 }

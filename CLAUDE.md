@@ -12,7 +12,8 @@ This file defines the **conventions, architecture rules, and AI usage guidelines
 It is inspired by Carbon Elite but built with clean architecture, free APIs only, and a
 battery-first rendering strategy.
 
-**Target devices**: Garmin AMOLED + MIP displays (Fenix, Forerunner, Venu series)
+**Target devices**: every Connect IQ 3.2+ watch in `supported-devices.json` (AMOLED, MIP, LCD;
+round, rectangle and semi-octagon screens from 156 to 466 px)
 **Language**: Monkey C (Connect IQ SDK)
 **Min SDK**: Connect IQ 4.2.0
 
@@ -104,6 +105,14 @@ These are **non-negotiable**. Any code that violates these will be rejected.
 - ✅ Respect `MAX_WEATHER_AGE_MS = 30 * 60 * 1000` — do not fetch more often
 - ❌ Never start a timer purely for network polling
 - ❌ Never fetch weather inside `onUpdate()` draw loop
+
+### 4.2b Screen sizes
+- ✅ Write layout offsets in 208 px design units (Forerunner 55) and scale them with
+  `LayoutUtils.scale(dc, value)`; icons zoom with `LayoutUtils.getIconScale(dc)`
+- ✅ Adding a watch: regenerate `supported-devices.json` with
+  `scripts/ci/list-devices.py --supported`, then the manifest and README table
+  (`--readme`); a new screen size needs one `simulatorTest` watch
+- ❌ No raw pixel offsets like `cx + 72` — `tests/test_supported_devices.py` rejects them
 
 ### 4.3 Memory
 - ✅ Release bitmaps and resources in `onHide()`
@@ -224,7 +233,8 @@ When using AI to generate or modify code in this project:
 - [ ] FREE CONSTRAINT (Section 7) satisfied — no paid API or service?
 - [ ] No hardcoded API key or token?
 - [ ] No object allocation in draw loop?
-- [ ] Work done on a branch, and the PR's Simulator Tests (Forerunner 55) job is green before merging to `main` (Section 8.7)?
+- [ ] Layout offsets in 208 px design units, scaled with `LayoutUtils` — never raw pixels?
+- [ ] Work done on a branch, and every Simulator Tests job is green before merging to `main` (Section 8.7)?
 
 ### 8.5 Preferred AI prompts for this project
 ```
@@ -296,10 +306,12 @@ Every new feature, fix, or refactor follows this flow. No exceptions, including 
 2. **Run the fast checks locally** before pushing: `pytest tests/` (includes the
    FR55 compatibility test, `tests/test_fr55_compat.py`).
 3. **Push the branch and open a pull request into `main`.** The PR triggers the
-   `Build Check` workflow, including **Simulator Tests (Forerunner 55)**: unit tests
-   and a smoke launch on Garmin's official FR55 device profile in the Connect IQ simulator.
+   `Build Check` workflow, including **Simulator Tests (<watch>)**: unit tests, layout
+   tests (`source/tests/LayoutTest.mc`) and a smoke launch with a screenshot, on Garmin's
+   official device profile of one watch per screen size and shape (`simulatorTest` in
+   `supported-devices.json`, e.g. Forerunner 55). **UI Gallery** combines the screenshots.
 4. **Merge only when every CI job is green on the PR's latest commit**: Test Suite,
-   Architecture Lint, **Simulator Tests (Forerunner 55)**, and Build PRG.
+   Architecture Lint, every **Simulator Tests (…)** job, and Build PRG.
    - A failing simulator job (Symbol Not Found, Out Of Memory, unhandled exception,
      failed `(:test)`) blocks the merge. Fix it on the branch and push again.
    - Never skip, disable, or weaken a test to get green.
@@ -317,6 +329,7 @@ garmin-watchface-flux/
 ├── CLAUDE.md                        ← This file
 ├── README.md
 ├── manifest.xml                     ← App metadata, permissions, devices
+├── supported-devices.json           ← Supported watches + simulator test picks
 ├── monkey.jungle                    ← Build configuration
 ├── source/
 │   ├── app/
@@ -340,6 +353,7 @@ garmin-watchface-flux/
 │   │   └── SettingsManager.mc
 │   └── utils/
 │       ├── DrawUtils.mc
+│       ├── LayoutUtils.mc           ← Scales the 208 px design to any screen
 │       └── MathUtils.mc
 ├── resources/
 │   ├── fonts/

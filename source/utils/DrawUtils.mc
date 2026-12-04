@@ -47,7 +47,7 @@ class DrawUtils {
     }
 
     // -------------------------------------------------------------------------
-    // Tiny line-art icons (about 10x10 px), drawn with primitives only.
+    // Tiny line-art icons (about 10x10 px at 208 px, zoomed on bigger screens).
     // FREE CONSTRAINT: no icon fonts or image assets — plain dc drawing calls.
     // -------------------------------------------------------------------------
     static const ICON_NONE     = 0;
@@ -77,160 +77,162 @@ class DrawUtils {
     static const ICON_GLOBE    = 24;
     static const ICON_CALENDAR = 25;
 
-    // Draw icon `id` centred at (x, y) in the accent-free UI colour (light grey).
+    // Draw icon `id` centred at (x, y) in the accent-free UI colour (light grey), zoomed
+    // to the screen size by LayoutUtils.getIconScale(). Inputs: dc, centre, icon id.
     static function drawIcon(dc as Dc, x as Number, y as Number, id as Number) as Void {
+        var k = LayoutUtils.getIconScale(dc);   // whole-number zoom keeps the lines crisp
         dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-        dc.setPenWidth(1);
+        dc.setPenWidth(k);
         switch (id) {
             case ICON_BATTERY:
-                dc.drawRectangle(x - 6, y - 3, 11, 7);
-                dc.fillRectangle(x + 5, y - 1, 2, 3);
-                dc.fillRectangle(x - 4, y - 1, 7, 3);
+                dc.drawRectangle(x - 6 * k, y - 3 * k, 11 * k, 7 * k);
+                dc.fillRectangle(x + 5 * k, y - k, 2 * k, 3 * k);
+                dc.fillRectangle(x - 4 * k, y - k, 7 * k, 3 * k);
                 break;
             case ICON_DISTANCE:  // map pin
-                dc.drawCircle(x, y - 2, 3);
-                dc.drawLine(x - 3, y - 1, x, y + 5);
-                dc.drawLine(x + 3, y - 1, x, y + 5);
+                dc.drawCircle(x, y - 2 * k, 3 * k);
+                dc.drawLine(x - 3 * k, y - k, x, y + 5 * k);
+                dc.drawLine(x + 3 * k, y - k, x, y + 5 * k);
                 break;
             case ICON_FLAME:
-                dc.fillCircle(x, y + 2, 3);
-                dc.drawLine(x - 3, y + 1, x, y - 5);
-                dc.drawLine(x + 3, y + 1, x, y - 5);
-                dc.drawLine(x, y - 5, x, y + 2);
+                dc.fillCircle(x, y + 2 * k, 3 * k);
+                dc.drawLine(x - 3 * k, y + k, x, y - 5 * k);
+                dc.drawLine(x + 3 * k, y + k, x, y - 5 * k);
+                dc.drawLine(x, y - 5 * k, x, y + 2 * k);
                 break;
             case ICON_MAIL:
-                dc.drawRectangle(x - 5, y - 3, 11, 8);
-                dc.drawLine(x - 5, y - 3, x, y + 1);
-                dc.drawLine(x, y + 1, x + 5, y - 3);
+                dc.drawRectangle(x - 5 * k, y - 3 * k, 11 * k, 8 * k);
+                dc.drawLine(x - 5 * k, y - 3 * k, x, y + k);
+                dc.drawLine(x, y + k, x + 5 * k, y - 3 * k);
                 break;
             case ICON_THERMO:
-                dc.drawLine(x, y - 5, x, y + 2);
-                dc.drawLine(x + 1, y - 5, x + 1, y + 2);
-                dc.fillCircle(x, y + 3, 2);
+                dc.drawLine(x, y - 5 * k, x, y + 2 * k);
+                dc.drawLine(x + k, y - 5 * k, x + k, y + 2 * k);
+                dc.fillCircle(x, y + 3 * k, 2 * k);
                 break;
             case ICON_HEART:
-                dc.fillCircle(x - 2, y - 1, 2);
-                dc.fillCircle(x + 2, y - 1, 2);
-                dc.drawLine(x - 4, y, x, y + 4);
-                dc.drawLine(x + 4, y, x, y + 4);
-                dc.drawLine(x - 3, y, x, y + 3);
-                dc.drawLine(x + 3, y, x, y + 3);
-                dc.drawLine(x - 2, y + 1, x + 3, y + 1);
+                dc.fillCircle(x - 2 * k, y - k, 2 * k);
+                dc.fillCircle(x + 2 * k, y - k, 2 * k);
+                dc.drawLine(x - 4 * k, y, x, y + 4 * k);
+                dc.drawLine(x + 4 * k, y, x, y + 4 * k);
+                dc.drawLine(x - 3 * k, y, x, y + 3 * k);
+                dc.drawLine(x + 3 * k, y, x, y + 3 * k);
+                dc.drawLine(x - 2 * k, y + k, x + 3 * k, y + k);
                 break;
             case ICON_BOLT:
-                dc.drawLine(x + 2, y - 5, x - 2, y);
-                dc.drawLine(x - 2, y, x + 2, y);
-                dc.drawLine(x + 2, y, x - 2, y + 5);
+                dc.drawLine(x + 2 * k, y - 5 * k, x - 2 * k, y);
+                dc.drawLine(x - 2 * k, y, x + 2 * k, y);
+                dc.drawLine(x + 2 * k, y, x - 2 * k, y + 5 * k);
                 break;
             case ICON_STEPS:  // two footprints
-                dc.fillEllipse(x - 2, y - 1, 2, 3);
-                dc.fillEllipse(x + 2, y + 1, 2, 3);
+                dc.fillEllipse(x - 2 * k, y - k, 2 * k, 3 * k);
+                dc.fillEllipse(x + 2 * k, y + k, 2 * k, 3 * k);
                 break;
             case ICON_SUN:
-                dc.drawCircle(x, y, 2);
-                dc.drawLine(x - 5, y, x - 3, y);
-                dc.drawLine(x + 3, y, x + 5, y);
-                dc.drawLine(x, y - 5, x, y - 3);
-                dc.drawLine(x, y + 3, x, y + 5);
+                dc.drawCircle(x, y, 2 * k);
+                dc.drawLine(x - 5 * k, y, x - 3 * k, y);
+                dc.drawLine(x + 3 * k, y, x + 5 * k, y);
+                dc.drawLine(x, y - 5 * k, x, y - 3 * k);
+                dc.drawLine(x, y + 3 * k, x, y + 5 * k);
                 break;
             case ICON_STAIRS:  // three steps going up to the right
-                dc.drawLine(x - 5, y + 4, x - 2, y + 4);
-                dc.drawLine(x - 2, y + 4, x - 2, y + 1);
-                dc.drawLine(x - 2, y + 1, x + 1, y + 1);
-                dc.drawLine(x + 1, y + 1, x + 1, y - 2);
-                dc.drawLine(x + 1, y - 2, x + 4, y - 2);
-                dc.drawLine(x + 4, y - 2, x + 4, y - 5);
+                dc.drawLine(x - 5 * k, y + 4 * k, x - 2 * k, y + 4 * k);
+                dc.drawLine(x - 2 * k, y + 4 * k, x - 2 * k, y + k);
+                dc.drawLine(x - 2 * k, y + k, x + k, y + k);
+                dc.drawLine(x + k, y + k, x + k, y - 2 * k);
+                dc.drawLine(x + k, y - 2 * k, x + 4 * k, y - 2 * k);
+                dc.drawLine(x + 4 * k, y - 2 * k, x + 4 * k, y - 5 * k);
                 break;
             case ICON_TIMER:  // stopwatch
-                dc.drawCircle(x, y + 1, 4);
-                dc.drawLine(x, y + 1, x, y - 2);
-                dc.drawLine(x - 1, y - 5, x + 2, y - 5);
+                dc.drawCircle(x, y + k, 4 * k);
+                dc.drawLine(x, y + k, x, y - 2 * k);
+                dc.drawLine(x - k, y - 5 * k, x + 2 * k, y - 5 * k);
                 break;
             case ICON_STRESS:  // zigzag pulse
-                dc.drawLine(x - 5, y, x - 3, y);
-                dc.drawLine(x - 3, y, x - 1, y - 4);
-                dc.drawLine(x - 1, y - 4, x + 1, y + 4);
-                dc.drawLine(x + 1, y + 4, x + 3, y);
-                dc.drawLine(x + 3, y, x + 5, y);
+                dc.drawLine(x - 5 * k, y, x - 3 * k, y);
+                dc.drawLine(x - 3 * k, y, x - k, y - 4 * k);
+                dc.drawLine(x - k, y - 4 * k, x + k, y + 4 * k);
+                dc.drawLine(x + k, y + 4 * k, x + 3 * k, y);
+                dc.drawLine(x + 3 * k, y, x + 5 * k, y);
                 break;
             case ICON_DROP:  // blood oxygen drop
-                dc.fillCircle(x, y + 2, 3);
-                dc.drawLine(x - 3, y + 1, x, y - 5);
-                dc.drawLine(x + 3, y + 1, x, y - 5);
+                dc.fillCircle(x, y + 2 * k, 3 * k);
+                dc.drawLine(x - 3 * k, y + k, x, y - 5 * k);
+                dc.drawLine(x + 3 * k, y + k, x, y - 5 * k);
                 break;
             case ICON_CLOUD:
-                _cloud(dc, x, y);
+                _cloud(dc, x, y, k);
                 break;
             case ICON_PARTLY:
-                dc.drawCircle(x - 2, y - 3, 2);
-                dc.drawLine(x - 6, y - 3, x - 5, y - 3);
-                dc.drawLine(x - 2, y - 7, x - 2, y - 6);
-                dc.drawLine(x + 1, y - 6, x + 2, y - 7);
-                _cloud(dc, x + 1, y + 2);
+                dc.drawCircle(x - 2 * k, y - 3 * k, 2 * k);
+                dc.drawLine(x - 6 * k, y - 3 * k, x - 5 * k, y - 3 * k);
+                dc.drawLine(x - 2 * k, y - 7 * k, x - 2 * k, y - 6 * k);
+                dc.drawLine(x + k, y - 6 * k, x + 2 * k, y - 7 * k);
+                _cloud(dc, x + k, y + 2 * k, k);
                 break;
             case ICON_RAIN:
-                _cloud(dc, x, y - 2);
-                dc.drawLine(x - 3, y + 3, x - 4, y + 5);
-                dc.drawLine(x, y + 3, x - 1, y + 5);
-                dc.drawLine(x + 3, y + 3, x + 2, y + 5);
+                _cloud(dc, x, y - 2 * k, k);
+                dc.drawLine(x - 3 * k, y + 3 * k, x - 4 * k, y + 5 * k);
+                dc.drawLine(x, y + 3 * k, x - k, y + 5 * k);
+                dc.drawLine(x + 3 * k, y + 3 * k, x + 2 * k, y + 5 * k);
                 break;
             case ICON_STORM:
-                _cloud(dc, x, y - 2);
-                dc.drawLine(x + 1, y + 2, x - 1, y + 4);
-                dc.drawLine(x - 1, y + 4, x + 1, y + 4);
-                dc.drawLine(x + 1, y + 4, x - 1, y + 6);
+                _cloud(dc, x, y - 2 * k, k);
+                dc.drawLine(x + k, y + 2 * k, x - k, y + 4 * k);
+                dc.drawLine(x - k, y + 4 * k, x + k, y + 4 * k);
+                dc.drawLine(x + k, y + 4 * k, x - k, y + 6 * k);
                 break;
             case ICON_SNOW:
-                _cloud(dc, x, y - 2);
-                dc.fillRectangle(x - 3, y + 3, 1, 1);
-                dc.fillRectangle(x, y + 5, 1, 1);
-                dc.fillRectangle(x + 3, y + 3, 1, 1);
+                _cloud(dc, x, y - 2 * k, k);
+                dc.fillRectangle(x - 3 * k, y + 3 * k, k, k);
+                dc.fillRectangle(x, y + 5 * k, k, k);
+                dc.fillRectangle(x + 3 * k, y + 3 * k, k, k);
                 break;
             case ICON_FOG:
-                dc.drawLine(x - 5, y - 3, x + 4, y - 3);
-                dc.drawLine(x - 4, y, x + 5, y);
-                dc.drawLine(x - 5, y + 3, x + 4, y + 3);
+                dc.drawLine(x - 5 * k, y - 3 * k, x + 4 * k, y - 3 * k);
+                dc.drawLine(x - 4 * k, y, x + 5 * k, y);
+                dc.drawLine(x - 5 * k, y + 3 * k, x + 4 * k, y + 3 * k);
                 break;
             case ICON_WIND:
-                dc.drawLine(x - 5, y - 3, x + 3, y - 3);
-                dc.drawLine(x - 5, y, x + 5, y);
-                dc.drawLine(x - 5, y + 3, x + 1, y + 3);
+                dc.drawLine(x - 5 * k, y - 3 * k, x + 3 * k, y - 3 * k);
+                dc.drawLine(x - 5 * k, y, x + 5 * k, y);
+                dc.drawLine(x - 5 * k, y + 3 * k, x + k, y + 3 * k);
                 break;
             case ICON_PHONE:
-                dc.drawRectangle(x - 3, y - 5, 7, 11);
-                dc.drawLine(x - 1, y + 3, x + 2, y + 3);
+                dc.drawRectangle(x - 3 * k, y - 5 * k, 7 * k, 11 * k);
+                dc.drawLine(x - k, y + 3 * k, x + 2 * k, y + 3 * k);
                 break;
             case ICON_BELL:
-                dc.fillCircle(x, y - 1, 3);
-                dc.fillRectangle(x - 3, y - 1, 7, 4);
-                dc.drawLine(x - 5, y + 3, x + 6, y + 3);
-                dc.fillRectangle(x, y + 4, 1, 2);
+                dc.fillCircle(x, y - k, 3 * k);
+                dc.fillRectangle(x - 3 * k, y - k, 7 * k, 4 * k);
+                dc.drawLine(x - 5 * k, y + 3 * k, x + 6 * k, y + 3 * k);
+                dc.fillRectangle(x, y + 4 * k, k, 2 * k);
                 break;
             case ICON_MOON:
-                dc.fillCircle(x, y, 4);
+                dc.fillCircle(x, y, 4 * k);
                 dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
-                dc.fillCircle(x + 2, y - 2, 4);
+                dc.fillCircle(x + 2 * k, y - 2 * k, 4 * k);
                 dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
                 break;
             case ICON_GLOBE:
-                dc.drawCircle(x, y, 4);
-                dc.drawLine(x - 4, y, x + 5, y);
-                dc.drawEllipse(x, y, 2, 4);
+                dc.drawCircle(x, y, 4 * k);
+                dc.drawLine(x - 4 * k, y, x + 5 * k, y);
+                dc.drawEllipse(x, y, 2 * k, 4 * k);
                 break;
             case ICON_CALENDAR:
-                dc.drawRectangle(x - 5, y - 4, 11, 9);
-                dc.drawLine(x - 5, y - 2, x + 5, y - 2);
-                dc.fillRectangle(x - 3, y - 6, 1, 3);
-                dc.fillRectangle(x + 3, y - 6, 1, 3);
+                dc.drawRectangle(x - 5 * k, y - 4 * k, 11 * k, 9 * k);
+                dc.drawLine(x - 5 * k, y - 2 * k, x + 5 * k, y - 2 * k);
+                dc.fillRectangle(x - 3 * k, y - 6 * k, k, 3 * k);
+                dc.fillRectangle(x + 3 * k, y - 6 * k, k, 3 * k);
                 break;
         }
     }
 
-    // Small filled cloud centred at (x, y), about 10x6 px.
-    private static function _cloud(dc as Dc, x as Number, y as Number) as Void {
-        dc.fillCircle(x - 2, y, 2);
-        dc.fillCircle(x + 1, y - 1, 3);
-        dc.fillCircle(x + 4, y + 1, 2);
-        dc.fillRectangle(x - 4, y + 1, 9, 2);
+    // Small filled cloud centred at (x, y), about 10x6 px times the icon zoom `k`.
+    private static function _cloud(dc as Dc, x as Number, y as Number, k as Number) as Void {
+        dc.fillCircle(x - 2 * k, y, 2 * k);
+        dc.fillCircle(x + k, y - k, 3 * k);
+        dc.fillCircle(x + 4 * k, y + k, 2 * k);
+        dc.fillRectangle(x - 4 * k, y + k, 9 * k, 2 * k);
     }
 }

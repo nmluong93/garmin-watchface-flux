@@ -1,15 +1,36 @@
 #!/usr/bin/env python3
-# Purpose: List the Connect IQ devices installed in the SDK image with their screen details.
+# Purpose: List Garmin devices and pick the watches Flux supports and tests.
 #
-# Reads ~/.Garmin/ConnectIQ/Devices/<id>/compiler.json and prints one line per device:
-# id, width x height, shape, display type, watch-face support and max CIQ version.
-# Usage: list-devices.py [--json] [devices-dir]
+#   list-devices.py [devices-dir]
+#       Print every device in the SDK image (~/.Garmin/ConnectIQ/Devices): id, screen,
+#       shape, display, Connect IQ version and watch-face memory.
+#   list-devices.py --supported [devices-dir]
+#       Print supported-devices.json content: every watch-face device with Connect IQ
+#       >= MIN_API_LEVEL. Keeps the simulatorTest picks of the existing file.
+#   list-devices.py --matrix supported-devices.json
+#       Print the GitHub Actions matrix: the simulatorTest watch of each screen size.
+#   list-devices.py --readme supported-devices.json
+#       Print the README "Supported watches" table (between the devices markers).
 import json
 import os
+import re
 import sys
 
+MIN_API_LEVEL = "3.2.0"
+SUPPORTED_FILE = os.path.join(os.path.dirname(__file__), "..", "..", "supported-devices.json")
 
-def load(devices_dir):
+
+def version_tuple(version):
+    return tuple(int(part) for part in version.split("."))
+
+
+def short_name(display_name):
+    """'Forerunner® 55' -> 'Forerunner 55'; keeps the first name of 'A / B' lists."""
+    name = display_name.split(" / ")[0]
+    return re.sub(r"[®™]", "", name).strip()
+
+
+def read_devices(devices_dir):
     rows = []
     for dev in sorted(os.listdir(devices_dir)):
         path = os.path.join(devices_dir, dev, "compiler.json")
@@ -19,33 +40,93 @@ def load(devices_dir):
             data = json.load(fh)
         res = data.get("resolution", {})
         versions = [p.get("connectIQVersion", "") for p in data.get("partNumbers", [])]
-        types = [t.get("type") for t in data.get("appTypes", [])]
+        watch_face = [t for t in data.get("appTypes", []) if t.get("type") == "watchFace"]
         rows.append({
             "id": dev,
             "name": data.get("displayName", ""),
             "width": res.get("width"),
             "height": res.get("height"),
-            "shape": data.get("deviceFamily", "").split("-")[0] or data.get("screenShape", ""),
-            "family": data.get("deviceFamily", ""),
+            "shape": data.get("deviceFamily", "").split("-")[0],
             "display": data.get("displayType", ""),
             "bpp": data.get("bitsPerPixel"),
-            "watchface": "watchFace" in types,
-            "ciq": max(versions) if versions else "",
-            "memory": next((t.get("memoryLimit") for t in data.get("appTypes", [])
-                            if t.get("type") == "watchFace"), None),
+            "ciq": max(versions, key=version_tuple) if versions else "0.0.0",
+            "watchFace": bool(watch_face),
+            "memory": watch_face[0].get("memoryLimit") if watch_face else None,
         })
     return rows
 
 
+def supported(rows, previous):
+    tested = {d["id"] for d in previous.get("devices", []) if d.get("simulatorTest")}
+    devices = []
+    for r in rows:
+        if not r["watchFace"] or version_tuple(r["ciq"]) < version_tuple(MIN_API_LEVEL):
+            continue
+        devices.append({
+            "id": r["id"], "name": r["name"], "width": r["width"], "height": r["height"],
+            "shape": r["shape"], "display": r["display"], "bpp": r["bpp"], "ciq": r["ciq"],
+            "simulatorTest": r["id"] in tested,
+        })
+    devices.sort(key=lambda d: (d["width"], d["height"], d["id"]))
+    return {
+        "_comment": previous.get("_comment", ""),
+        "minApiLevel": MIN_API_LEVEL,
+        "devices": devices,
+    }
+
+
+def matrix(supported_json):
+    return [
+        {"id": d["id"], "name": short_name(d["name"]),
+         "screen": "{}x{} {}".format(d["width"], d["height"], d["shape"])}
+        for d in supported_json["devices"] if d.get("simulatorTest")
+    ]
+
+
+def readme_table(supported_json):
+    """Markdown table: one row per screen size and shape, with every watch and its id."""
+    groups = {}
+    for d in supported_json["devices"]:
+        key = (min(d["width"], d["height"]), d["width"], d["height"], d["shape"])
+        groups.setdefault(key, []).append(d)
+    lines = [
+        "| Screen | Shape | Display | Watches (Connect IQ id) |",
+        "|---|---|---|---|",
+    ]
+    for key in sorted(groups):
+        devices = sorted(groups[key], key=lambda d: short_name(d["name"]).lower())
+        displays = sorted({d["display"].upper() for d in devices})
+        watches = ", ".join(
+            "{}{} `{}`".format(short_name(d["name"]), " (CI test)" if d["simulatorTest"] else "",
+                               d["id"])
+            for d in devices)
+        lines.append("| {}x{} | {} | {} | {} |".format(
+            key[1], key[2], key[3], "/".join(displays), watches))
+    return "\n".join(lines)
+
+
 def main():
+    flags = [a for a in sys.argv[1:] if a.startswith("--")]
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    devices_dir = args[0] if args else os.path.expanduser("~/.Garmin/ConnectIQ/Devices")
-    rows = load(devices_dir)
-    if "--json" in sys.argv:
-        json.dump(rows, sys.stdout, indent=1)
+    default_dir = os.path.expanduser("~/.Garmin/ConnectIQ/Devices")
+    if "--readme" in flags:
+        with open(args[0] if args else SUPPORTED_FILE, encoding="utf-8") as fh:
+            print(readme_table(json.load(fh)))
+        return
+    if "--matrix" in flags:
+        with open(args[0] if args else SUPPORTED_FILE, encoding="utf-8") as fh:
+            print(json.dumps(matrix(json.load(fh)), ensure_ascii=False))
+        return
+    rows = read_devices(args[0] if args else default_dir)
+    if "--supported" in flags:
+        previous = {}
+        if os.path.isfile(SUPPORTED_FILE):
+            with open(SUPPORTED_FILE, encoding="utf-8") as fh:
+                previous = json.load(fh)
+        print(json.dumps(supported(rows, previous), indent=2, ensure_ascii=False))
         return
     for r in rows:
-        print("{id:24} {width}x{height:<4} {family:28} {display:10} bpp={bpp} wf={watchface} "
+        print("{id:24} {width}x{height:<4} {shape:12} {display:7} bpp={bpp} wf={watchFace} "
               "ciq={ciq} mem={memory} {name}".format(**r))
 
 

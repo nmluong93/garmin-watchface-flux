@@ -318,6 +318,6 @@ class TestFolderStructure:
         """FR55 must be listed as a supported device."""
         manifest_path = os.path.join(SOURCE_DIR, "..", "manifest.xml")
         content = _read_file(manifest_path)
-        assert "forerunner55" in content, (
-            "Forerunner 55 is not listed in manifest.xml — add it under MIP devices"
+        assert '<iq:product id="fr55"/>' in content, (
+            "Forerunner 55 (official id fr55) is not listed in manifest.xml"
         )

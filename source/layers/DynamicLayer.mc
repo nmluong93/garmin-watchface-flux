@@ -50,6 +50,8 @@ class DynamicLayer {
     function drawHeartRate(dc as Dc, snapshot as SensorSnapshot) as Void {
         if (System.getDeviceSettings().doNotDisturb) { return; }  // AOD path shows time only
         _metricsComponent.drawHeartRate(dc, snapshot);
+        // On screens where the clip reaches the gauge arc, repaint the arc inside it.
+        _ringComponent.draw(dc, snapshot);
     }
 
     // Partial draw — called from FluxView.onPartialUpdate() every second.

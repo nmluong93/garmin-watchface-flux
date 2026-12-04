@@ -35,11 +35,10 @@ class FluxView extends WatchUi.WatchFace {
         _staticLayer    = new StaticLayer(dc.getWidth(), dc.getHeight(), _settings as SettingsManager);
         _dynamicLayer   = new DynamicLayer(_settings as SettingsManager);
 
-        // Pre-define the seconds dirty region to avoid allocation in onPartialUpdate
-        var cx = dc.getWidth() / 2;
-        var cy = dc.getHeight() / 2;
-        _secondsClipRect = [cx + 60, cy + 25, 24, 18]; // [x, y, width, height]
-        _heartRateClipRect = MetricsComponent.getHeartRateClip(cx, cy);
+        // Pre-define the partial-update regions (scaled to this screen) so that
+        // onPartialUpdate never allocates.
+        _secondsClipRect   = TimeComponent.getSecondsClip(dc);
+        _heartRateClipRect = MetricsComponent.getHeartRateClip(dc);
 
         // Render static layer once and cache it
         (_staticLayer as StaticLayer).render(dc);
