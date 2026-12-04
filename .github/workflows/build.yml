@@ -338,6 +338,23 @@ jobs:
           path: bin/flux-forerunner55.prg
           retention-days: 30
 
+      - name: Check the store package (.iq) builds
+        # Same packaging as the Release workflow, signed with the throwaway key and
+        # not uploaded: catches export problems before a release is attempted.
+        run: |
+          sed '/<iq:product id=/{/id="forerunner55"/!d}' manifest.xml > store-manifest.xml
+          {
+            echo 'project.manifest = store-manifest.xml'
+            echo 'base.sourcePath = source'
+            echo 'base.resourcePath = resources'
+            echo 'forerunner55.resourcePath = resources;resources/mip'
+          } > store.jungle
+          monkeyc --package-app --release \
+            --output /tmp/flux-check.iq \
+            --jungle store.jungle \
+            --private-key developer_key.der
+          ls -la /tmp/flux-check.iq
+
       - name: Clean up signing key
         if: always()
         run: rm -f developer_key.pem developer_key.der
