@@ -12,8 +12,8 @@ This file defines the **conventions, architecture rules, and AI usage guidelines
 It is inspired by Carbon Elite but built with clean architecture, free APIs only, and a
 battery-first rendering strategy.
 
-**Target devices**: the Forerunner 55 and the popular watches in `supported-devices.json`
-(kept short so the store package stays small; round and semi-octagon screens, 176 to 454 px)
+**Target devices**: every Connect IQ 3.2+ watch in `supported-devices.json` (AMOLED, MIP, LCD;
+round, rectangle and semi-octagon screens from 156 to 466 px)
 **Language**: Monkey C (Connect IQ SDK)
 **Min SDK**: Connect IQ 4.2.0
 
@@ -109,7 +109,7 @@ These are **non-negotiable**. Any code that violates these will be rejected.
 ### 4.2b Screen sizes
 - ✅ Write layout offsets in 208 px design units (Forerunner 55) and scale them with
   `LayoutUtils.scale(dc, value)`; icons zoom with `LayoutUtils.getIconScale(dc)`
-- ✅ Adding a watch: add its id to `supported-devices.json`, refresh it with
+- ✅ Adding a watch: regenerate `supported-devices.json` with
   `scripts/ci/list-devices.py --supported`, then the manifest and README table
   (`--readme`); a new screen size needs one `simulatorTest` watch
 - ❌ No raw pixel offsets like `cx + 72` — `tests/test_supported_devices.py` rejects them
