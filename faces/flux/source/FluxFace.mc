@@ -40,9 +40,10 @@ class FluxFace extends BaseFace {
         (_dynamicLayer as DynamicLayer).draw(dc, snapshot);
     }
 
-    // CLAUDE.md Section 4.1: always-on is the white time only.
-    function drawAod(dc as Dc, snapshot as SensorSnapshot) as Void {
-        (_dynamicLayer as DynamicLayer).drawAod(dc, snapshot);
+    // CLAUDE.md Section 4.1: always-on is the white time only, shifted by (dx, dy).
+    function drawAod(dc as Dc, snapshot as SensorSnapshot, dx as Number, dy as Number)
+        as Void {
+        (_dynamicLayer as DynamicLayer).drawAod(dc, snapshot, dx, dy);
     }
 
     // Seconds region next to the time.

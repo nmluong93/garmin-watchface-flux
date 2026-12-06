@@ -48,9 +48,14 @@ for the seconds and the live heart rate, and releasing memory in `onHide`. A fac
 | `getStaticPalette()`, `drawStatic(dc)` | art that never changes (ticks); cached |
 | `useStaticCache()` | `false` to draw the static art directly every minute |
 | `drawDynamic(dc, snapshot)` | time, date and data fields |
-| `drawAod(dc, snapshot)` | always-on: white time on black |
+| `drawAod(dc, snapshot, dx, dy)` | always-on (AMOLED asleep): white time on black, moved by (dx, dy) |
 | `getSecondsClip(dc)`, `drawSeconds(dc, snapshot)` | the seconds region and its digits |
-| `getHeartRateClips(dc)`, `drawHeartRate(dc, snapshot, i)` | regions that may show the live heart rate |
+| `getHeartRateClips(dc)`, `isHeartRateShown(i)`, `drawHeartRate(dc, snapshot, i)` | regions that may show the live heart rate |
+
+Battery behaviour comes with it (`tests/test_battery.py`): always-on on AMOLED watches is
+the white time only, moved every minute against burn-in, under 10% of the pixels; sensors
+are read once a minute; no per-second work when the face shows no seconds and no live
+heart rate.
 
 A face never overrides `onLayout`, `draw`, `drawPartial` or `release` (checked), so a fix
 in `BaseFace` reaches every face, and a new face changes no shared file.

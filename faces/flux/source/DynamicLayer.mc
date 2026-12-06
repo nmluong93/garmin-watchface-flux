@@ -34,13 +34,6 @@ class DynamicLayer {
     // Full dynamic draw — called from FluxView.onUpdate() once per minute.
     // Receives an immutable SensorSnapshot — components must not store it.
     function draw(dc as Dc, snapshot as SensorSnapshot) as Void {
-        var isAod = System.getDeviceSettings().doNotDisturb;
-
-        if (isAod) {
-            drawAod(dc, snapshot);
-            return;
-        }
-
         _timeComponent.draw(dc, snapshot);
         _dateComponent.draw(dc, snapshot);
         _ringComponent.draw(dc, snapshot);
@@ -54,7 +47,6 @@ class DynamicLayer {
     // Live heart rate — called from FluxView.onPartialUpdate() with a clipped dc when the
     // heart rate changed, so the number keeps up between once-a-minute full updates.
     function drawHeartRate(dc as Dc, snapshot as SensorSnapshot) as Void {
-        if (System.getDeviceSettings().doNotDisturb) { return; }  // AOD path shows time only
         _metricsComponent.drawHeartRate(dc, snapshot);
         // On screens where the clip reaches the gauge arc, repaint the arc inside it.
         _ringComponent.draw(dc, snapshot);
@@ -67,10 +59,12 @@ class DynamicLayer {
     }
 
     // AOD (Always-On Display) path: black bg + white time only.
-    // CLAUDE.md Section 4.1: minimal pixels for AMOLED power savings. Inputs: dc, snapshot.
-    function drawAod(dc as Dc, snapshot as SensorSnapshot) as Void {
+    // CLAUDE.md Section 4.1: minimal pixels for AMOLED power savings, moved by (dx, dy)
+    // against burn-in. Inputs: dc, snapshot, dx, dy.
+    function drawAod(dc as Dc, snapshot as SensorSnapshot, dx as Number, dy as Number)
+        as Void {
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
         dc.clear();
-        _timeComponent.drawAod(dc, snapshot);
+        _timeComponent.drawAod(dc, snapshot, dx, dy);
     }
 }

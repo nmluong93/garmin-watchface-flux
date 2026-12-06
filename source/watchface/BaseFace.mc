@@ -8,6 +8,9 @@ import Toybox.Lang;
 
 class BaseFace extends FaceDesign {
 
+    // Always-on burn-in shift per step (208 px design units).
+    public static const AOD_SHIFT = 4;
+
     protected var _settings  as SettingsManager;
     protected var _subscreen as [Number, Number, Number, Number]?;
     protected var _width     as Number = 0;
@@ -46,9 +49,11 @@ class BaseFace extends FaceDesign {
         if (_staticDirty) { _renderStatic(); }   // only after release() or a settings change
         dc.setColor(Graphics.COLOR_TRANSPARENT, Graphics.COLOR_BLACK);
         dc.clear();
-        if (snapshot.doNotDisturb) {
-            // CLAUDE.md Section 4.1: AOD path is black background + white time only.
-            drawAod(dc, snapshot);
+        if (snapshot.isAlwaysOn) {
+            // CLAUDE.md Section 4.1: AOD path is black background + white time only,
+            // moved a little every minute so no pixel stays lit (burn-in protection).
+            drawAod(dc, snapshot, _getAodShift(dc, snapshot.minute % 3),
+                _getAodShift(dc, (snapshot.minute / 3) % 3));
             return;
         }
         if (_staticCache != null) {
@@ -62,10 +67,11 @@ class BaseFace extends FaceDesign {
     // Each heart rate clip when the heart rate changed, and the seconds clip when seconds
     // are on. CLAUDE.md Section 4.1: clipped regions only; the hooks clear their own clip.
     function drawPartial(dc as Dc, snapshot as SensorSnapshot, hrChanged as Boolean) as Void {
-        if (snapshot.doNotDisturb) { return; }
+        if (snapshot.isAlwaysOn) { return; }
         try {
             if (hrChanged) {
                 for (var i = 0; i < _liveClips.size(); i++) {
+                    if (!isHeartRateShown(i)) { continue; }
                     var clip = _liveClips[i] as [Number, Number, Number, Number];
                     dc.setClip(clip[0], clip[1], clip[2], clip[3]);
                     drawHeartRate(dc, snapshot, i);
@@ -81,6 +87,15 @@ class BaseFace extends FaceDesign {
         } catch (ex instanceof Lang.Exception) {
             dc.clearClip();   // Never let a draw throw (CLAUDE.md 6.2)
         }
+    }
+
+    // Seconds on, or a region showing the live heart rate.
+    function needsPartialUpdate() as Boolean {
+        if (_settings.isSecondsEnabled()) { return true; }
+        for (var i = 0; i < _liveClips.size(); i++) {
+            if (isHeartRateShown(i)) { return true; }
+        }
+        return false;
     }
 
     // Static art may use settings (accent colour): render it again on the next draw.
@@ -115,8 +130,10 @@ class BaseFace extends FaceDesign {
     // Live data over the static art, once a minute. Inputs: dc, snapshot.
     function drawDynamic(dc as Dc, snapshot as SensorSnapshot) as Void {}
 
-    // Always-on look on a cleared black screen: the white time only. Inputs: dc, snapshot.
-    function drawAod(dc as Dc, snapshot as SensorSnapshot) as Void {}
+    // Always-on look (AMOLED asleep) on a cleared black screen: the white time only, moved
+    // by (dx, dy) pixels, which change every minute. Inputs: dc, snapshot, dx, dy.
+    function drawAod(dc as Dc, snapshot as SensorSnapshot, dx as Number, dy as Number)
+        as Void {}
 
     // Seconds region [x, y, w, h] redrawn every second, or null for no seconds.
     function getSecondsClip(dc as Dc) as [Number, Number, Number, Number]? { return null; }
@@ -127,13 +144,22 @@ class BaseFace extends FaceDesign {
     // Seconds, dc clipped to getSecondsClip: clear the clip, then draw. Inputs: dc, snapshot.
     function drawSeconds(dc as Dc, snapshot as SensorSnapshot) as Void {}
 
-    // Live heart rate, dc clipped to getHeartRateClips()[index]: clear and redraw it if
-    // that region shows the heart rate now. Inputs: dc, snapshot, clip index.
+    // Whether region getHeartRateClips()[index] shows the heart rate with the current
+    // settings. Input: clip index. Output: Boolean (default true).
+    function isHeartRateShown(index as Number) as Boolean { return true; }
+
+    // Live heart rate, dc clipped to getHeartRateClips()[index] (only when
+    // isHeartRateShown(index)): clear and redraw it. Inputs: dc, snapshot, clip index.
     function drawHeartRate(dc as Dc, snapshot as SensorSnapshot, index as Number) as Void {}
 
     // -------------------------------------------------------------------------
     // Private
     // -------------------------------------------------------------------------
+
+    // Burn-in shift step -1, 0 or +1 (from the minute) as pixels. Inputs: dc, step 0..2.
+    private function _getAodShift(dc as Dc, step as Number) as Number {
+        return (step - 1) * LayoutUtils.scale(dc, AOD_SHIFT);
+    }
 
     private function _renderStatic() as Void {
         _staticDirty = false;

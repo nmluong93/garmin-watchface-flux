@@ -72,9 +72,10 @@ class MinimalFace extends BaseFace {
         }
     }
 
-    // CLAUDE.md Section 4.1: always-on is the white time only.
-    function drawAod(dc as Dc, snapshot as SensorSnapshot) as Void {
-        _timeBlock.drawTime(dc, snapshot, _subscreen);
+    // CLAUDE.md Section 4.1: always-on is the white time only, shifted by (dx, dy).
+    function drawAod(dc as Dc, snapshot as SensorSnapshot, dx as Number, dy as Number)
+        as Void {
+        _timeBlock.drawTime(dc, snapshot, _subscreen, dx, dy);
     }
 
     // Seconds digits right of the time.
@@ -96,9 +97,13 @@ class MinimalFace extends BaseFace {
         _timeBlock.drawSeconds(dc, snapshot, _subscreen);
     }
 
-    // Live heart rate in pill cell `index`, only if that cell shows the heart rate.
+    // Pill cell `index` shows the live heart rate only if the setting says so.
+    function isHeartRateShown(index as Number) as Boolean {
+        return MinimalStatsPill.getField(_settings, index) == FIELD_HEART_RATE;
+    }
+
+    // Live heart rate in pill cell `index` (a heart rate cell, dc clipped).
     function drawHeartRate(dc as Dc, snapshot as SensorSnapshot, index as Number) as Void {
-        if (MinimalStatsPill.getField(_settings, index) != FIELD_HEART_RATE) { return; }
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
         dc.clear();
         _statsPill.drawCell(dc, snapshot, _settings, _subscreen, index);

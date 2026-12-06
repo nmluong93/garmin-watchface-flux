@@ -28,6 +28,10 @@ class FaceDesign {
     // changed since the last call. Output: none. Must not allocate.
     function drawPartial(dc as Dc, snapshot as SensorSnapshot, hrChanged as Boolean) as Void {}
 
+    // Whether drawPartial has anything to draw (seconds or a live heart rate on screen).
+    // False lets FluxView skip the per-second update entirely. Output: Boolean.
+    function needsPartialUpdate() as Boolean { return false; }
+
     // Settings changed: drop anything drawn from the old settings (e.g. cached bitmaps).
     function onSettingsChanged() as Void {}
 

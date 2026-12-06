@@ -56,9 +56,10 @@ class TimeComponent {
 
     // AOD draw: white time on black, no seconds, no color.
     // CLAUDE.md Section 4.1: minimal pixels for AMOLED power saving.
-    function drawAod(dc as Dc, snapshot as SensorSnapshot) as Void {
-        var cx = dc.getWidth() / 2;
-        var cy = dc.getHeight() / 2;
+    function drawAod(dc as Dc, snapshot as SensorSnapshot, dx as Number, dy as Number)
+        as Void {
+        var cx = dc.getWidth() / 2 + dx;
+        var cy = dc.getHeight() / 2 + dy;
 
         var timeStr = snapshot.hour.format("%02d") + ":" + snapshot.minute.format("%02d");
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);

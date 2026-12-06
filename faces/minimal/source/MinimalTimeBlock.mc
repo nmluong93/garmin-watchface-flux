@@ -35,20 +35,22 @@ class MinimalTimeBlock {
             dc.drawText(sx, MinimalLayout.getSubDateLineY(dc, sub, 1), FontUtils.getSmall(),
                 day, center);
         }
-        drawTime(dc, snapshot, subscreen);
+        drawTime(dc, snapshot, subscreen, 0, 0);
         if (settings.isSecondsEnabled()) {
             drawSeconds(dc, snapshot, subscreen);
         }
     }
 
-    // The big white HH:MM (also the whole always-on screen). Inputs: dc, snapshot,
-    // sub-display box or null. Output: none.
+    // The big white HH:MM (also the whole always-on screen, moved by dx, dy against
+    // burn-in). Inputs: dc, snapshot, sub-display box or null, dx, dy. Output: none.
     function drawTime(
-        dc as Dc, snapshot as SensorSnapshot, subscreen as [Number, Number, Number, Number]?
+        dc as Dc, snapshot as SensorSnapshot, subscreen as [Number, Number, Number, Number]?,
+        dx as Number, dy as Number
     ) as Void {
         var timeStr = snapshot.hour.format("%02d") + ":" + snapshot.minute.format("%02d");
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(dc.getWidth() / 2, MinimalLayout.rowY(dc, MinimalLayout.ROW_TIME, subscreen),
+        dc.drawText(dc.getWidth() / 2 + dx,
+            MinimalLayout.rowY(dc, MinimalLayout.ROW_TIME, subscreen) + dy,
             FontUtils.getTime(), timeStr,
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
