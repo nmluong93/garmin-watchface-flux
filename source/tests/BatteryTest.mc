@@ -69,7 +69,7 @@ class BatteryRig {
     }
 }
 
-// Always-on (AMOLED asleep): only the time hook runs — no static art, no data fields.
+// Always-on (watch asleep): only the time hook runs — no static art, no data fields.
 (:test)
 function batteryAlwaysOnDrawsOnlyTheTime(logger as Test.Logger) as Boolean {
     var rig = new BatteryRig();
@@ -188,5 +188,24 @@ function batterySensorsReadOnceAMinute(logger as Test.Logger) as Boolean {
     cache.invalidate();
     cache.refresh();
     Test.assertMessage(cache.getSnapshot() != first, "invalidate did not force a read");
+    return true;
+}
+
+// Asleep, only the clock is read: the snapshot is updated in place (no allocation, no
+// sensor read) and keeps its data; a wrist turn (invalidate) reads everything again.
+(:test)
+function batteryAsleepReadsOnlyTheClock(logger as Test.Logger) as Boolean {
+    var cache = new SensorCache();
+    cache.refresh();
+    var snap = cache.getSnapshot();
+    var steps = snap.steps;
+    snap.minute = -1;
+    cache.refreshClock();
+    Test.assertMessage(cache.getSnapshot() == snap, "clock refresh rebuilt the snapshot");
+    Test.assertEqual(snap.minute, System.getClockTime().min);
+    Test.assertEqual(snap.steps, steps);
+    cache.invalidate();
+    cache.refresh();
+    Test.assertMessage(cache.getSnapshot() != snap, "wrist turn did not read the sensors");
     return true;
 }

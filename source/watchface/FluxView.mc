@@ -17,10 +17,10 @@ class FluxView extends WatchUi.WatchFace {
     private var _weatherFetcher as WeatherFetcher?;
     private var _settings       as SettingsManager?;
 
-    // Battery: asleep (low-power) and a screen that needs burn-in protection (AMOLED).
-    // Together they mean always-on mode: the face shows the white time only.
+    // Battery: while the watch sleeps (nobody is looking) every face shows the always-on
+    // look, the white time only, and no sensor is read. A wrist turn (onExitSleep) reads
+    // all data and shows the full face.
     private var _isSleeping  as Boolean = false;
-    private var _isBurnIn    as Boolean = false;
 
     function initialize() {
         WatchFace.initialize();
@@ -33,8 +33,6 @@ class FluxView extends WatchUi.WatchFace {
         _sensorCache    = new SensorCache();
         _weatherFetcher = new WeatherFetcher(_settings as SettingsManager);
         _face           = FaceFactory.create(_settings as SettingsManager);
-        var device = System.getDeviceSettings();
-        _isBurnIn = (device has :requiresBurnInProtection) && device.requiresBurnInProtection;
         (_face as FaceDesign).loadFonts();
         (_face as FaceDesign).onLayout(dc);
     }
@@ -45,34 +43,39 @@ class FluxView extends WatchUi.WatchFace {
         if (_sensorCache != null) { (_sensorCache as SensorCache).invalidate(); }
     }
 
-    // Once a minute in low-power mode, every second for a few seconds after a wrist turn:
-    // snapshot (sensors read once a minute, SensorCache.refresh), then the face draws.
+    // Asleep (once a minute): the clock only, no sensor read, always-on look. Awake (every
+    // second for a few seconds after a wrist turn): full data (sensors read once a minute,
+    // SensorCache.refresh) and the full face.
     function onUpdate(dc as Dc) as Void {
         var cache = _sensorCache as SensorCache;
-        cache.refresh();
+        if (_isSleeping) {
+            cache.refreshClock();
+        } else {
+            cache.refresh();
+        }
         var snapshot = cache.getSnapshot();
-        snapshot.isAlwaysOn = _isSleeping && _isBurnIn;
+        snapshot.isAlwaysOn = _isSleeping;
         (_face as FaceDesign).draw(dc, snapshot);
     }
 
-    // Every second in low-power mode (MIP screens). CLAUDE.md Section 4.1: the face redraws
-    // only its clipped regions, and nothing at all — no sensor read — when it shows no
-    // seconds and no live heart rate.
+    // Every second in low-power mode (MIP screens). The always-on look has no seconds and
+    // no heart rate, so nothing runs while asleep. CLAUDE.md Section 4.1: otherwise only
+    // clipped regions, and nothing when the face shows no seconds and no live heart rate.
     function onPartialUpdate(dc as Dc) as Void {
         var face = _face as FaceDesign;
-        if (!face.needsPartialUpdate()) { return; }
+        if (_isSleeping || !face.needsPartialUpdate()) { return; }
         var cache = _sensorCache as SensorCache;
         var hrChanged = cache.refreshLive();
         face.drawPartial(dc, cache.getSnapshot(), hrChanged);
     }
 
-    // The watch goes to low power: always-on look on AMOLED screens.
+    // The watch goes to low power (nobody is looking): always-on look, no sensor reads.
     function onEnterSleep() as Void {
         _isSleeping = true;
         WatchUi.requestUpdate();
     }
 
-    // Wrist turn: full face with fresh data.
+    // Wrist turn: read all data now and show the full face.
     function onExitSleep() as Void {
         _isSleeping = false;
         if (_sensorCache != null) { (_sensorCache as SensorCache).invalidate(); }

@@ -65,8 +65,8 @@ class SensorSnapshot {
     public var phoneConnected       as Boolean;
     public var alarmCount           as Number;
     public var doNotDisturb         as Boolean;
-    // Always-on (low-power) look: set by FluxView on burn-in screens (AMOLED) while the
-    // watch sleeps. Faces then draw the white time only (CLAUDE.md 4.1).
+    // Always-on (low-power) look: set by FluxView while the watch sleeps (nobody looking).
+    // Faces then draw the white time only (CLAUDE.md 4.1).
     public var isAlwaysOn           as Boolean = false;
     public var feelsLike            as Number;   // celsius
     public var tempHigh             as Number;   // celsius, today's forecast high

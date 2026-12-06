@@ -281,6 +281,20 @@ class SensorCache {
         return false;
     }
 
+    // Clock only, for the always-on look while the watch sleeps: hour, minute and second
+    // of the current snapshot, in place — no sensor read, no allocation.
+    function refreshClock() as Void {
+        if (_snapshot == null) {
+            refresh();
+            return;
+        }
+        var clock = System.getClockTime();
+        var snap = _snapshot as SensorSnapshot;
+        snap.hour   = clock.hour;
+        snap.minute = clock.min;
+        snap.second = clock.sec;
+    }
+
     // Rebuild the whole snapshot on the next refresh(), even within the same minute (the
     // face was shown, the user turned the wrist, settings or weather changed).
     function invalidate() as Void {

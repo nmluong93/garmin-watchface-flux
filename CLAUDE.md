@@ -119,7 +119,8 @@ These are **non-negotiable**. Any code that violates these will be rejected.
 - ✅ Cache static elements as `Bitmap` in `onShow()`, reuse in `onUpdate()`
 - ✅ Use `onPartialUpdate()` for seconds — redraw the seconds region only
 - ✅ AOD path must use black background + white time only (AMOLED pixel savings): it runs
-  when an AMOLED watch sleeps (`snapshot.isAlwaysOn`, never Do Not Disturb), shifts every
+  whenever the watch sleeps, on every screen (`snapshot.isAlwaysOn`, never Do Not Disturb),
+  reads no sensor (`SensorCache.refreshClock`), shifts every
   minute against burn-in and lights at most 10% of pixels (`tests/test_battery.py`)
 - ✅ Sensors are read once a minute (`SensorCache.refresh`); per second only the seconds and
   live heart rate, and nothing when the face shows neither (`needsPartialUpdate`)
