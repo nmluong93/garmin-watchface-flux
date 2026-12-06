@@ -8,7 +8,7 @@ import re
 import xml.etree.ElementTree as ET
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
-SETTINGS = os.path.join(ROOT, "faces", "flux", "resources", "settings", "settings.xml")
+SETTINGS = os.path.join(ROOT, "resources", "settings", "settings.xml")   # shared by every face
 STRINGS = os.path.join(ROOT, "resources", "strings", "strings.xml")
 PROPERTIES = os.path.join(ROOT, "faces", "flux", "resources", "settings", "properties.xml")
 MANAGER = os.path.join(ROOT, "source", "settings", "SettingsManager.mc")

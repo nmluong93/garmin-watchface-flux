@@ -37,7 +37,7 @@ class DynamicLayer {
         var isAod = System.getDeviceSettings().doNotDisturb;
 
         if (isAod) {
-            _drawAodMode(dc, snapshot);
+            drawAod(dc, snapshot);
             return;
         }
 
@@ -66,13 +66,9 @@ class DynamicLayer {
         _timeComponent.drawSeconds(dc, snapshot);
     }
 
-    // -------------------------------------------------------------------------
-    // Private
-    // -------------------------------------------------------------------------
-
     // AOD (Always-On Display) path: black bg + white time only.
-    // CLAUDE.md Section 4.1: minimal pixels for AMOLED power savings.
-    private function _drawAodMode(dc as Dc, snapshot as SensorSnapshot) as Void {
+    // CLAUDE.md Section 4.1: minimal pixels for AMOLED power savings. Inputs: dc, snapshot.
+    function drawAod(dc as Dc, snapshot as SensorSnapshot) as Void {
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
         dc.clear();
         _timeComponent.drawAod(dc, snapshot);

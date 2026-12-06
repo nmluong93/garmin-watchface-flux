@@ -108,11 +108,19 @@ def test_face_never_uses_another_face(face):
 
 @pytest.mark.parametrize("face", faces())
 def test_face_has_one_face_design(face):
+    """Every face extends the shared BaseFace (draw lifecycle written once) and only fills
+    in its hooks, so a new face reuses everything and changes nothing shared."""
     files = face_mc_files(face)
-    designs = [p for p in files if re.search(r"class\s+\w+\s+extends\s+FaceDesign", _read(p))]
-    assert len(designs) == 1, f"faces/{face} needs exactly one FaceDesign, has {designs}"
+    pattern = r"class\s+(\w+)\s+extends\s+(?:FaceDesign|BaseFace)\b"
+    designs = [p for p in files if re.search(pattern, _read(p))]
+    assert len(designs) == 1, f"faces/{face} needs exactly one face design, has {designs}"
+    code = _read(designs[0])
+    assert re.search(r"extends\s+BaseFace\b", code), f"{designs[0]} must extend BaseFace"
+    for lifecycle in ("onLayout", "draw", "drawPartial", "release"):
+        assert not re.search(rf"function\s+{lifecycle}\s*\(", code), \
+            f"{designs[0]} overrides BaseFace.{lifecycle}: use the hooks instead"
     factory = _read(os.path.join(face_dir(face), "source", "FaceFactory.mc"))
-    name = re.search(r"class\s+(\w+)\s+extends\s+FaceDesign", _read(designs[0])).group(1)
+    name = re.search(pattern, code).group(1)
     assert f"new {name}(" in factory
 
 
@@ -150,3 +158,21 @@ def test_every_face_uses_the_flux_typeface():
         fonts = json.loads(_read(os.path.join(face_dir(face), "fonts.json")))["fonts"]
         for font in fonts:
             assert font["ttf"].startswith("Rajdhani-"), f"{face} uses {font['ttf']}"
+
+
+def test_settings_page_is_shared_by_every_face():
+    """One settings.xml for all store apps: every face offers every setting (same
+    functionality, different UI). A face sets only its defaults and position titles."""
+    shared = os.path.join(ROOT, "resources", "settings", "settings.xml")
+    assert os.path.isfile(shared)
+    settings = _read(shared)
+    shared_xml = _read(os.path.join(ROOT, "resources", "strings", "strings.xml"))
+    shared_strings = set(re.findall(r'<string id="(\w+)"', shared_xml))
+    for face in faces():
+        own_page = os.path.join(face_dir(face), "resources", "settings", "settings.xml")
+        assert not os.path.exists(own_page), f"faces/{face} has its own settings.xml"
+        own = set(re.findall(r'<string id="(\w+)"', _read(os.path.join(
+            face_dir(face), "resources", "strings", "strings.xml"))))
+        assert not (own & shared_strings), f"faces/{face} redefines {sorted(own & shared_strings)}"
+        for ref in set(re.findall(r"@Strings\.(\w+)", settings)):
+            assert ref in own | shared_strings, f"faces/{face} lacks string {ref}"

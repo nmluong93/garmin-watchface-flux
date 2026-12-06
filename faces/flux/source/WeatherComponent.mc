@@ -18,12 +18,7 @@ class WeatherComponent {
         var cy = dc.getHeight() / 2;
 
         // Left of the row just above the time, e.g. "27°C" or "81°F".
-        var temp = snapshot.weatherTemp;
-        if (unit.equals("F")) {
-            temp = (temp * 9 + 160) / 5;   // integer C -> F: C * 9/5 + 32
-        }
-        var tempStr = snapshot.weatherIsValid
-            ? temp.toString() + "°" + unit : "--°" + unit;
+        var tempStr = FieldFormatter.formatWeatherTemp(snapshot, unit);
         var y = cy + LayoutUtils.scale(dc, MetricsComponent.ROW_UPPER2);
         MetricsComponent.drawSideItem(dc, cx, y,
             MetricsComponent.SIDE_LEFT,

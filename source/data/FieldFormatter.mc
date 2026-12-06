@@ -245,4 +245,76 @@ class FieldFormatter {
     static function formatPercent(value as Number) as String {
         return value.toString() + "%";
     }
+
+    // Current temperature with unit, "27°C" / "81°F", or "--°C" when there is no weather.
+    // Inputs: snapshot (Celsius) and unit ("C" or "F"). Output: text.
+    static function formatWeatherTemp(snapshot as SensorSnapshot, unit as String) as String {
+        if (!snapshot.weatherIsValid) { return "--°" + unit; }
+        var temp = snapshot.weatherTemp;
+        if (unit.equals("F")) {
+            temp = (temp * 9 + 160) / 5;   // integer C -> F: C * 9/5 + 32
+        }
+        return temp.toString() + "°" + unit;
+    }
+
+    // Value text for narrow slots: like getFieldText, but counts are compact ("6.8k")
+    // and battery carries its "%". Inputs and output as getFieldText.
+    static function getCompactText(
+        fieldId as Number, snapshot as SensorSnapshot, unit as String, tzMinutes as Number
+    ) as String? {
+        switch (fieldId) {
+            case FIELD_STEPS:    return formatCompact(snapshot.steps);
+            case FIELD_CALORIES: return formatCompact(snapshot.calories);
+            case FIELD_BATTERY:  return formatPercent(snapshot.batteryPercent);
+        }
+        return getFieldText(fieldId, snapshot, unit, tzMinutes);
+    }
+
+    // Short upper-case caption of a field ("HR", "STEPS", "BATT"), "" for FIELD_NONE.
+    // Only A-Z, 0-9 and spaces. Input: field id. Output: caption.
+    static function getFieldLabel(fieldId as Number) as String {
+        switch (fieldId) {
+            case FIELD_STEPS:         return "STEPS";
+            case FIELD_STEPS_GOAL:    return "GOAL";
+            case FIELD_DISTANCE:      return "KM";
+            case FIELD_HEART_RATE:    return "HR";
+            case FIELD_RESTING_HR:    return "REST HR";
+            case FIELD_AVG_RESTING_HR: return "AVG HR";
+            case FIELD_HR_MIN:        return "MIN HR";
+            case FIELD_HR_MAX:        return "MAX HR";
+            case FIELD_CALORIES:      return "KCAL";
+            case FIELD_BATTERY:       return "BATT";
+            case FIELD_BATTERY_DAYS:  return "DAYS";
+            case FIELD_BODY_BATTERY:  return "BODY";
+            case FIELD_NOTIFICATIONS: return "MSGS";
+            case FIELD_SUNRISE:       return "RISE";
+            case FIELD_SUNSET:        return "SET";
+            case FIELD_SUN_NEXT:      return "SUN";
+            case FIELD_FLOORS:        return "FLOORS";
+            case FIELD_ACTIVE_MIN:    return "ACTIVE";
+            case FIELD_ACTIVE_DAY:    return "TODAY";
+            case FIELD_ACTIVE_GOAL:   return "WEEK";
+            case FIELD_RECOVERY:      return "RECOV";
+            case FIELD_MOVE_BAR:      return "MOVE";
+            case FIELD_STRESS:        return "STRESS";
+            case FIELD_RESPIRATION:   return "RESP";
+            case FIELD_VO2MAX:        return "VO2";
+            case FIELD_SPO2:          return "SPO2";
+            case FIELD_HUMIDITY:      return "HUM";
+            case FIELD_RAIN_CHANCE:   return "RAIN";
+            case FIELD_FEELS_LIKE:    return "FEELS";
+            case FIELD_HIGH_LOW:      return "HI LO";
+            case FIELD_WIND:          return "WIND";
+            case FIELD_CONDITION:     return "SKY";
+            case FIELD_PHONE:         return "PHONE";
+            case FIELD_ALARMS:        return "ALARMS";
+            case FIELD_DND:           return "DND";
+            case FIELD_MOON:          return "MOON";
+            case FIELD_SECOND_TIME:   return "TZ2";
+            case FIELD_WEEK_NUMBER:   return "WEEK";
+            case FIELD_DAY_OF_YEAR:   return "DAY";
+            case FIELD_CITY:          return "CITY";
+        }
+        return "";
+    }
 }

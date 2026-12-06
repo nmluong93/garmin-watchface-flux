@@ -1,28 +1,23 @@
-// Purpose: The Minimal face: green date, big time, a stats pill (HR | steps | battery)
-// with captions, inside a 60-tick ring with green accents.
-// CLAUDE.md ref: Section 2.1 — the tick ring is static (cached as a bitmap where the
-// graphics pool allows); the rest is drawn from the SensorSnapshot by stateless renderers.
+// Purpose: The Minimal face: accent date, big time, a stats pill (fields 1 | 2 | 3) with
+// captions, weather and field 4, inside a 60-tick ring with accent ticks on the right.
+// CLAUDE.md ref: Section 2.1 — extends BaseFace (shared lifecycle); the tick ring is the
+// cached static art, the rest is drawn from the SensorSnapshot by stateless renderers.
 
 import Toybox.Graphics;
 import Toybox.Lang;
-import Toybox.System;
 
-class MinimalFace extends FaceDesign {
+class MinimalFace extends BaseFace {
 
-    private var _settings  as SettingsManager;
     private var _timeBlock as MinimalTimeBlock;
     private var _statsPill as MinimalStatsPill;
-    private var _subscreen as [Number, Number, Number, Number]?;
-    private var _width  as Number = 0;
-    private var _height as Number = 0;
-    private var _ringCache as Graphics.BufferedBitmap?;
-    private var _ringDirty as Boolean = true;
-    private var _hrClip    as [Number, Number, Number, Number]?;
+    private var _weatherAt as [Number, Number] = [0, 0];
+    private var _field4Y   as Number = 0;
+    private var _weatherW  as Number = 0;
+    private var _field4W   as Number = 0;
 
     // Input: the shared settings (read only through its getters).
     function initialize(settings as SettingsManager) {
-        FaceDesign.initialize();
-        _settings  = settings;
+        BaseFace.initialize(settings);
         _timeBlock = new MinimalTimeBlock();
         _statsPill = new MinimalStatsPill();
     }
@@ -32,77 +27,80 @@ class MinimalFace extends FaceDesign {
         FontUtils.load(Rez.Fonts.MinimalTime, Rez.Fonts.MinimalSmall, Rez.Fonts.MinimalLabel);
     }
 
-    // Screen size, sub-display, the heart rate clip and the cached tick ring.
-    function onLayout(dc as Dc) as Void {
-        _width     = dc.getWidth();
-        _height    = dc.getHeight();
-        _subscreen = LayoutUtils.getSubscreen();
-        _hrClip    = MinimalLayout.getHeartRateClip(dc, _subscreen);
-        _renderRing();
+    // Positions that depend only on the screen, computed once.
+    function layout(dc as Dc) as Void {
+        _weatherAt = MinimalLayout.getWeatherCenter(dc, _subscreen);
+        _field4Y   = MinimalLayout.rowY(dc, MinimalLayout.ROW_FIELD4, _subscreen);
+        _weatherW  = MinimalLayout.getItemMaxWidth(dc, _weatherAt[1]);
+        _field4W   = MinimalLayout.getItemMaxWidth(dc, _field4Y);
     }
 
-    // Tick ring, date, time and stats; the always-on look is the white time only.
-    function draw(dc as Dc, snapshot as SensorSnapshot) as Void {
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
+    // Cache the ring in the graphics pool (API 4+). On API 3.x watches the 60 lines are
+    // drawn directly once a minute, so the small app heap holds no multi-colour bitmap.
+    function useStaticCache() as Boolean {
+        return Graphics has :createBufferedBitmap;
+    }
+
+    // The colours of the tick ring.
+    function getStaticPalette() as Array<ColorType> {
+        return [Graphics.COLOR_BLACK, Graphics.COLOR_WHITE, _settings.getAccentColor(),
+            MinimalLayout.COLOR_TICK, MinimalLayout.COLOR_TICK_DIM] as Array<ColorType>;
+    }
+
+    // The 60-tick ring (a shorter 6 o'clock tick when the bottom field is shown).
+    function drawStatic(dc as Dc) as Void {
+        MinimalTickRing.draw(dc, _width, _height, _subscreen, _settings.getAccentColor(),
+            _settings.getDataField4() != FIELD_NONE);
+    }
+
+    // Weather, date, time, seconds, the stats pill and field 4.
+    function drawDynamic(dc as Dc, snapshot as SensorSnapshot) as Void {
+        if (_settings.isWeatherEnabled()) {
+            MinimalIconText.draw(dc, _weatherAt[0], _weatherAt[1],
+                FieldFormatter.conditionIcon(snapshot.garminCondition),
+                FieldFormatter.formatWeatherTemp(snapshot, _settings.getWeatherUnit()),
+                _weatherW);
+        }
+        _timeBlock.draw(dc, snapshot, _settings, _subscreen);
+        _statsPill.draw(dc, snapshot, _settings, _subscreen);
+        var field4 = _settings.getDataField4();
+        var text = FieldFormatter.getFieldText(field4, snapshot, _settings.getWeatherUnit(),
+            _settings.getSecondTimeZoneMinutes());
+        if (text != null) {
+            MinimalIconText.draw(dc, dc.getWidth() / 2, _field4Y,
+                FieldFormatter.getFieldIcon(field4, snapshot), text as String, _field4W);
+        }
+    }
+
+    // CLAUDE.md Section 4.1: always-on is the white time only.
+    function drawAod(dc as Dc, snapshot as SensorSnapshot) as Void {
+        _timeBlock.drawTime(dc, snapshot, _subscreen);
+    }
+
+    // Seconds digits right of the time.
+    function getSecondsClip(dc as Dc) as [Number, Number, Number, Number]? {
+        return MinimalLayout.getSecondsClip(dc, _subscreen);
+    }
+
+    // Every pill cell may show the heart rate (fields 1-3 are settings).
+    function getHeartRateClips(dc as Dc) as Array {
+        return [MinimalLayout.getCellClip(dc, _subscreen, 0),
+            MinimalLayout.getCellClip(dc, _subscreen, 1),
+            MinimalLayout.getCellClip(dc, _subscreen, 2)];
+    }
+
+    // Seconds, dc clipped: clear the region, then draw.
+    function drawSeconds(dc as Dc, snapshot as SensorSnapshot) as Void {
+        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
         dc.clear();
-        if (snapshot.doNotDisturb) {
-            // CLAUDE.md Section 4.1: AOD path is black background + white time only.
-            _timeBlock.drawTime(dc, snapshot, _subscreen);
-            return;
-        }
-        if (_ringDirty) { _renderRing(); }   // only after release(), like StaticLayer
-        if (_ringCache != null) {
-            dc.drawBitmap(0, 0, _ringCache as Graphics.BufferedBitmap);
-        } else {
-            MinimalTickRing.draw(dc, _width, _height, _subscreen);
-        }
-        _timeBlock.draw(dc, snapshot, _subscreen);
-        _statsPill.draw(dc, snapshot, _subscreen);
+        _timeBlock.drawSeconds(dc, snapshot, _subscreen);
     }
 
-    // Live heart rate only, inside its cell. CLAUDE.md Section 4.1: clipped, no repaint.
-    function drawPartial(dc as Dc, snapshot as SensorSnapshot, hrChanged as Boolean) as Void {
-        if (!hrChanged || snapshot.doNotDisturb) { return; }
-        try {
-            var clip = _hrClip as [Number, Number, Number, Number];
-            dc.setClip(clip[0], clip[1], clip[2], clip[3]);
-            dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
-            dc.clear();
-            _statsPill.drawHeartRate(dc, snapshot, _subscreen);
-            dc.clearClip();
-        } catch (ex instanceof Lang.Exception) {
-            dc.clearClip();   // Never let a draw throw (CLAUDE.md 6.2)
-        }
-    }
-
-    // CLAUDE.md Section 4.3: drop the cached ring when hidden; re-rendered on next draw.
-    function release() as Void {
-        _ringCache = null;
-        _ringDirty = true;
-    }
-
-    // Cache the tick ring in the graphics pool (API 4+, no app heap). On API 3.x watches
-    // the 60 lines are drawn directly once a minute instead, so the small app heap is not
-    // spent on a multi-colour screen-sized bitmap.
-    private function _renderRing() as Void {
-        _ringCache = null;
-        _ringDirty = false;
-        if (!(Graphics has :createBufferedBitmap)) { return; }
-        try {
-            var bitmap = DrawUtils.createBitmap({
-                :width   => _width,
-                :height  => _height,
-                :palette => [Graphics.COLOR_BLACK, Graphics.COLOR_WHITE,
-                    MinimalLayout.COLOR_ACCENT, MinimalLayout.COLOR_ACCENT_DIM,
-                    MinimalLayout.COLOR_TICK, MinimalLayout.COLOR_TICK_DIM]
-            });
-            var bdc = bitmap.getDc();
-            bdc.setColor(Graphics.COLOR_TRANSPARENT, Graphics.COLOR_BLACK);
-            bdc.clear();
-            MinimalTickRing.draw(bdc, _width, _height, _subscreen);
-            _ringCache = bitmap;
-        } catch (ex instanceof Lang.Exception) {
-            _ringCache = null;   // fall back to drawing the ring directly
-        }
+    // Live heart rate in pill cell `index`, only if that cell shows the heart rate.
+    function drawHeartRate(dc as Dc, snapshot as SensorSnapshot, index as Number) as Void {
+        if (MinimalStatsPill.getField(_settings, index) != FIELD_HEART_RATE) { return; }
+        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
+        dc.clear();
+        _statsPill.drawCell(dc, snapshot, _settings, _subscreen, index);
     }
 }

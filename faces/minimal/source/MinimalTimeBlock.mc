@@ -1,5 +1,5 @@
-// Purpose: Stateless renderer for the Minimal face's date (accent) and big HH:MM time.
-// CLAUDE.md ref: Section 2.1 — receives the SensorSnapshot, draws, returns. No state.
+// Purpose: Stateless renderer for the Minimal face's date (accent), big HH:MM time and
+// small seconds. CLAUDE.md ref: Section 2.1 — receives the SensorSnapshot, draws, returns.
 
 import Toybox.Graphics;
 import Toybox.Lang;
@@ -13,27 +13,32 @@ class MinimalTimeBlock {
     function initialize() {}
 
     // Date above the time ("FRIDAY 04"), or day and date in the sub-display on Instinct-
-    // style watches, and the time below it. Inputs: dc, snapshot, sub-display box or null.
+    // style watches, then the time, and the seconds when enabled.
+    // Inputs: dc, snapshot, settings, sub-display box or null. Output: none.
     function draw(
-        dc as Dc, snapshot as SensorSnapshot, subscreen as [Number, Number, Number, Number]?
+        dc as Dc, snapshot as SensorSnapshot, settings as SettingsManager,
+        subscreen as [Number, Number, Number, Number]?
     ) as Void {
         var cx  = dc.getWidth() / 2;
         var day = snapshot.dayOfMonth.format("%02d");
         var dow = MathUtils.clamp(snapshot.dayOfWeek - 1, 0, 6);
         var center = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
-        dc.setColor(MinimalLayout.COLOR_ACCENT, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(settings.getAccentColor(), Graphics.COLOR_TRANSPARENT);
         if (subscreen == null) {
             dc.drawText(cx, MinimalLayout.rowY(dc, MinimalLayout.ROW_DATE, null),
                 FontUtils.getSmall(), DAY_NAMES[dow] + " " + day, center);
         } else {
-            var sub  = subscreen as [Number, Number, Number, Number];
-            var sx   = sub[0] + sub[2] / 2;
-            var sy   = sub[1] + sub[3] / 2;
-            var half = dc.getFontHeight(FontUtils.getSmall()) / 2 + 1;
-            dc.drawText(sx, sy - half, FontUtils.getSmall(), DAY_SHORT[dow], center);
-            dc.drawText(sx, sy + half, FontUtils.getSmall(), day, center);
+            var sub = subscreen as [Number, Number, Number, Number];
+            var sx  = sub[0] + sub[2] / 2;
+            dc.drawText(sx, MinimalLayout.getSubDateLineY(dc, sub, 0), FontUtils.getSmall(),
+                DAY_SHORT[dow], center);
+            dc.drawText(sx, MinimalLayout.getSubDateLineY(dc, sub, 1), FontUtils.getSmall(),
+                day, center);
         }
         drawTime(dc, snapshot, subscreen);
+        if (settings.isSecondsEnabled()) {
+            drawSeconds(dc, snapshot, subscreen);
+        }
     }
 
     // The big white HH:MM (also the whole always-on screen). Inputs: dc, snapshot,
@@ -45,6 +50,20 @@ class MinimalTimeBlock {
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         dc.drawText(dc.getWidth() / 2, MinimalLayout.rowY(dc, MinimalLayout.ROW_TIME, subscreen),
             FontUtils.getTime(), timeStr,
+            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+    }
+
+    // Small grey seconds under the time (under the date in a sub-display). Also the
+    // per-second partial update (dc clipped to MinimalLayout.getSecondsClip, cleared by
+    // the caller).
+    // Inputs: dc, snapshot, sub-display box or null. Output: none.
+    function drawSeconds(
+        dc as Dc, snapshot as SensorSnapshot, subscreen as [Number, Number, Number, Number]?
+    ) as Void {
+        dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(MinimalLayout.getSecondsX(dc, subscreen),
+            MinimalLayout.getSecondsY(dc, subscreen),
+            FontUtils.getLabel(), snapshot.second.format("%02d"),
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 

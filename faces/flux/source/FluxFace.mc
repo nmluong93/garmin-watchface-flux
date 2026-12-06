@@ -1,24 +1,17 @@
 // Purpose: The Flux face: data fields around a Rajdhani time, side gauges and hour ticks.
-// CLAUDE.md ref: Section 2.1 — owns this face's layers; StaticLayer is cached once,
-// DynamicLayer composes stateless components that draw from the SensorSnapshot.
+// CLAUDE.md ref: Section 2.1 — extends BaseFace (shared lifecycle); StaticLayer ticks are
+// cached once, DynamicLayer composes stateless components that draw from the SensorSnapshot.
 
 import Toybox.Graphics;
 import Toybox.Lang;
 
-class FluxFace extends FaceDesign {
+class FluxFace extends BaseFace {
 
-    private var _settings     as SettingsManager;
-    private var _staticLayer  as StaticLayer?;
     private var _dynamicLayer as DynamicLayer?;
-
-    // Partial update regions (set in onLayout, so onPartialUpdate never allocates)
-    private var _secondsClipRect   as [Number, Number, Number, Number]?;
-    private var _heartRateClipRect as [Number, Number, Number, Number]?;
 
     // Input: the shared settings (read only through its getters).
     function initialize(settings as SettingsManager) {
-        FaceDesign.initialize();
-        _settings = settings;
+        BaseFace.initialize(settings);
     }
 
     // Rajdhani fonts for this screen size (faces/flux/resources-fonts).
@@ -26,45 +19,49 @@ class FluxFace extends FaceDesign {
         FontUtils.load(Rez.Fonts.FluxTime, Rez.Fonts.FluxSmall, null);
     }
 
-    // Allocate the layers and clip rectangles, and render the static layer once.
-    function onLayout(dc as Dc) as Void {
-        _staticLayer  = new StaticLayer(dc.getWidth(), dc.getHeight(), _settings);
-        _dynamicLayer = new DynamicLayer(_settings, LayoutUtils.getSubscreen());
-        _secondsClipRect   = TimeComponent.getSecondsClip(dc);
-        _heartRateClipRect = MetricsComponent.getHeartRateClip(dc);
-        (_staticLayer as StaticLayer).render(dc);
+    // Components allocated once here (CLAUDE.md Section 4.1).
+    function layout(dc as Dc) as Void {
+        _dynamicLayer = new DynamicLayer(_settings, _subscreen);
     }
 
-    // Static layer from cache, then the dynamic elements over it.
-    function draw(dc as Dc, snapshot as SensorSnapshot) as Void {
-        (_staticLayer as StaticLayer).drawCached(dc);
+    // Accent ticks on black: a 2-colour cache (1 bit per pixel, fits API 3.x heaps and
+    // black-and-white Instinct screens).
+    function getStaticPalette() as Array<ColorType> {
+        return [Graphics.COLOR_BLACK, _settings.getAccentColor()] as Array<ColorType>;
+    }
+
+    // The 12 hour ticks (cached by BaseFace).
+    function drawStatic(dc as Dc) as Void {
+        StaticLayer.draw(dc, _width, _height, _settings.getAccentColor());
+    }
+
+    // Time, date, gauges, data fields and weather.
+    function drawDynamic(dc as Dc, snapshot as SensorSnapshot) as Void {
         (_dynamicLayer as DynamicLayer).draw(dc, snapshot);
     }
 
-    // Seconds region every second, the heart rate number when it changed.
-    // CLAUDE.md Section 4.1: clipped regions only, no full repaint.
-    function drawPartial(dc as Dc, snapshot as SensorSnapshot, hrChanged as Boolean) as Void {
-        if (hrChanged) {
-            var hrClip = _heartRateClipRect as [Number, Number, Number, Number];
-            dc.setClip(hrClip[0], hrClip[1], hrClip[2], hrClip[3]);
-            (_dynamicLayer as DynamicLayer).drawHeartRate(dc, snapshot);
-            dc.clearClip();
-        }
-        if (_settings.isSecondsEnabled()) {
-            var clip = _secondsClipRect as [Number, Number, Number, Number];
-            dc.setClip(clip[0], clip[1], clip[2], clip[3]);
-            (_dynamicLayer as DynamicLayer).drawSeconds(dc, snapshot);
-            dc.clearClip();
-        }
+    // CLAUDE.md Section 4.1: always-on is the white time only.
+    function drawAod(dc as Dc, snapshot as SensorSnapshot) as Void {
+        (_dynamicLayer as DynamicLayer).drawAod(dc, snapshot);
     }
 
-    // The accent colour lives in the cached static layer: re-render it on the next draw.
-    function onSettingsChanged() as Void {
-        if (_staticLayer != null) { (_staticLayer as StaticLayer).invalidate(); }
+    // Seconds region next to the time.
+    function getSecondsClip(dc as Dc) as [Number, Number, Number, Number]? {
+        return TimeComponent.getSecondsClip(dc);
     }
 
-    // CLAUDE.md Section 4.3: drop the cached bitmap when hidden.
-    function release() as Void {
-        if (_staticLayer != null) { (_staticLayer as StaticLayer).release(); }
+    // The heart rate field is the one live region.
+    function getHeartRateClips(dc as Dc) as Array {
+        return [MetricsComponent.getHeartRateClip(dc)];
+    }
+
+    // Seconds, dc already clipped.
+    function drawSeconds(dc as Dc, snapshot as SensorSnapshot) as Void {
+        (_dynamicLayer as DynamicLayer).drawSeconds(dc, snapshot);
+    }
+
+    // Live heart rate, dc already clipped to the heart rate field.
+    function drawHeartRate(dc as Dc, snapshot as SensorSnapshot, index as Number) as Void {
+        (_dynamicLayer as DynamicLayer).drawHeartRate(dc, snapshot);
     }
 }

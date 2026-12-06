@@ -17,18 +17,49 @@ faces/<face>/
 ├── manifest.xml         ← own app id, name, icon; same watches as supported-devices.json
 ├── fonts.json           ← this face's bitmap fonts (TTF in assets/fonts/, size in 208 px units)
 ├── beta-app-id.txt      ← optional: second app id for a store "Beta app" package
-├── resources/           ← AppName string, launcher icon, settings (if the face has any)
+├── resources/           ← AppName, launcher icon, setting titles that name a place on
+│                          this face, default settings (settings/properties.xml)
 ├── resources-fonts/     ← generated: python3 scripts/fonts/make-fonts.py
 └── source/
-    ├── FaceFactory.mc   ← create(settings) returns this face's FaceDesign
-    ├── <Face>Face.mc    ← extends FaceDesign: loadFonts, onLayout, draw, drawPartial, ...
+    ├── FaceFactory.mc   ← create(settings) returns this face's design
+    ├── <Face>Face.mc    ← extends BaseFace and fills in its hooks (below)
     ├── ...              ← the face's own renderers (class names start with the face name)
     └── tests/           ← simulator layout tests: on screen, no overlaps, on every size
 ```
 
+## Same functions, different UI: `BaseFace`
+
+Everything except drawing is shared, so every face has every feature: sensor data
+(`SensorCache`), weather (`WeatherFetcher`), the text and caption of every data field
+(`FieldFormatter`), and one settings page for all apps (`resources/settings/settings.xml`:
+accent colour, seconds, weather and unit, four data fields, second time zone). A face only
+chooses its defaults in `resources/settings/properties.xml`.
+
+The draw lifecycle is written once in
+[`source/watchface/BaseFace.mc`](../source/watchface/BaseFace.mc): static art cached as a
+bitmap and re-rendered after a settings change, the always-on path, clipped partial updates
+for the seconds and the live heart rate, and releasing memory in `onHide`. A face extends
+`BaseFace` and overrides only the hooks it needs:
+
+| Hook | What the face does |
+|---|---|
+| `loadFonts()` | `FontUtils.load(Rez.Fonts.<Face>Time, …)` |
+| `layout(dc)` | allocate its renderers, precompute positions (once) |
+| `getStaticPalette()`, `drawStatic(dc)` | art that never changes (ticks); cached |
+| `useStaticCache()` | `false` to draw the static art directly every minute |
+| `drawDynamic(dc, snapshot)` | time, date and data fields |
+| `drawAod(dc, snapshot)` | always-on: white time on black |
+| `getSecondsClip(dc)`, `drawSeconds(dc, snapshot)` | the seconds region and its digits |
+| `getHeartRateClips(dc)`, `drawHeartRate(dc, snapshot, i)` | regions that may show the live heart rate |
+
+A face never overrides `onLayout`, `draw`, `drawPartial` or `release` (checked), so a fix
+in `BaseFace` reaches every face, and a new face changes no shared file.
+
 ## Rules (checked by `tests/test_faces.py`)
 
-- Shared code never names a face class; it only knows `FaceDesign` and `FaceFactory`.
+- Shared code never names a face class; it only knows `FaceDesign`, `BaseFace` and
+  `FaceFactory`.
+- Every face extends `BaseFace`; the settings page is shared, never per face.
 - A face never uses another face's classes. Copy and rename instead of sharing drawing code
   between faces; move anything that is not drawing (formatting, data) into `source/`.
 - Each store app has its own app id and `AppName`.
@@ -36,9 +67,13 @@ faces/<face>/
 
 ## Add a face
 
-1. Copy `faces/minimal` to `faces/<new>`; rename its classes (`Minimal*` → `<New>*`).
+1. Copy `faces/minimal` to `faces/<new>`; rename its classes (`Minimal*` → `<New>*`) and
+   redraw them. Keep the face class on `BaseFace`, and show every data field through
+   `FieldFormatter` so the shared settings all work.
 2. Give `manifest.xml` a new app id (`python3 -c "import uuid; print(uuid.uuid4())"`) and set
-   `AppName` in `resources/strings/strings.xml`; replace the launcher icon.
+   `AppName` and the position titles (`SecondsTitle`, `DataField1Title`…`DataField4Title`)
+   in `resources/strings/strings.xml`; pick defaults in `resources/settings/properties.xml`;
+   replace the launcher icon.
 3. Pick its fonts in `fonts.json` (free OFL fonts only, licence in `assets/fonts/`) and run
    `python3 scripts/fonts/make-fonts.py`.
 4. Design in 208 px units (Forerunner 55) and scale with `LayoutUtils.scale`.

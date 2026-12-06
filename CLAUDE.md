@@ -27,7 +27,8 @@ round, rectangle and semi-octagon screens from 156 to 466 px)
 FluxApp (lifecycle)                                   source/ — shared
   └── FluxView (orchestrator: data, settings, lifecycle)
         └── FaceDesign  ← FaceFactory.create(settings)   faces/<face>/source — one per app
-              e.g. FluxFace
+              └── BaseFace (shared draw lifecycle: static cache, AOD, partial updates)
+                    e.g. FluxFace, MinimalFace — override hooks only
                 ├── StaticLayer  → drawn ONCE, cached as Bitmap
                 └── DynamicLayer → drawn only when data changes
                       └── Components (TimeComponent, MetricsComponent, etc.)
@@ -46,7 +47,11 @@ Each watch face design is its own Connect IQ store app in `faces/<face>/` (own
 
 - ✅ Shared code (`source/`): lifecycle, SensorCache, WeatherFetcher, SettingsManager,
   FieldFormatter (text of every data field), LayoutUtils, FontUtils, DrawUtils, MathUtils
-- ✅ Face code (`faces/<face>/source/`): only layout and drawing, behind `FaceDesign`
+- ✅ Face code (`faces/<face>/source/`): only layout and drawing. The face class extends
+  `BaseFace` and overrides its hooks (`drawStatic`, `drawDynamic`, `drawAod`, …), never
+  `onLayout`/`draw`/`drawPartial`/`release`
+- ✅ Every face has every feature: one shared settings page (`resources/settings/settings.xml`);
+  a face sets only its defaults (`properties.xml`) and position titles (`strings.xml`)
 - ✅ New face class names start with the face name (`MinimalStatsPill`)
 - ❌ Shared code never names a face class; a face never uses another face's classes
   (`tests/test_faces.py`) — so a redesign of one face has no side effects on another
@@ -142,9 +147,10 @@ These are **non-negotiable**. Any code that violates these will be rejected.
 
 ## 5. Settings & Extensibility Rules
 
-- All user-facing settings of a face are defined in `faces/<face>/resources/settings/settings.xml`
+- All user-facing settings are defined once, for every face, in `resources/settings/settings.xml`;
+  each face's defaults are in `faces/<face>/resources/settings/properties.xml`
 - Each setting has a default value that works without any user configuration
-- Adding a new data field: add to `FieldFormatter` (shared), show it in the face(s), expose in the face's `settings.xml`
+- Adding a new data field: add to `FieldFormatter` (shared), show it in the face(s), expose in the shared `settings.xml`
 - Adding a new color theme: add to `ColorUtils.mc` preset list only
 - Settings keys are defined as constants in `SettingsManager.mc` — never hardcode strings elsewhere
 
@@ -352,7 +358,8 @@ garmin-watchface-flux/
 │   ├── app/FluxApp.mc               ← Entry point
 │   ├── watchface/
 │   │   ├── FluxView.mc              ← Orchestrator (data, settings, lifecycle)
-│   │   └── FaceDesign.mc            ← Contract every face implements
+│   │   ├── FaceDesign.mc            ← Contract every face implements
+│   │   └── BaseFace.mc              ← Shared draw lifecycle; faces override its hooks
 │   ├── data/
 │   │   ├── SensorCache.mc
 │   │   ├── SensorSnapshot.mc        ← Immutable data bag passed to faces
@@ -368,7 +375,7 @@ garmin-watchface-flux/
 ├── resources/strings/strings.xml    ← Shared strings (setting labels)
 ├── faces/                           ← ONE FOLDER PER STORE APP (faces/README.md)
 │   ├── flux/                        ← "Flux": monkey.jungle, manifest.xml, fonts.json,
-│   │   ├── resources/               ←   AppName, icon, settings.xml, properties.xml
+│   │   ├── resources/               ←   AppName, icon, setting titles, properties.xml
 │   │   ├── resources-fonts/s<size>/ ←   generated Rajdhani fonts per screen size
 │   │   └── source/                  ←   FaceFactory, FluxFace, StaticLayer, DynamicLayer,
 │   │                                    components, tests/LayoutTest.mc

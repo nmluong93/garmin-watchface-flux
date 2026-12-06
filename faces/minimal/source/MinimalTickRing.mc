@@ -9,11 +9,14 @@ class MinimalTickRing {
 
     // Draw the 60 ticks: 12/3/6/9 longest, hours medium, minutes short. Ticks from 12 to 6
     // o'clock (clockwise) in the accent colour, the left half grey. Ticks under a
-    // sub-display (Instinct) are skipped.
-    // Inputs: dc, screen width and height, sub-display box or null. Output: none.
+    // sub-display (Instinct) are skipped. With shortBottom the 6 o'clock tick has the hour
+    // length, to leave room for the bottom data field.
+    // Inputs: dc, screen width and height, sub-display box or null, accent colour,
+    // shortBottom. Output: none.
     static function draw(
         dc as Dc, width as Number, height as Number,
-        subscreen as [Number, Number, Number, Number]?
+        subscreen as [Number, Number, Number, Number]?, accent as Number,
+        shortBottom as Boolean
     ) as Void {
         var cx      = width / 2;
         var cy      = height / 2;
@@ -31,6 +34,7 @@ class MinimalTickRing {
             var isHour    = (i % 5 == 0);
             var right     = (i <= 30);
             var len   = isQuarter ? quarter : (isHour ? hour : minor);
+            if (i == 30 && shortBottom) { len = hour; }
             var angle = i * Math.PI / 30.0;
             var sinA  = Math.sin(angle);
             var cosA  = Math.cos(angle);
@@ -39,10 +43,10 @@ class MinimalTickRing {
             if (subscreen != null && _isInBox(x1, y1, subscreen)) { continue; }
             var color;
             if (isHour) {
-                color = right ? MinimalLayout.COLOR_ACCENT : MinimalLayout.COLOR_TICK;
+                color = right ? accent : MinimalLayout.COLOR_TICK;
                 if (i == 45) { color = Graphics.COLOR_WHITE; }
             } else {
-                color = right ? MinimalLayout.COLOR_ACCENT_DIM : MinimalLayout.COLOR_TICK_DIM;
+                color = right ? accent : MinimalLayout.COLOR_TICK_DIM;
             }
             dc.setColor(color, Graphics.COLOR_TRANSPARENT);
             dc.setPenWidth(isHour ? thick : thin);

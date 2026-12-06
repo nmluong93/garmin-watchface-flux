@@ -1,7 +1,7 @@
 {
   "fonts": [
     {"id": "MinimalTime", "ttf": "Rajdhani-Bold.ttf", "size": 66, "chars": "0123456789:"},
-    {"id": "MinimalSmall", "ttf": "Rajdhani-SemiBold.ttf", "size": 18, "chars": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 .%-k"},
-    {"id": "MinimalLabel", "ttf": "Rajdhani-SemiBold.ttf", "size": 13, "chars": "ABCDEFGHIJKLMNOPQRSTUVWXYZ ·"}
+    {"id": "MinimalSmall", "ttf": "Rajdhani-SemiBold.ttf", "size": 18, "chars": "ascii"},
+    {"id": "MinimalLabel", "ttf": "Rajdhani-SemiBold.ttf", "size": 13, "chars": "ascii·"}
   ]
 }

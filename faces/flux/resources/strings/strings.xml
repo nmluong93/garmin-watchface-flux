@@ -2,4 +2,10 @@
 <!-- Strings of the Flux store app only. Shared strings: resources/strings/strings.xml -->
 <strings>
     <string id="AppName">Flux</string>
+    <!-- Titles of the settings that name a place on this face (resources/settings) -->
+    <string id="SecondsTitle">Seconds Ring</string>
+    <string id="DataField1Title">Top left field</string>
+    <string id="DataField2Title">Top right field</string>
+    <string id="DataField3Title">Right field (above time)</string>
+    <string id="DataField4Title">Bottom field</string>
 </strings>

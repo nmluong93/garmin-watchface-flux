@@ -100,28 +100,57 @@ class MinimalLayoutProbe {
         }
     }
 
-    // Every box of the face: [[name, box], ...] with the widest sample texts.
+    // Box of an icon + text item (MinimalIconText) of the given width centred on (x, y).
+    function itemBox(x as Number, y as Number, w as Number) as Array<Number> {
+        var h = dc.getFontHeight(FontUtils.getSmall());
+        return [x - w / 2, y - h / 2, w, h];
+    }
+
+    // Every box of the face: [[name, box], ...] with the widest sample texts and every
+    // option on (seconds, weather, field 4 at its widest).
     function allBoxes() as Array {
         var small = FontUtils.getSmall();
         var label = FontUtils.getLabel();
+        var capSide = MinimalLayout.getCaptionMaxWidth(dc, subscreen, 0);
+        var capMid  = MinimalLayout.getCaptionMaxWidth(dc, subscreen, 1);
+        var widest  = widestCaption(label);
         var boxes = [
             ["time", rowTextBox(MinimalLayout.ROW_TIME, 0, FontUtils.getTime(), SAMPLE_TIME)],
             ["pill", pillBox()],
-            ["hrLabel", rowTextBox(MinimalLayout.ROW_LABEL, -MinimalLayout.CELL_X, label,
-                MinimalStatsPill.LABELS[0])],
-            ["stepsLabel", rowTextBox(MinimalLayout.ROW_LABEL, 0, label,
-                MinimalStatsPill.LABELS[1])],
-            ["battLabel", rowTextBox(MinimalLayout.ROW_LABEL, MinimalLayout.CELL_X, label,
-                MinimalStatsPill.LABELS[2])],
+            ["leftLabel", rowTextBox(MinimalLayout.ROW_LABEL, -MinimalLayout.CELL_X, label,
+                MinimalStatsPill.fitText(dc, widest, label, capSide))],
+            ["middleLabel", rowTextBox(MinimalLayout.ROW_LABEL, 0, label,
+                MinimalStatsPill.fitText(dc, widest, label, capMid))],
+            ["rightLabel", rowTextBox(MinimalLayout.ROW_LABEL, MinimalLayout.CELL_X, label,
+                MinimalStatsPill.fitText(dc, widest, label, capSide))],
             ["dotLeft", rowTextBox(MinimalLayout.ROW_LABEL, -MinimalLayout.DIVIDER_X, label,
                 MinimalStatsPill.LABEL_DOT)],
             ["dotRight", rowTextBox(MinimalLayout.ROW_LABEL, MinimalLayout.DIVIDER_X, label,
                 MinimalStatsPill.LABEL_DOT)]
         ];
+        var weather = MinimalLayout.getWeatherCenter(dc, subscreen);
+        boxes.add(["weather", itemBox(weather[0], weather[1],
+            MinimalLayout.getItemMaxWidth(dc, weather[1]))]);
+        var f4y = MinimalLayout.rowY(dc, MinimalLayout.ROW_FIELD4, subscreen);
+        boxes.add(["field4", itemBox(width / 2, f4y, MinimalLayout.getItemMaxWidth(dc, f4y))]);
         if (subscreen == null) {
             boxes.add(["date", rowTextBox(MinimalLayout.ROW_DATE, 0, small, SAMPLE_DATE)]);
+            var sec = MinimalLayout.getSecondsClip(dc, subscreen);
+            boxes.add(["seconds", [sec[0], sec[1], sec[2], sec[3]]]);
         }
         return boxes;
+    }
+
+    // The widest caption FieldFormatter.getFieldLabel returns in this font.
+    function widestCaption(font as Graphics.FontType) as String {
+        var widest = "";
+        for (var i = 0; i < ALL_FIELD_IDS.size(); i++) {
+            var caption = FieldFormatter.getFieldLabel(ALL_FIELD_IDS[i]);
+            if (dc.getTextWidthInPixels(caption, font) > dc.getTextWidthInPixels(widest, font)) {
+                widest = caption;
+            }
+        }
+        return widest;
     }
 }
 
@@ -139,7 +168,8 @@ function minimalEveryElementIsOnScreen(logger as Test.Logger) as Boolean {
     return true;
 }
 
-// No two elements touch: date, time, pill and captions, with the widest sample texts.
+// No two elements touch: weather, date, time, seconds, pill, captions and field 4, with
+// the widest sample texts.
 (:test)
 function minimalTextsDoNotOverlap(logger as Test.Logger) as Boolean {
     var p = new MinimalLayoutProbe();
@@ -156,31 +186,106 @@ function minimalTextsDoNotOverlap(logger as Test.Logger) as Boolean {
     return true;
 }
 
-// Each value fits inside its pill cell (between the outline and the dividers), and the
-// live heart rate clip stays inside the heart rate cell.
+// Each value fits inside its pill cell (between the outline and the dividers), each cell
+// clip (live heart rate) stays inside its cell, and every data field, fitted the way
+// MinimalStatsPill draws it, fits every cell.
 (:test)
 function minimalValuesFitTheirCells(logger as Test.Logger) as Boolean {
     var p = new MinimalLayoutProbe();
     var small = FontUtils.getSmall();
     var halfW = MinimalLayout.PILL_HALF_W;
     var div   = MinimalLayout.DIVIDER_X;
-    var hrCell    = p.cellBox(-halfW, -div);
-    var stepsCell = p.cellBox(-div, div);
-    var battCell  = p.cellBox(div, halfW);
-    var hr    = p.rowTextBox(MinimalLayout.ROW_PILL, -MinimalLayout.CELL_X, small,
-        MinimalLayoutProbe.SAMPLE_HR);
-    var steps = p.rowTextBox(MinimalLayout.ROW_PILL, 0, small, MinimalLayoutProbe.SAMPLE_STEPS);
-    var batt  = p.rowTextBox(MinimalLayout.ROW_PILL, MinimalLayout.CELL_X, small,
-        MinimalLayoutProbe.SAMPLE_BATT);
-    logger.debug("cells " + hrCell + " " + stepsCell + " " + battCell);
-    logger.debug("values " + hr + " " + steps + " " + batt);
-    Test.assertMessage(MinimalLayoutProbe.isInside(hr, hrCell), "heart rate leaves its cell");
-    Test.assertMessage(MinimalLayoutProbe.isInside(steps, stepsCell), "steps leave their cell");
-    Test.assertMessage(MinimalLayoutProbe.isInside(batt, battCell), "battery leaves its cell");
-    var clip = MinimalLayout.getHeartRateClip(p.dc, p.subscreen);
-    Test.assertMessage(MinimalLayoutProbe.isInside([clip[0], clip[1], clip[2], clip[3]], hrCell),
-        "heart rate clip leaves its cell: " + clip);
-    Test.assertMessage(clip[2] >= hr[2], "heart rate clip narrower than 3 digits");
+    var cells = [p.cellBox(-halfW, -div), p.cellBox(-div, div), p.cellBox(div, halfW)];
+    var samples = [MinimalLayoutProbe.SAMPLE_HR, MinimalLayoutProbe.SAMPLE_STEPS,
+        MinimalLayoutProbe.SAMPLE_BATT];
+    var cache = new SensorCache();
+    cache.refresh();
+    var snap = cache.getSnapshot();
+    for (var c = 0; c < 3; c++) {
+        var cell = cells[c] as Array<Number>;
+        var value = p.rowTextBox(MinimalLayout.ROW_PILL, (c - 1) * MinimalLayout.CELL_X, small,
+            samples[c] as String);
+        logger.debug("cell " + c + " " + cell + " value " + value);
+        Test.assertMessage(MinimalLayoutProbe.isInside(value, cell),
+            (samples[c] as String) + " leaves cell " + c);
+        var clip = MinimalLayout.getCellClip(p.dc, p.subscreen, c);
+        Test.assertMessage(MinimalLayoutProbe.isInside([clip[0], clip[1], clip[2], clip[3]],
+            cell), "clip leaves cell " + c + ": " + clip);
+        Test.assertMessage(clip[2] >= value[2], "cell " + c + " clip narrower than its value");
+        for (var i = 0; i < ALL_FIELD_IDS.size(); i++) {
+            var text = FieldFormatter.getCompactText(ALL_FIELD_IDS[i], snap, "C", 0);
+            if (text == null) { continue; }
+            var font = MinimalStatsPill.fitFont(p.dc, text as String, clip[2]);
+            var fitted = MinimalStatsPill.fitText(p.dc, text as String, font, clip[2]);
+            Test.assertMessage(p.dc.getTextWidthInPixels(fitted, font) <= clip[2]
+                || fitted.length() == 1, "field " + ALL_FIELD_IDS[i] + " too wide: " + fitted);
+        }
+    }
+    return true;
+}
+
+// The design's captions are never cut, and the seconds sit inside the sub-display of
+// Instinct-style watches, under the day and date.
+(:test)
+function minimalCaptionsAndSeconds(logger as Test.Logger) as Boolean {
+    var p = new MinimalLayoutProbe();
+    var label = FontUtils.getLabel();
+    var names = ["HR", "STEPS", "BATT"];
+    for (var c = 0; c < 3; c++) {
+        var room = MinimalLayout.getCaptionMaxWidth(p.dc, p.subscreen, c);
+        Test.assertMessage(p.dc.getTextWidthInPixels(names[c] as String, label) <= room,
+            (names[c] as String) + " is cut (" + room + " px)");
+    }
+    if (p.subscreen != null) {
+        var sub = p.subscreen as [Number, Number, Number, Number];
+        var sec = MinimalLayout.getSecondsClip(p.dc, p.subscreen);
+        var dateY = MinimalLayout.getSubDateLineY(p.dc, sub, 1);
+        var dateBox = p.textBox(sub[0] + sub[2] / 2, dateY, FontUtils.getSmall(), "30");
+        logger.debug("sub " + sub + " date " + dateBox + " seconds " + sec);
+        Test.assertMessage(MinimalLayoutProbe.isInside([sec[0], sec[1], sec[2], sec[3]],
+            [sub[0], sub[1], sub[2], sub[3]]), "seconds leave the sub-display");
+        Test.assertMessage(!MinimalLayoutProbe.boxesOverlap([sec[0], sec[1], sec[2], sec[3]],
+            dateBox), "seconds overlap the date");
+    }
+    return true;
+}
+
+// Every renderer of the face draws with every option and every data field: the tick
+// ring (both bottom ticks), date, time, seconds, pill cells, captions, weather, field 4.
+(:test)
+function minimalEveryFeatureDraws(logger as Test.Logger) as Boolean {
+    var p = new MinimalLayoutProbe();
+    var dc = p.dc;
+    var cache = new SensorCache();
+    cache.refresh();
+    var snap = cache.getSnapshot();
+    var settings = new SettingsManager();
+    MinimalTickRing.draw(dc, p.width, p.height, p.subscreen, settings.getAccentColor(), false);
+    MinimalTickRing.draw(dc, p.width, p.height, p.subscreen, settings.getAccentColor(), true);
+    var block = new MinimalTimeBlock();
+    block.draw(dc, snap, settings, p.subscreen);
+    block.drawSeconds(dc, snap, p.subscreen);
+    var pill = new MinimalStatsPill();
+    pill.draw(dc, snap, settings, p.subscreen);
+    var f4y = MinimalLayout.rowY(dc, MinimalLayout.ROW_FIELD4, p.subscreen);
+    var f4w = MinimalLayout.getItemMaxWidth(dc, f4y);
+    for (var i = 0; i < ALL_FIELD_IDS.size(); i++) {
+        var text = FieldFormatter.getFieldText(ALL_FIELD_IDS[i], snap, "F", 60);
+        if (text == null) { continue; }
+        MinimalIconText.draw(dc, p.width / 2, f4y,
+            FieldFormatter.getFieldIcon(ALL_FIELD_IDS[i], snap), text as String, f4w);
+    }
+    var weather = MinimalLayout.getWeatherCenter(dc, p.subscreen);
+    MinimalIconText.draw(dc, weather[0], weather[1],
+        FieldFormatter.conditionIcon(snap.garminCondition),
+        FieldFormatter.formatWeatherTemp(snap, "C"),
+        MinimalLayout.getItemMaxWidth(dc, weather[1]));
+    for (var c = 0; c < 3; c++) {
+        var clip = MinimalLayout.getCellClip(dc, p.subscreen, c);
+        dc.setClip(clip[0], clip[1], clip[2], clip[3]);
+        pill.drawCell(dc, snap, settings, p.subscreen, c);
+        dc.clearClip();
+    }
     return true;
 }
 

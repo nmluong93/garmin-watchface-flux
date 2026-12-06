@@ -1,15 +1,16 @@
 <?xml version="1.0"?>
-<!-- Default property values. Flux Minimal shows no settings page yet, but SettingsManager (shared)
-     reads these keys, and Connect IQ fails on a key the app does not define. -->
+<!-- Default settings of Flux Minimal: the look of the design (green accent, heart rate |
+     steps | battery, no seconds, weather or bottom field). Every setting of Flux is on the
+     settings page (resources/settings/settings.xml, shared). -->
 <!-- FREE CONSTRAINT: defaults must work without any user input or external service -->
 <properties>
-    <property id="accentColor"    type="number">0</property>
-    <property id="secondsEnabled" type="boolean">true</property>
-    <property id="weatherEnabled" type="boolean">true</property>
+    <property id="accentColor"    type="number">2</property>  <!-- Spring Green -->
+    <property id="secondsEnabled" type="boolean">false</property>
+    <property id="weatherEnabled" type="boolean">false</property>
     <property id="weatherUnit"    type="number">0</property>  <!-- 0 = Celsius, 1 = Fahrenheit -->
-    <property id="fieldTopLeft"   type="number">30</property> <!-- Chance of rain -->
-    <property id="fieldTopRight"  type="number">31</property> <!-- Humidity -->
-    <property id="fieldRight"     type="number">0</property>  <!-- Steps -->
-    <property id="fieldBottom"    type="number">39</property> <!-- Location (city) -->
+    <property id="fieldTopLeft"   type="number">1</property>  <!-- Heart rate -->
+    <property id="fieldTopRight"  type="number">0</property>  <!-- Steps -->
+    <property id="fieldRight"     type="number">3</property>  <!-- Battery -->
+    <property id="fieldBottom"    type="number">99</property> <!-- None -->
     <property id="secondTimeZone" type="float">0.0</property> <!-- hours from UTC -->
 </properties>

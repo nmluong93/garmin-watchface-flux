@@ -7,7 +7,8 @@
 #
 # fonts.json: {"fonts": [{"id": "FluxTime", "ttf": "Rajdhani-Bold.ttf", "size": 66,
 #              "chars": "0123456789: -", "tracking": 0}]}  — size in 208 px design units,
-#              chars "ascii" for printable ASCII + "°", tracking (optional) in design px.
+#              chars "ascii" for printable ASCII + "°" ("ascii·" adds "·"), tracking
+#              (optional) in design px.
 #
 # The layout is drawn in 208 px design units (Forerunner 55) and scaled per screen, so the
 # fonts are too: a font size S on the 208 px design becomes round(S * screen / 208).
@@ -122,7 +123,9 @@ def build_face(face_dir, devices):
                + ", ".join(faces) + ", SIL OFL 1.1. -->",
                "<fonts>"]
         for f in fonts:
-            chars = ASCII_CHARS if f["chars"] == "ascii" else f["chars"]
+            chars = f["chars"]
+            if chars.startswith("ascii"):   # "ascii" plus any extra characters
+                chars = ASCII_CHARS + "".join(c for c in chars[5:] if c not in ASCII_CHARS)
             px = round(f["size"] * size / DESIGN_SIZE)
             tracking = round(f.get("tracking", 0) * size / DESIGN_SIZE)
             fnt, img = build_font(f["id"], f["ttf"], px, chars, mono, tracking)
