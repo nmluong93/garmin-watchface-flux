@@ -219,3 +219,48 @@ def test_layout_utils_source_matches_port():
     assert "static const DESIGN_SIZE = 208;" in src
     assert "return designValue * getScreenSize(dc) / DESIGN_SIZE;" in src
     assert "var zoom = (getScreenSize(dc) + DESIGN_SIZE / 2) / DESIGN_SIZE;" in src
+
+
+# ---------------------------------------------------------------------------
+# Rajdhani fonts: one font set per screen size, wired to every watch in monkey.jungle
+# (scripts/fonts/make-fonts.py generates both).
+# ---------------------------------------------------------------------------
+
+def _jungle_font_paths():
+    paths = {}
+    for line in _read("monkey.jungle").splitlines():
+        m = re.match(r"^(\w+)\.resourcePath = \$\(base\.resourcePath\);(resources-fonts/\w+)$",
+                     line.strip())
+        if m:
+            paths[m.group(1)] = m.group(2)
+    return paths
+
+
+def test_every_watch_gets_a_font_set():
+    paths = _jungle_font_paths()
+    for d in _devices():
+        assert d["id"] in paths, f"{d['id']} has no font line in monkey.jungle (run make-fonts.py)"
+        size = min(d["width"], d["height"])
+        expected = f"resources-fonts/s{size}" + ("m" if d["bpp"] == 1 else "")
+        assert paths[d["id"]] == expected, f"{d['id']} uses {paths[d['id']]}, want {expected}"
+
+
+def test_font_sets_are_complete():
+    for folder in set(_jungle_font_paths().values()):
+        xml = _read(folder, "fonts.xml")
+        for font_id in ("FluxSmall", "FluxTime"):
+            name = font_id.lower()
+            assert f'id="{font_id}"' in xml, f"{folder}/fonts.xml lacks {font_id}"
+            fnt = _read(folder, name + ".fnt")
+            assert f'file="{name}.png"' in fnt
+            assert os.path.isfile(os.path.join(ROOT, folder, name + ".png"))
+        small = _read(folder, "fluxsmall.fnt")
+        for ch in "0123456789%°:-/ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz":
+            assert f"char id={ord(ch)} " in small, f"{folder} small font lacks {ch!r}"
+        time = _read(folder, "fluxtime.fnt")
+        for ch in "0123456789:":
+            assert f"char id={ord(ch)} " in time, f"{folder} time font lacks {ch!r}"
+
+
+def test_font_license_is_bundled():
+    assert "SIL Open Font License" in _read("assets", "fonts", "OFL.txt")

@@ -15,7 +15,7 @@ class TimeComponent {
     // Clip rectangle [x, y, w, h] around the seconds digits, sized from the real font.
     // Input: dc of the screen. Output: the rectangle (allocated once by FluxView.onLayout).
     static function getSecondsClip(dc as Dc) as [Number, Number, Number, Number] {
-        var font = Graphics.FONT_XTINY;
+        var font = FontUtils.getSmall();
         var w    = dc.getTextWidthInPixels("88", font) + 4;
         var h    = dc.getFontHeight(font);
         var x    = dc.getWidth() / 2 + LayoutUtils.scale(dc, SECONDS_X);
@@ -34,7 +34,7 @@ class TimeComponent {
         var timeStr = hour + ":" + minute;
 
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, cy, Graphics.FONT_NUMBER_MEDIUM, timeStr,
+        dc.drawText(cx, cy, FontUtils.getTime(), timeStr,
                     Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
         // Seconds are also drawn on the full update so they show between partial updates.
@@ -62,7 +62,7 @@ class TimeComponent {
 
         var timeStr = snapshot.hour.format("%02d") + ":" + snapshot.minute.format("%02d");
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, cy, Graphics.FONT_NUMBER_MEDIUM, timeStr,
+        dc.drawText(cx, cy, FontUtils.getTime(), timeStr,
                     Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
@@ -73,7 +73,7 @@ class TimeComponent {
         dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
         var x = cx + LayoutUtils.scale(dc, SECONDS_X);
         var y = cy + LayoutUtils.scale(dc, SECONDS_Y);
-        dc.drawText(x, y, Graphics.FONT_XTINY, snapshot.second.format("%02d"),
+        dc.drawText(x, y, FontUtils.getSmall(), snapshot.second.format("%02d"),
                     Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 }

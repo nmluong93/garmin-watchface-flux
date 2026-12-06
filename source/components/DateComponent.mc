@@ -21,7 +21,7 @@ class DateComponent {
 
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         var y = cy + LayoutUtils.scale(dc, MetricsComponent.ROW_DATE);
-        dc.drawText(cx, y, Graphics.FONT_XTINY, dateStr,
+        dc.drawText(cx, y, FontUtils.getSmall(), dateStr,
                     Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 

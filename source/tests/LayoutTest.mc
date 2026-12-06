@@ -34,6 +34,7 @@ class LayoutProbe {
         height  = settings.screenHeight;
         isRound = settings.screenShape == System.SCREEN_SHAPE_ROUND;
         subscreen = LayoutUtils.getSubscreen();
+        FontUtils.load();
         _bitmap = TestCanvas.create();
         dc      = _bitmap.getDc();
     }
@@ -46,8 +47,8 @@ class LayoutProbe {
         var iconW  = MetricsComponent.ICON_W * LayoutUtils.getIconScale(dc);
         var gap    = LayoutUtils.scale(dc, MetricsComponent.TEXT_GAP);
         var gutter = LayoutUtils.scale(dc, MetricsComponent.GUTTER);
-        var w      = iconW + gap + dc.getTextWidthInPixels(text, Graphics.FONT_XTINY);
-        var h      = dc.getFontHeight(Graphics.FONT_XTINY);
+        var w      = iconW + gap + dc.getTextWidthInPixels(text, FontUtils.getSmall());
+        var h      = dc.getFontHeight(FontUtils.getSmall());
         var x;
         if (side == MetricsComponent.SIDE_LEFT) {
             x = cx - gutter - w;
@@ -65,6 +66,12 @@ class LayoutProbe {
         var w = dc.getTextWidthInPixels(text, font);
         var h = dc.getFontHeight(font);
         return [width / 2 - w / 2, height / 2 + LayoutUtils.scale(dc, row) - h / 2, w, h];
+    }
+
+    // True when two boxes [x, y, w, h] share any pixel. Inputs: the two boxes.
+    static function boxesOverlap(a as Array<Number>, b as Array<Number>) as Boolean {
+        return a[0] < b[0] + b[2] && b[0] < a[0] + a[2]
+            && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
     }
 
     // Box around one side gauge (arc plus pen width). Input: -1 left, 1 right.
@@ -131,9 +138,9 @@ function everyElementIsOnScreen(logger as Test.Logger) as Boolean {
     p.assertOnScreen(logger, "temperature",
         p.sideItemBox(MetricsComponent.ROW_UPPER2, left, LayoutProbe.SAMPLE_TEMP));
     p.assertOnScreen(logger, "time",
-        p.centredTextBox(0, Graphics.FONT_NUMBER_MEDIUM, LayoutProbe.SAMPLE_TIME));
+        p.centredTextBox(0, FontUtils.getTime(), LayoutProbe.SAMPLE_TIME));
     p.assertOnScreen(logger, "date",
-        p.centredTextBox(MetricsComponent.ROW_DATE, Graphics.FONT_XTINY,
+        p.centredTextBox(MetricsComponent.ROW_DATE, FontUtils.getSmall(),
             LayoutProbe.SAMPLE_DATE));
     p.assertOnScreen(logger, "hrGauge", p.gaugeBox(-1));
     p.assertOnScreen(logger, "bbGauge", p.gaugeBox(1));
@@ -149,9 +156,11 @@ function everyElementIsOnScreen(logger as Test.Logger) as Boolean {
 function rowsDoNotOverlap(logger as Test.Logger) as Boolean {
     var p    = new LayoutProbe();
     var dc   = p.dc;
-    // Digits fill about 60% of a number font's line height.
-    var halfDigits = dc.getFontHeight(Graphics.FONT_NUMBER_MEDIUM) * 3 / 10;
-    var halfRow    = dc.getFontHeight(Graphics.FONT_XTINY) / 2;
+    // Digits fill about 60% of a built-in number font's line height; the Rajdhani time
+    // font's line box is tight around the digits.
+    var timeHeight = dc.getFontHeight(FontUtils.getTime());
+    var halfDigits = FontUtils.isCustomTime() ? timeHeight / 2 : timeHeight * 3 / 10;
+    var halfRow    = dc.getFontHeight(FontUtils.getSmall()) / 2;
     var upper2 = -LayoutUtils.scale(dc, MetricsComponent.ROW_UPPER2);
     var date   = LayoutUtils.scale(dc, MetricsComponent.ROW_DATE);
     logger.debug("time half-height " + halfDigits + ", row above at " + upper2
@@ -164,10 +173,64 @@ function rowsDoNotOverlap(logger as Test.Logger) as Boolean {
 
     var clip = MetricsComponent.getHeartRateClip(dc);
     Test.assertMessage(clip[2] >= dc.getTextWidthInPixels(LayoutProbe.SAMPLE_GAUGE,
-        Graphics.FONT_XTINY), "heart rate clip narrower than 3 digits");
+        FontUtils.getSmall()), "heart rate clip narrower than 3 digits");
     var gaugeIconX = LayoutUtils.scale(dc, MetricsComponent.GAUGE_ICON_X);
     Test.assertMessage(clip[0] + clip[2] <= p.width / 2
         - LayoutUtils.scale(dc, MetricsComponent.COL_X) + gaugeIconX,
         "heart rate clip reaches the gauge icon");
+    return true;
+}
+
+// The Rajdhani fonts built for this screen size load (resources-fonts/ via monkey.jungle).
+(:test)
+function rajdhaniFontsLoad(logger as Test.Logger) as Boolean {
+    var p = new LayoutProbe();
+    logger.debug("small font height " + p.dc.getFontHeight(FontUtils.getSmall())
+        + ", time font height " + p.dc.getFontHeight(FontUtils.getTime()));
+    Test.assertMessage(FontUtils.isCustomTime(), "Rajdhani fonts did not load");
+    return true;
+}
+
+// No two texts of the default layout touch: the time against the rows above and below
+// and the seconds, and every row against its neighbours, with the widest sample texts.
+(:test)
+function textsDoNotOverlap(logger as Test.Logger) as Boolean {
+    var p = new LayoutProbe();
+    var left   = MetricsComponent.SIDE_LEFT;
+    var right  = MetricsComponent.SIDE_RIGHT;
+    var center = MetricsComponent.SIDE_CENTER;
+    var digitsH = p.dc.getFontHeight(FontUtils.getTime());
+    var timeBox = p.centredTextBox(0, FontUtils.getTime(), LayoutProbe.SAMPLE_TIME);
+    if (!FontUtils.isCustomTime()) {
+        // Built-in number fonts: the digits fill the middle 60% of the line box.
+        digitsH = digitsH * 6 / 10;
+        timeBox = [timeBox[0], -digitsH / 2 + p.height / 2, timeBox[2], digitsH];
+    }
+    var boxes = [
+        ["time", timeBox],
+        ["battery", p.sideItemBox(MetricsComponent.ROW_TOP, center, "100")],
+        ["field1", p.sideItemBox(MetricsComponent.ROW_UPPER1, left, LayoutProbe.SAMPLE_FIELD)],
+        ["temperature",
+            p.sideItemBox(MetricsComponent.ROW_UPPER2, left, LayoutProbe.SAMPLE_TEMP)],
+        ["date", p.centredTextBox(MetricsComponent.ROW_DATE, FontUtils.getSmall(),
+            LayoutProbe.SAMPLE_DATE)],
+        ["seconds", TimeComponent.getSecondsClip(p.dc)],
+        ["heartRate", MetricsComponent.getHeartRateClip(p.dc)],
+        ["field4", p.sideItemBox(MetricsComponent.ROW_BOTTOM, center, LayoutProbe.SAMPLE_CITY)]
+    ];
+    if (p.subscreen == null) {
+        boxes.add(["field2",
+            p.sideItemBox(MetricsComponent.ROW_UPPER1, right, LayoutProbe.SAMPLE_FIELD)]);
+        boxes.add(["field3",
+            p.sideItemBox(MetricsComponent.ROW_UPPER2, right, LayoutProbe.SAMPLE_FIELD)]);
+    }
+    for (var i = 0; i < boxes.size(); i++) {
+        for (var j = i + 1; j < boxes.size(); j++) {
+            var a = boxes[i] as Array;
+            var b = boxes[j] as Array;
+            Test.assertMessage(!LayoutProbe.boxesOverlap(a[1] as Array<Number>, b[1] as Array<Number>),
+                (a[0] as String) + " overlaps " + (b[0] as String));
+        }
+    }
     return true;
 }

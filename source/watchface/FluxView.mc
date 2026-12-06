@@ -29,6 +29,7 @@ class FluxView extends WatchUi.WatchFace {
     // Called once when the watch face is loaded. Allocate all resources here.
     // CLAUDE.md Section 4.1: allocate in onShow/onLayout, never in onUpdate.
     function onLayout(dc as Dc) as Void {
+        FontUtils.load();
         _settings       = new SettingsManager();
         _sensorCache    = new SensorCache();
         _weatherFetcher = new WeatherFetcher(_settings as SettingsManager);
@@ -47,6 +48,7 @@ class FluxView extends WatchUi.WatchFace {
 
     // Called when the watch face becomes visible.
     function onShow() as Void {
+        FontUtils.load();
         (_sensorCache as SensorCache).refresh();
     }
 
@@ -101,6 +103,7 @@ class FluxView extends WatchUi.WatchFace {
     // CLAUDE.md Section 4.3: always release in onHide.
     function onHide() as Void {
         (_staticLayer as StaticLayer).release();
+        FontUtils.release();
     }
 
     // Called by FluxApp when phone/watch settings change.
