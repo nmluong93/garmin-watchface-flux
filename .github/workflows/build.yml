@@ -245,30 +245,35 @@ jobs:
       - name: Pull Connect IQ tester image
         run: docker pull ghcr.io/matco/connectiq-tester:latest
 
+      - name: Add screenshot tools to the image (once for every face)
+        run: |
+          docker run --name ciq-tools --entrypoint /bin/bash ghcr.io/matco/connectiq-tester:latest \
+            -c "(apt-get update -qq && apt-get install -y -qq --no-install-recommends x11-apps imagemagick >/dev/null) || true"
+          docker commit ciq-tools ciq-tester-tools
+          docker rm ciq-tools
+
       - name: Run unit, layout and smoke tests of every face in the simulator
+        # Each face gets a fresh container (fresh simulator and display), one after another.
         env:
           FACES: ${{ join(fromJSON(needs.devices.outputs.faces), ' ') }}
           DEVICE_ID: ${{ matrix.device.id }}
         run: |
-          docker run --rm \
-            -v "$PWD:/app" -w /app -e FACES -e DEVICE_ID \
-            --entrypoint /bin/bash \
-            ghcr.io/matco/connectiq-tester:latest \
-            -c '(apt-get update -qq && apt-get install -y -qq --no-install-recommends x11-apps imagemagick >/dev/null) || true
-                status=0
-                for face in $FACES; do
-                  echo "::group::Face: $face on $DEVICE_ID"
-                  SIM_OUT_DIR="bin/sim-results/$face" scripts/ci/run-simulator-tests.sh "$DEVICE_ID" "$face"
-                  result=$?
-                  echo "::endgroup::"
-                  if [ $result -ne 0 ]; then
-                    echo "::error::Simulator tests failed: $face on $DEVICE_ID (open the \"Face: $face\" group above)"
-                    status=1
-                  else
-                    echo "Simulator tests passed: $face on $DEVICE_ID"
-                  fi
-                done
-                exit $status'
+          status=0
+          for face in $FACES; do
+            echo "::group::Face: $face on $DEVICE_ID"
+            result=0
+            docker run --rm -v "$PWD:/app" -w /app -e SIM_OUT_DIR="bin/sim-results/$face" \
+              --entrypoint /bin/bash ciq-tester-tools \
+              scripts/ci/run-simulator-tests.sh "$DEVICE_ID" "$face" || result=$?
+            echo "::endgroup::"
+            if [ $result -ne 0 ]; then
+              echo "::error::Simulator tests failed: $face on $DEVICE_ID (open the \"Face: $face\" group above)"
+              status=1
+            else
+              echo "Simulator tests passed: $face on $DEVICE_ID"
+            fi
+          done
+          exit $status
 
       - name: Summarize simulator results
         if: always()
