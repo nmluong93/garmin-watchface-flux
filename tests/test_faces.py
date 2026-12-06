@@ -131,3 +131,13 @@ def test_face_class_names_are_unique_within_the_face(face):
         for c in re.findall(r"^\s*class\s+(\w+)", _read(path), re.M):
             assert c not in seen, f"class {c} in {path} and {seen[c]}"
             seen[c] = path
+
+
+@pytest.mark.parametrize("face", faces())
+def test_face_defines_every_shared_setting_key(face):
+    """SettingsManager (shared) reads every key; a key the app lacks crashes on the watch."""
+    manager = _read(os.path.join(ROOT, "source", "settings", "SettingsManager.mc"))
+    keys = set(re.findall(r'KEY_\w+\s*=\s*"(\w+)"', manager))
+    props = _read(os.path.join(face_dir(face), "resources", "settings", "properties.xml"))
+    defined = set(re.findall(r'<property id="(\w+)"', props))
+    assert keys <= defined, f"faces/{face} properties.xml lacks {sorted(keys - defined)}"
