@@ -24,35 +24,4 @@ class WeatherComponent {
             MetricsComponent.SIDE_LEFT,
             FieldFormatter.conditionIcon(snapshot.garminCondition), tempStr);
     }
-
-    // -------------------------------------------------------------------------
-    // Private
-    // -------------------------------------------------------------------------
-
-    // Map Open-Meteo WMO condition codes to simple ASCII icons.
-    // Using numeric codes since not all Garmin Weather.CONDITION_* constants
-    // exist on all devices. No external icon assets needed — ASCII only.
-    // FREE CONSTRAINT: No paid icon library or CDN — ASCII only.
-    // Open-Meteo WMO codes: 0=clear, 1-3=partly cloudy, 45/48=fog,
-    // 51-55=drizzle, 61-67=rain, 71-77=snow, 80-82=showers, 95-99=thunderstorm
-    private function _conditionIcon(condition as Number) as String {
-        if (condition == 0) {
-            return "Sun";
-        } else if (condition <= 3) {
-            return "Cld";
-        } else if (condition == 45 || condition == 48) {
-            return "Fog";
-        } else if (condition >= 51 && condition <= 55) {
-            return "Dri";
-        } else if (condition >= 61 && condition <= 67) {
-            return "Rn";
-        } else if (condition >= 71 && condition <= 77) {
-            return "Sno";
-        } else if (condition >= 80 && condition <= 82) {
-            return "Shwr";
-        } else if (condition >= 95) {
-            return "Thr";
-        }
-        return "~";
-    }
 }

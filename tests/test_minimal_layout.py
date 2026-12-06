@@ -86,11 +86,9 @@ def _fit(font, text, max_w):
     return text
 
 
-# Every caption FieldFormatter.getFieldLabel can return.
-_FORMATTER = open(os.path.join(ROOT, "source", "data", "FieldFormatter.mc"),
-                  encoding="utf-8").read()
-LABELS = re.findall(r'return "([A-Z0-9 ]+)";',
-                    re.search(r"function getFieldLabel.*?\n    }", _FORMATTER, re.S).group(0))
+# Every caption MinimalCaptions.get can return.
+LABELS = re.findall(r'return "([A-Z0-9 ]+)";', open(
+    os.path.join(face_dir("minimal"), "source", "MinimalCaptions.mc"), encoding="utf-8").read())
 
 
 def _ticks(w, h, size, sub, short_bottom):

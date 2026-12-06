@@ -141,11 +141,11 @@ class MinimalLayoutProbe {
         return boxes;
     }
 
-    // The widest caption FieldFormatter.getFieldLabel returns in this font.
+    // The widest caption MinimalCaptions.get returns in this font.
     function widestCaption(font as Graphics.FontType) as String {
         var widest = "";
         for (var i = 0; i < ALL_FIELD_IDS.size(); i++) {
-            var caption = FieldFormatter.getFieldLabel(ALL_FIELD_IDS[i]);
+            var caption = MinimalCaptions.get(ALL_FIELD_IDS[i]);
             if (dc.getTextWidthInPixels(caption, font) > dc.getTextWidthInPixels(widest, font)) {
                 widest = caption;
             }

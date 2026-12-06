@@ -1,6 +1,6 @@
 // Purpose: Stateless renderer for the Minimal face's stats pill — data fields 1 | 2 | 3
-// (heart rate | steps | battery by default) with their captions below. Values and
-// captions come from the shared FieldFormatter, so every Flux data field works here.
+// (heart rate | steps | battery by default) with their captions below. Values come from
+// the shared FieldFormatter, so every Flux data field works here.
 // CLAUDE.md ref: Section 2.1 — receives the SensorSnapshot, draws, returns. No state.
 
 import Toybox.Graphics;
@@ -40,7 +40,7 @@ class MinimalStatsPill {
         var center = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
         for (var cell = 0; cell < 3; cell++) {
             drawCell(dc, snapshot, settings, subscreen, cell);
-            var caption = fitText(dc, FieldFormatter.getFieldLabel(getField(settings, cell)),
+            var caption = fitText(dc, MinimalCaptions.get(getField(settings, cell)),
                 FontUtils.getLabel(), MinimalLayout.getCaptionMaxWidth(dc, subscreen, cell));
             dc.setColor(MinimalLayout.COLOR_LABEL, Graphics.COLOR_TRANSPARENT);
             dc.drawText(cx + (cell - 1) * cellX, labelY, FontUtils.getLabel(), caption, center);

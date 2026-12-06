@@ -80,7 +80,7 @@ source/  (shared by every store app)
   SensorCache     → single source of truth for all Garmin API reads
   WeatherFetcher  → loads weather from storage (pushed by phone on sync)
   SettingsManager → only place that reads/writes user settings
-  FieldFormatter  → text, icon and caption of every data field (steps "6.8k", "72%", ...)
+  FieldFormatter  → text and icon of every data field (steps "6.8k", battery "72%", ...)
 resources/settings/settings.xml → one settings page for every face (same features)
   utils/          → LayoutUtils (208 px design scaling), FontUtils, DrawUtils, MathUtils
 
@@ -91,7 +91,7 @@ faces/flux/     (store app "Flux")
                └── WeatherComponent
 faces/minimal/  (store app "Flux Minimal")
   MinimalFace → MinimalTickRing (cached) + MinimalTimeBlock + MinimalStatsPill
-                + MinimalIconText (weather, bottom field)
+                + MinimalIconText (weather, bottom field) + MinimalCaptions
 ```
 
 **Key design decisions:**
