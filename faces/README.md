@@ -83,5 +83,5 @@ in `BaseFace` reaches every face, and a new face changes no shared file.
    `python3 scripts/fonts/make-fonts.py`.
 4. Design in 208 px units (Forerunner 55) and scale with `LayoutUtils.scale`.
 5. Run `pytest tests/`, open a PR: CI builds, tests and screenshots the new face on every
-   screen size (`Simulator Tests (<new>, …)`, `UI Gallery (<new>, …)`) and the release
-   workflow packages it as `<new>-<version>.iq`.
+   screen size (in every `Simulator Tests (<watch>)` job, `UI Gallery (<new>, …)`,
+   `Build PRG (<new>)`) and the release workflow packages it as `<new>-<version>.iq`.

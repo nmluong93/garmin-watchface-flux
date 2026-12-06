@@ -6,6 +6,12 @@ on:
   pull_request:
     branches: [main]
 
+# A new push to a PR cancels that PR's older, still-running check (its result is moot).
+# Pushes to main always run to the end.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   # -------------------------------------------------------------------------
   # Job 1: Python test suite — logic, formatting, architecture conformance
@@ -170,10 +176,16 @@ jobs:
   # -------------------------------------------------------------------------
   # Job 3: Pick the simulator test watches — one per screen size and shape,
   # marked "simulatorTest": true in supported-devices.json — and the faces (store apps).
+  # On a pull request only the faces it can affect are tested and built: a change in
+  # faces/<face>/ only affects that face; anything else (shared source/, scripts,
+  # devices, CI) affects every face. Pushes to main always test every face.
   # -------------------------------------------------------------------------
   devices:
     runs-on: ubuntu-latest
     name: Pick simulator test watches
+    permissions:
+      contents: read
+      pull-requests: read
     outputs:
       matrix: ${{ steps.pick.outputs.matrix }}
       faces: ${{ steps.pick.outputs.faces }}
@@ -183,12 +195,21 @@ jobs:
 
       - name: Read supported-devices.json
         id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           matrix=$(python3 scripts/ci/list-devices.py --matrix supported-devices.json)
           echo "$matrix"
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
-          faces=$(python3 scripts/ci/list-devices.py --faces)
-          echo "$faces"
+          echo "All faces: $(python3 scripts/ci/list-devices.py --faces)"
+          if [[ -n "$PR_NUMBER" ]] && gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files?per_page=100" \
+                --paginate --jq '.[].filename' > changed-files.txt; then
+            faces=$(python3 scripts/ci/list-devices.py --changed-faces < changed-files.txt)
+          else
+            faces=$(python3 scripts/ci/list-devices.py --faces)
+          fi
+          echo "Faces to test: $faces"
           echo "faces=$faces" >> "$GITHUB_OUTPUT"
 
   # -------------------------------------------------------------------------
@@ -203,16 +224,18 @@ jobs:
   #     (LayoutTest.mc fails when anything falls off this screen or overlaps)
   #   - Smoke test: launches the watch face, fails on any runtime error, and
   #     saves a screenshot of this watch
+  # One job per watch tests every face in turn: the image pull and package install
+  # (~70 s) happen once per watch, and the ~16 jobs fit in one wave of GitHub's
+  # 20 concurrent jobs next to the Build PRG jobs.
   # -------------------------------------------------------------------------
   simulator:
     runs-on: ubuntu-latest
-    name: Simulator Tests (${{ matrix.face }}, ${{ matrix.device.name }})
+    name: Simulator Tests (${{ matrix.device.name }})
     needs: [test, lint, devices]
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        face: ${{ fromJSON(needs.devices.outputs.faces) }}
         device: ${{ fromJSON(needs.devices.outputs.matrix) }}
 
     steps:
@@ -222,28 +245,46 @@ jobs:
       - name: Pull Connect IQ tester image
         run: docker pull ghcr.io/matco/connectiq-tester:latest
 
-      - name: Run unit, layout and smoke tests in the simulator
+      - name: Run unit, layout and smoke tests of every face in the simulator
+        env:
+          FACES: ${{ join(fromJSON(needs.devices.outputs.faces), ' ') }}
+          DEVICE_ID: ${{ matrix.device.id }}
         run: |
           docker run --rm \
-            -v "$PWD:/app" -w /app \
+            -v "$PWD:/app" -w /app -e FACES -e DEVICE_ID \
             --entrypoint /bin/bash \
             ghcr.io/matco/connectiq-tester:latest \
-            -c "(apt-get update -qq && apt-get install -y -qq --no-install-recommends x11-apps imagemagick >/dev/null) || true; \
-                scripts/ci/run-simulator-tests.sh ${{ matrix.device.id }} ${{ matrix.face }}"
+            -c '(apt-get update -qq && apt-get install -y -qq --no-install-recommends x11-apps imagemagick >/dev/null) || true
+                status=0
+                for face in $FACES; do
+                  echo "::group::Face: $face on $DEVICE_ID"
+                  SIM_OUT_DIR="bin/sim-results/$face" scripts/ci/run-simulator-tests.sh "$DEVICE_ID" "$face"
+                  result=$?
+                  echo "::endgroup::"
+                  if [ $result -ne 0 ]; then
+                    echo "::error::Simulator tests failed: $face on $DEVICE_ID (open the \"Face: $face\" group above)"
+                    status=1
+                  else
+                    echo "Simulator tests passed: $face on $DEVICE_ID"
+                  fi
+                done
+                exit $status'
 
       - name: Summarize simulator results
         if: always()
+        env:
+          FACES: ${{ join(fromJSON(needs.devices.outputs.faces), ' ') }}
         run: |
-          {
-            echo "### Simulator: ${{ matrix.face }} on ${{ matrix.device.name }} (${{ matrix.device.screen }})"
-            cat bin/sim-results/summary.md 2>/dev/null || echo "No results (job failed early)"
-          } >> "$GITHUB_STEP_SUMMARY"
+          for face in $FACES; do
+            echo "### Simulator: $face on ${{ matrix.device.name }} (${{ matrix.device.screen }})"
+            cat "bin/sim-results/$face/summary.md" 2>/dev/null || echo "No results (job failed early)"
+          done >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload simulator results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: simulator-results-${{ matrix.face }}-${{ matrix.device.id }}
+          name: simulator-results-${{ matrix.device.id }}
           path: bin/sim-results/
           retention-days: 14
 
@@ -267,7 +308,7 @@ jobs:
       - name: Download simulator screenshots
         uses: actions/download-artifact@v4
         with:
-          pattern: simulator-results-${{ matrix.face }}-*
+          pattern: simulator-results-*
           path: bin/sim-all
 
       - name: Build the gallery
@@ -275,7 +316,7 @@ jobs:
           docker run --rm -v "$PWD:/app" -w /app --entrypoint /bin/bash \
             ghcr.io/matco/connectiq-tester:latest \
             -c "(apt-get update -qq && apt-get install -y -qq --no-install-recommends imagemagick fonts-dejavu-core >/dev/null) || true; \
-                scripts/ci/make-gallery.sh bin/sim-all supported-devices.json bin/ui-gallery-${{ matrix.face }}.png simulator-results-${{ matrix.face }}-"
+                scripts/ci/make-gallery.sh bin/sim-all supported-devices.json bin/ui-gallery-${{ matrix.face }}.png simulator-results- ${{ matrix.face }}"
           echo "::group::ui-gallery-${{ matrix.face }}.png (base64)"
           base64 -w0 bin/ui-gallery-${{ matrix.face }}.png; echo
           echo "::endgroup::"
@@ -290,14 +331,22 @@ jobs:
 
   # -------------------------------------------------------------------------
   # Job 6: Build the store package (.iq) of every face for every supported watch and
-  # the Forerunner 55 sideload files (.prg), in the container with Garmin's official
+  # the Forerunner 55 sideload file (.prg), in the container with Garmin's official
   # device files. Signed with a throwaway key: this only checks that it builds
   # (the Release workflow signs with the real key).
+  # One job per face, running next to the simulator tests (not after them): the
+  # store build compiles each face for ~200 watches (~3 min). The beta .iq is the
+  # same code under another app id, so it is built by the Release workflow only.
+  # Merge only when every job, simulator tests included, is green (CLAUDE.md 8.7).
   # -------------------------------------------------------------------------
   build-prg:
     runs-on: ubuntu-latest
-    name: Build PRG
-    needs: [test, lint, simulator]   # only build if tests, lint and simulator pass
+    name: Build PRG (${{ matrix.face }})
+    needs: [test, lint, devices]
+    strategy:
+      fail-fast: false
+      matrix:
+        face: ${{ fromJSON(needs.devices.outputs.faces) }}
 
     steps:
       - name: Checkout
@@ -309,24 +358,17 @@ jobs:
           openssl pkcs8 -topk8 -inform PEM -outform DER \
             -in developer_key.pem -out developer_key.der -nocrypt
 
-      - name: Build the store packages and the FR55 sideload files
+      - name: Build the store package and the FR55 sideload file
         run: |
-          docker run --rm -v "$PWD:/app" -w /app --entrypoint /bin/bash \
-            ghcr.io/matco/connectiq-tester:latest \
-            -c "scripts/ci/package-store.sh developer_key.der bin/store"
+          docker run --rm -v "$PWD:/app" -w /app -e PACKAGE_PARTS=store \
+            --entrypoint /bin/bash ghcr.io/matco/connectiq-tester:latest \
+            -c "scripts/ci/package-store.sh developer_key.der bin/store '' ${{ matrix.face }}"
 
-      - name: Upload PRG artifact (Flux)
+      - name: Upload PRG artifact
         uses: actions/upload-artifact@v4
         with:
-          name: flux-fr55-prg
-          path: bin/store/flux-fr55.prg
-          retention-days: 30
-
-      - name: Upload PRG artifact (Flux Minimal)
-        uses: actions/upload-artifact@v4
-        with:
-          name: minimal-fr55-prg
-          path: bin/store/minimal-fr55.prg
+          name: ${{ matrix.face }}-fr55-prg
+          path: bin/store/${{ matrix.face }}-fr55.prg
           retention-days: 30
 
       - name: Clean up signing key

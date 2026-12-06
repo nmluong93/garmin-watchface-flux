@@ -18,9 +18,15 @@ permissions:
   contents: write         # create the GitHub Release
 
 jobs:
-  release:
+  # Version, signing-key check and the build matrix (~10 s). The test suite and the
+  # package builds run in parallel after it; the release is created when all pass.
+  prepare:
     runs-on: ubuntu-latest
-    name: Package and release (Forerunner 55)
+    name: Work out version
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+      tag: ${{ steps.ver.outputs.tag }}
+      parts: ${{ steps.parts.outputs.parts }}
     env:
       # Base64 of the DER signing key. Every store upload of this app must be signed
       # with the same key, so it lives in a repository secret.
@@ -50,36 +56,95 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
 
+      - name: List the packages to build
+        id: parts
+        run: |
+          parts=$(python3 scripts/ci/list-devices.py --package-parts)
+          echo "$parts"
+          echo "parts=$parts" >> "$GITHUB_OUTPUT"
+
+  test:
+    runs-on: ubuntu-latest
+    name: Test suite
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: requirements-dev.txt
 
       - name: Run test suite
         run: |
           pip install -q -r requirements-dev.txt
           pytest -q tests/
 
-      - name: Build store package (.iq) and sideload file (.prg)
-        # Garmin's official fr55 device files are in this container; the store only
+  # One job per face and package: the store .iq + FR55 .prg of every face, and the beta
+  # .iq of every face with a beta app id. Each compiles the face for ~200 watches
+  # (~3 min); in parallel the release takes about as long as one of them.
+  package:
+    runs-on: ubuntu-latest
+    name: Package ${{ matrix.face }} (${{ matrix.part }})
+    needs: prepare
+    strategy:
+      matrix:
+        include: ${{ fromJSON(needs.prepare.outputs.parts) }}
+    env:
+      CIQ_DEVELOPER_KEY: ${{ secrets.CIQ_DEVELOPER_KEY }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build ${{ matrix.part }} package
+        # Garmin's official device files are in this container; the store only
         # accepts official product ids. FREE CONSTRAINT: public image, no account.
         run: |
           echo "$CIQ_DEVELOPER_KEY" | base64 -d > store_key.der
-          docker run --rm -v "$PWD:/app" -w /app --entrypoint /bin/bash \
-            ghcr.io/matco/connectiq-tester:latest \
-            -c "scripts/ci/package-store.sh store_key.der bin ${{ steps.ver.outputs.version }}"
+          docker run --rm -v "$PWD:/app" -w /app -e PACKAGE_PARTS=${{ matrix.part }} \
+            --entrypoint /bin/bash ghcr.io/matco/connectiq-tester:latest \
+            -c "scripts/ci/package-store.sh store_key.der bin ${{ needs.prepare.outputs.version }} ${{ matrix.face }}"
           ls -la bin/
+
+      - name: Upload package
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.face }}-${{ matrix.part }}
+          path: |
+            bin/*.iq
+            bin/*.prg
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Clean up signing key
+        if: always()
+        run: rm -f store_key.der
+
+  release:
+    runs-on: ubuntu-latest
+    name: Create GitHub Release
+    needs: [prepare, test, package]
+
+    steps:
+      - name: Download packages
+        uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          path: bin
+          merge-multiple: true
 
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="${{ steps.ver.outputs.tag }}"
+          ls -la bin/
+          TAG="${{ needs.prepare.outputs.tag }}"
           NOTES="One .iq per watch face (flux = Flux, minimal = Flux Minimal). Upload each to its Connect IQ store app (docs/RELEASING.md).
           The .prg file can be copied straight to the watch over USB (GARMIN/APPS)."
           gh release create "$TAG" bin/*.iq bin/*.prg \
+            --repo "$GITHUB_REPOSITORY" \
             --title "Flux $TAG" --notes "$NOTES" --target "$GITHUB_SHA"
-
-      - name: Clean up signing key
-        if: always()
-        run: rm -f store_key.der

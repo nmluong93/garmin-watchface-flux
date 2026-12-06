@@ -335,13 +335,15 @@ Every new feature, fix, or refactor follows this flow. No exceptions, including 
 2. **Run the fast checks locally** before pushing: `pytest tests/` (includes the
    FR55 compatibility test, `tests/test_fr55_compat.py`).
 3. **Push the branch and open a pull request into `main`.** The PR triggers the
-   `Build Check` workflow, including **Simulator Tests (<face>, <watch>)**: unit tests,
+   `Build Check` workflow, including **Simulator Tests (<watch>)**: unit tests,
    layout tests (`faces/<face>/source/tests/*.mc`) and a smoke launch with a screenshot,
-   for every face, on Garmin's official device profile of one watch per screen size and
-   shape (`simulatorTest` in `supported-devices.json`, e.g. Forerunner 55).
+   for every face (one after another in the watch's job), on Garmin's official device
+   profile of one watch per screen size and shape (`simulatorTest` in
+   `supported-devices.json`, e.g. Forerunner 55). On a PR only the faces it can affect
+   run: a change inside `faces/<face>/` tests that face; any other change tests every face.
    **UI Gallery (<face>, …)** combines each face's screenshots.
 4. **Merge only when every CI job is green on the PR's latest commit**: Test Suite,
-   Architecture Lint, every **Simulator Tests (…)** job, and Build PRG.
+   Architecture Lint, every **Simulator Tests (…)** job, and every **Build PRG (<face>)**.
    - A failing simulator job (Symbol Not Found, Out Of Memory, unhandled exception,
      failed `(:test)`) blocks the merge. Fix it on the branch and push again.
    - Never skip, disable, or weaken a test to get green.

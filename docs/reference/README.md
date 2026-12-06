@@ -4,7 +4,7 @@
 (208x208 MIP screen), cropped and straightened from a photo of the watch.
 
 Every CI run of **Simulator Tests (Forerunner 55)** puts it next to the simulator
-screenshot in `simulator-comparison.png` (artifact `simulator-results-fr55`), so you can
+screenshot in `simulator-comparison.png` (artifact `simulator-results-fr55`, folder `<face>/`), so you can
 check a layout change against the target without a watch.
 
 What the reference shows (values are live data, not fixed):

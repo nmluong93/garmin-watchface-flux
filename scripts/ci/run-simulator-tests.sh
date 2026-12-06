@@ -10,7 +10,8 @@
 # Usage: run-simulator-tests.sh [device-id] [face]
 #   device-id  default fr55, the Forerunner 55
 #   face       a folder in faces/ (one store app each), default flux
-# Results (logs + screenshot) are written to bin/sim-results/ in the repository.
+# Results (logs + screenshot) are written to bin/sim-results/ in the repository, or to
+# $SIM_OUT_DIR when set (CI tests every face on a watch in one container, one folder each).
 
 set -uo pipefail
 
@@ -18,7 +19,7 @@ DEVICE_ID=${1:-fr55}
 FACE=${2:-flux}
 SMOKE_SECONDS=${SMOKE_SECONDS:-20}
 REPO_DIR=$(pwd)
-OUT_DIR="$REPO_DIR/bin/sim-results"
+OUT_DIR=$(realpath -m "${SIM_OUT_DIR:-$REPO_DIR/bin/sim-results}")
 WORK_DIR=/tmp/flux-sim
 FACE_DIR="faces/$FACE"
 JUNGLE="$FACE_DIR/monkey.jungle"
@@ -67,6 +68,9 @@ fi
 
 echo "== Start simulator"
 export DISPLAY=:99
+# A previous run in this container (another face) may have left its simulator or display.
+pkill -x simulator 2>/dev/null; pkill -x Xvfb 2>/dev/null; sleep 1
+rm -f /tmp/.X99-lock /tmp/.X11-unix/X99
 Xvfb "$DISPLAY" -screen 0 1280x1024x24 >/dev/null 2>&1 &
 XVFB_PID=$!
 sleep 2

@@ -106,8 +106,8 @@ def test_ci_matrix_comes_from_supported_devices():
     assert fr55["name"] == "Forerunner 55"   # job name "Simulator Tests (Forerunner 55)"
     workflow = _read(".github", "workflows", "build.yml")
     assert "list-devices.py --matrix supported-devices.json" in workflow
-    assert "Simulator Tests (${{ matrix.face }}, ${{ matrix.device.name }})" in workflow
-    assert "run-simulator-tests.sh ${{ matrix.device.id }} ${{ matrix.face }}" in workflow
+    assert "Simulator Tests (${{ matrix.device.name }})" in workflow
+    assert 'run-simulator-tests.sh "$DEVICE_ID" "$face"' in workflow
     assert "pull_request:" in workflow
 
 
@@ -118,6 +118,44 @@ def test_ci_runs_every_face():
     workflow = _read(".github", "workflows", "build.yml")
     assert "list-devices.py --faces" in workflow
     assert "face: ${{ fromJSON(needs.devices.outputs.faces) }}" in workflow
+    # Every simulator job tests every face picked for this run, one after another.
+    assert "FACES: ${{ join(fromJSON(needs.devices.outputs.faces), ' ') }}" in workflow
+    assert "for face in $FACES; do" in workflow
+
+
+def _changed_faces(paths):
+    out = subprocess.run([sys.executable, SCRIPT, "--changed-faces"], input="\n".join(paths),
+                         capture_output=True, text=True, check=True).stdout
+    return json.loads(out)
+
+
+def test_pr_ci_tests_only_the_faces_a_change_affects():
+    every = faces()
+    some = every[0]
+    assert _changed_faces([f"faces/{some}/source/A.mc"]) == [some]
+    assert _changed_faces([f"faces/{some}/source/A.mc", "README.md"]) == [some]
+    # Shared code, scripts, devices or CI changes affect every face.
+    assert _changed_faces([f"faces/{some}/source/A.mc", "source/data/SensorCache.mc"]) == every
+    assert _changed_faces(["supported-devices.json"]) == every
+    assert _changed_faces([".github/workflows/build.yml"]) == every
+    # Never an empty run.
+    assert _changed_faces(["README.md"]) == every
+    assert _changed_faces([]) == every
+    workflow = _read(".github", "workflows", "build.yml")
+    assert "list-devices.py --changed-faces" in workflow
+
+
+def test_release_packages_every_face_in_parallel():
+    out = subprocess.run([sys.executable, SCRIPT, "--package-parts"],
+                         capture_output=True, text=True, check=True).stdout
+    parts = json.loads(out)
+    assert sorted({p["face"] for p in parts if p["part"] == "store"}) == faces()
+    for face in faces():
+        beta = os.path.isfile(os.path.join(ROOT, "faces", face, "beta-app-id.txt"))
+        assert ({"face": face, "part": "beta"} in parts) == beta
+    workflow = _read(".github", "workflows", "release.yml")
+    assert "list-devices.py --package-parts" in workflow
+    assert "PACKAGE_PARTS=${{ matrix.part }}" in workflow
 
 
 def test_supported_mode_keeps_simulator_picks(tmp_path):
