@@ -111,7 +111,8 @@ These are **non-negotiable**. Any code that violates these will be rejected.
   `LayoutUtils.scale(dc, value)`; icons zoom with `LayoutUtils.getIconScale(dc)`
 - ✅ Adding a watch: regenerate `supported-devices.json` with
   `scripts/ci/list-devices.py --supported`, then the manifest and README table
-  (`--readme`); a new screen size needs one `simulatorTest` watch
+  (`--readme`); a new screen size needs one `simulatorTest` watch, and
+  `scripts/fonts/make-fonts.py` gives it the Rajdhani fonts for its screen size
 - ❌ No raw pixel offsets like `cx + 72` — `tests/test_supported_devices.py` rejects them
 
 ### 4.3 Memory
@@ -164,7 +165,7 @@ This is a non-negotiable project constraint — not a preference.
 | **API keys** | No hardcoded keys. If a user-supplied key is optional, it goes in settings |
 | **Weather** | yr.no (no key) or Open-Meteo (no key) — never OWM OneCall 3.0+ as default |
 | **Icons** | ASCII/Unicode symbols only — no paid icon packs or CDN assets |
-| **Fonts** | Garmin built-in fonts only — no licensed typefaces |
+| **Fonts** | Garmin built-in fonts, or free SIL OFL fonts bundled as bitmap fonts (Rajdhani: `assets/fonts/`, generated into `resources-fonts/` by `scripts/fonts/make-fonts.py`) — no paid or restricted typefaces |
 | **Features** | All settings and features unlocked for all users — no paywall, no pro tier |
 | **Services** | No backend server, no subscription, no account required |
 | **SDK** | Connect IQ SDK is free — no paid tooling |
@@ -354,9 +355,11 @@ garmin-watchface-flux/
 │   └── utils/
 │       ├── DrawUtils.mc
 │       ├── LayoutUtils.mc           ← Scales the 208 px design to any screen
+│       ├── FontUtils.mc             ← Loads the Rajdhani fonts (falls back to built-in)
 │       └── MathUtils.mc
+├── assets/fonts/                    ← Rajdhani TTFs + OFL licence (font sources)
+├── resources-fonts/s<size>/         ← Generated bitmap fonts per screen size (monkey.jungle)
 ├── resources/
-│   ├── fonts/
 │   ├── drawables/
 │   │   └── launcher_icon.png
 │   ├── layouts/

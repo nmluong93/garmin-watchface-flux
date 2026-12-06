@@ -74,7 +74,7 @@ class MetricsComponent {
     static function drawSideItem(
         dc as Dc, cx as Number, y as Number, side as Number, iconId as Number, text as String
     ) as Void {
-        var font   = Graphics.FONT_XTINY;
+        var font   = FontUtils.getSmall();
         var just   = Graphics.TEXT_JUSTIFY_VCENTER;
         var gutter = LayoutUtils.scale(dc, GUTTER);
         var iconW  = ICON_W * LayoutUtils.getIconScale(dc);
@@ -122,7 +122,7 @@ class MetricsComponent {
     // under the same clip, so an overlap with the arc is repainted, never left blank.
     // Input: dc of the screen. Output: the rectangle (allocated once by FluxView.onLayout).
     static function getHeartRateClip(dc as Dc) as [Number, Number, Number, Number] {
-        var font = Graphics.FONT_XTINY;
+        var font = FontUtils.getSmall();
         var w    = dc.getTextWidthInPixels("888", font) + 2;
         var h    = dc.getFontHeight(font);
         var x    = dc.getWidth() / 2 - LayoutUtils.scale(dc, COL_X);
@@ -152,7 +152,7 @@ class MetricsComponent {
         var value = getFieldText(fieldId, snapshot, "C", 0);
         if (value == null) { return; }
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x, y, Graphics.FONT_XTINY, value as String,
+        dc.drawText(x, y, FontUtils.getSmall(), value as String,
                     Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         // Icon on the open side of the gauge, facing the centre of the screen.
         var offset = LayoutUtils.scale(dc, GAUGE_ICON_X);
