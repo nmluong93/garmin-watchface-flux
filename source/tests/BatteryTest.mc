@@ -209,3 +209,53 @@ function batteryAsleepReadsOnlyTheClock(logger as Test.Logger) as Boolean {
     Test.assertMessage(cache.getSnapshot() != snap, "wrist turn did not read the sensors");
     return true;
 }
+
+// One sleep cycle on this watch, as FluxView runs it: awake full face; asleep the
+// always-on look only on a burn-in (AMOLED) screen, else still the full face with all data
+// (MIP/LCD wrist turns do not reliably call onExitSleep); a wrist turn the full face again.
+(:test)
+function batterySleepCycleOnThisWatch(logger as Test.Logger) as Boolean {
+    var rig = new BatteryRig();
+    var burnIn = SleepPolicy.hasBurnInScreen();
+    var snap = rig.cache.getSnapshot();
+    var asleepStates = [false, true, false];
+    for (var i = 0; i < asleepStates.size(); i++) {
+        var asleep = asleepStates[i] as Boolean;
+        var aodBefore = rig.face.aodDraws;
+        var fullBefore = rig.face.dynamicDraws;
+        snap.isAlwaysOn = SleepPolicy.isAlwaysOnLook(asleep, burnIn);
+        rig.face.draw(rig.dc, snap);
+        var showedAod = rig.face.aodDraws == aodBefore + 1;
+        var showedFull = rig.face.dynamicDraws == fullBefore + 1;
+        Test.assertMessage(showedAod != showedFull, "drew both or neither look");
+        Test.assertMessage(showedAod == (asleep && burnIn),
+            "asleep=" + asleep + " burnIn=" + burnIn + " always-on=" + showedAod);
+    }
+    snap.isAlwaysOn = false;
+    return true;
+}
+
+// Asleep on a MIP/LCD watch the per-second update still follows the face's needs (seconds
+// or live heart rate); on an AMOLED watch asleep nothing runs per second.
+(:test)
+function batterySleepPartialUpdateOnThisWatch(logger as Test.Logger) as Boolean {
+    var burnIn = SleepPolicy.hasBurnInScreen();
+    var aod = SleepPolicy.isAlwaysOnLook(true, burnIn);
+    Test.assertEqual(SleepPolicy.runsPartialUpdate(aod, true), !burnIn);
+    Test.assertEqual(SleepPolicy.runsPartialUpdate(aod, false), false);
+    Test.assertEqual(SleepPolicy.runsPartialUpdate(false, true), true);
+    return true;
+}
+
+// The awake and the MIP/LCD-asleep snapshot carries real data (sensors read), never only
+// the clock: the full face never shows stale placeholders after a wrist turn.
+(:test)
+function batteryFullFaceAfterWakeReadsSensors(logger as Test.Logger) as Boolean {
+    var cache = new SensorCache();
+    cache.refresh();
+    var asleep = cache.getSnapshot();
+    cache.invalidate();                     // onExitSleep
+    cache.refresh();                        // next onUpdate
+    Test.assertMessage(cache.getSnapshot() != asleep, "wake did not re-read the sensors");
+    return true;
+}

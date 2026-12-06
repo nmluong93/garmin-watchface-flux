@@ -52,10 +52,11 @@ for the seconds and the live heart rate, and releasing memory in `onHide`. A fac
 | `getSecondsClip(dc)`, `drawSeconds(dc, snapshot)` | the seconds region and its digits |
 | `getHeartRateClips(dc)`, `isHeartRateShown(i)`, `drawHeartRate(dc, snapshot, i)` | regions that may show the live heart rate |
 
-Battery behaviour comes with it (`tests/test_battery.py`): while the watch sleeps every
-face shows the white time only and reads no sensor until a wrist turn; it is, moved every minute against burn-in, under 10% of the pixels; sensors
-are read once a minute; no per-second work when the face shows no seconds and no live
-heart rate.
+Battery behaviour comes with it (`tests/test_battery.py`): while an AMOLED watch sleeps
+every face shows the white time only and reads no sensor until a wrist turn, moved every
+minute against burn-in, under 10% of the pixels; MIP and LCD watches keep the full face
+asleep, redrawn once a minute (`SleepPolicy`); sensors are read once a minute; no
+per-second work when the face shows no seconds and no live heart rate.
 
 A face never overrides `onLayout`, `draw`, `drawPartial` or `release` (checked), so a fix
 in `BaseFace` reaches every face, and a new face changes no shared file.
