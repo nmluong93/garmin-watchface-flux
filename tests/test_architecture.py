@@ -9,7 +9,7 @@ import re
 import glob
 import pytest
 
-SOURCE_DIR = os.path.join(os.path.dirname(__file__), "..", "source")
+from mc_paths import SOURCE_DIR, all_mc_files, face_dir, face_draw_files, faces
 
 
 def _read_file(path: str) -> str:
@@ -22,7 +22,7 @@ def _source_files(pattern: str) -> list[str]:
 
 
 def _all_mc_files() -> list[str]:
-    return glob.glob(os.path.join(SOURCE_DIR, "**", "*.mc"), recursive=True)
+    return all_mc_files()
 
 
 # ---------------------------------------------------------------------------
@@ -41,8 +41,8 @@ class TestDataFlowIsolation:
     ]
 
     def test_components_dont_call_garmin_sensor_apis(self):
-        component_files = _source_files("components/*.mc")
-        assert component_files, "No component files found"
+        component_files = face_draw_files()
+        assert component_files, "No face files found"
         for path in component_files:
             src = _read_file(path)
             for pattern in self.GARMIN_SENSOR_APIS:
@@ -54,8 +54,8 @@ class TestDataFlowIsolation:
                 )
 
     def test_layers_dont_call_garmin_sensor_apis(self):
-        layer_files = _source_files("layers/*.mc")
-        assert layer_files, "No layer files found"
+        layer_files = face_draw_files()
+        assert layer_files, "No face files found"
         for path in layer_files:
             src = _read_file(path)
             for pattern in self.GARMIN_SENSOR_APIS:
@@ -280,13 +280,8 @@ class TestFolderStructure:
     REQUIRED_FILES = [
         "app/FluxApp.mc",
         "watchface/FluxView.mc",
-        "layers/StaticLayer.mc",
-        "layers/DynamicLayer.mc",
-        "components/TimeComponent.mc",
-        "components/DateComponent.mc",
-        "components/MetricsComponent.mc",
-        "components/WeatherComponent.mc",
-        "components/RingComponent.mc",
+        "watchface/FaceDesign.mc",
+        "data/FieldFormatter.mc",
         "data/SensorCache.mc",
         "data/SensorSnapshot.mc",
         "data/WeatherFetcher.mc",
@@ -310,14 +305,15 @@ class TestFolderStructure:
             f"(must be in subfolders): {[os.path.basename(f) for f in root_mc]}"
         )
 
-    def test_manifest_exists(self):
-        manifest = os.path.join(SOURCE_DIR, "..", "manifest.xml")
-        assert os.path.isfile(manifest), "manifest.xml missing from project root"
+    @pytest.mark.parametrize("face", faces())
+    def test_manifest_exists(self, face):
+        manifest = os.path.join(face_dir(face), "manifest.xml")
+        assert os.path.isfile(manifest), f"faces/{face}/manifest.xml missing"
 
-    def test_fr55_in_manifest(self):
-        """FR55 must be listed as a supported device."""
-        manifest_path = os.path.join(SOURCE_DIR, "..", "manifest.xml")
-        content = _read_file(manifest_path)
+    @pytest.mark.parametrize("face", faces())
+    def test_fr55_in_manifest(self, face):
+        """FR55 must be listed as a supported device of every store app."""
+        content = _read_file(os.path.join(face_dir(face), "manifest.xml"))
         assert '<iq:product id="fr55"/>' in content, (
-            "Forerunner 55 (official id fr55) is not listed in manifest.xml"
+            f"Forerunner 55 (official id fr55) is not listed in faces/{face}/manifest.xml"
         )

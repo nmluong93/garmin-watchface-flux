@@ -1,5 +1,6 @@
 <?xml version="1.0"?>
-<!-- Flux Watch Face — User Settings Schema -->
+<!-- User settings of every face (store app): shared, so every face has every setting. -->
+<!-- Setting titles that name a place on the screen are in each face's strings.xml. -->
 <!-- CLAUDE.md ref: Section 5 — All settings defined here. Keys match SettingsManager constants. -->
 <!-- FREE CONSTRAINT: No paid feature gates. All settings are free to all users. -->
 <settings>

@@ -23,6 +23,7 @@ class SensorCache {
     private static const SLOW_REFRESH_SEC = 10 * 60;
     private static const HR_RANGE_SEC     = 4 * 60 * 60;
     private var _slowAt       as Number      = 0;
+    private var _stale        as Boolean     = true;
     private var _hrMin        as Number      = -1;
     private var _hrMax        as Number      = -1;
     private var _sunRise      as Number      = -1;
@@ -32,9 +33,20 @@ class SensorCache {
         _snapshot = null;
     }
 
-    // Build a fresh SensorSnapshot from Garmin APIs.
-    // Called once per onUpdate() — results cached and passed to components.
+    // Build a fresh SensorSnapshot from Garmin APIs — once per minute. Called from every
+    // onUpdate(): after a wrist turn the watch calls it every second for a few seconds, and
+    // within the same minute only the seconds and live heart rate change (refreshLive), so
+    // the sensor history, weather and the snapshot allocation run once a minute.
     function refresh() as Void {
+        if (!_stale && _snapshot != null) {
+            var clock = System.getClockTime();
+            var snap = _snapshot as SensorSnapshot;
+            if (clock.min == snap.minute && clock.hour == snap.hour) {
+                refreshLive();
+                return;
+            }
+        }
+        _stale = false;
         try {
             var now      = Gregorian.info(Time.now(), Time.FORMAT_SHORT);
             var activity = ActivityMonitor.getInfo();
@@ -267,6 +279,26 @@ class SensorCache {
             }
         } catch (ex instanceof Lang.Exception) {}
         return false;
+    }
+
+    // Clock only, for the always-on look while the watch sleeps: hour, minute and second
+    // of the current snapshot, in place — no sensor read, no allocation.
+    function refreshClock() as Void {
+        if (_snapshot == null) {
+            refresh();
+            return;
+        }
+        var clock = System.getClockTime();
+        var snap = _snapshot as SensorSnapshot;
+        snap.hour   = clock.hour;
+        snap.minute = clock.min;
+        snap.second = clock.sec;
+    }
+
+    // Rebuild the whole snapshot on the next refresh(), even within the same minute (the
+    // face was shown, the user turned the wrist, settings or weather changed).
+    function invalidate() as Void {
+        _stale = true;
     }
 
     // Returns the most recently built snapshot. Never null after first refresh().

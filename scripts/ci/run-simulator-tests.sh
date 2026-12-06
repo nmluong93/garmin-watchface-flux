@@ -7,16 +7,22 @@
 #
 # Meant to run inside ghcr.io/matco/connectiq-tester, which ships the Connect IQ SDK,
 # Garmin's official device files and fonts, the simulator and Xvfb.
-# Usage: run-simulator-tests.sh [device-id]   (default: fr55, the Forerunner 55)
+# Usage: run-simulator-tests.sh [device-id] [face]
+#   device-id  default fr55, the Forerunner 55
+#   face       a folder in faces/ (one store app each), default flux
 # Results (logs + screenshot) are written to bin/sim-results/ in the repository.
 
 set -uo pipefail
 
 DEVICE_ID=${1:-fr55}
+FACE=${2:-flux}
 SMOKE_SECONDS=${SMOKE_SECONDS:-20}
 REPO_DIR=$(pwd)
 OUT_DIR="$REPO_DIR/bin/sim-results"
 WORK_DIR=/tmp/flux-sim
+FACE_DIR="faces/$FACE"
+JUNGLE="$FACE_DIR/monkey.jungle"
+MANIFEST="$FACE_DIR/manifest.xml"
 ERROR_PATTERN='Error:|Unhandled Exception|Symbol Not Found|Out Of Memory|Stack:|Failed invoking|IQ!'
 
 # The SDK and simulator look for devices/fonts under ~/.Garmin; the image installs them for root.
@@ -25,7 +31,9 @@ export HOME=/root
 mkdir -p "$OUT_DIR"
 rm -rf "$WORK_DIR" && cp -r "$REPO_DIR" "$WORK_DIR" && cd "$WORK_DIR" || exit 1
 
-echo "== Environment"
+[[ -f "$JUNGLE" ]] || { echo "ERROR: no face '$FACE' ($JUNGLE missing)"; exit 1; }
+
+echo "== Environment (face: $FACE)"
 monkeyc --version || true
 if [[ ! -d "$HOME/.Garmin/ConnectIQ/Devices/$DEVICE_ID" ]]; then
     echo "ERROR: device '$DEVICE_ID' is not in the image. Devices available:"
@@ -36,22 +44,22 @@ grep -o '"connectIQVersion": *"[^"]*"' "$HOME/.Garmin/ConnectIQ/Devices/$DEVICE_
     | sort -u | sed "s/^/$DEVICE_ID /"
 
 # Build this copy for the device under test only, which keeps the compile fast.
-sed -i '/<iq:product /d' manifest.xml
-sed -i "s|<iq:products>|<iq:products>\n            <iq:product id=\"$DEVICE_ID\"/>|" manifest.xml
+sed -i '/<iq:product /d' "$MANIFEST"
+sed -i "s|<iq:products>|<iq:products>\n            <iq:product id=\"$DEVICE_ID\"/>|" "$MANIFEST"
 
 openssl genrsa -out /tmp/key.pem 4096 2>/dev/null
 openssl pkcs8 -topk8 -inform PEM -outform DER -in /tmp/key.pem -out /tmp/key.der -nocrypt
 
 echo "== Compile (unit tests)"
 mkdir -p bin
-if ! monkeyc -f monkey.jungle -d "$DEVICE_ID" -o bin/test.prg -y /tmp/key.der -t 2>&1 \
+if ! monkeyc -f "$JUNGLE" -d "$DEVICE_ID" -o bin/test.prg -y /tmp/key.der -t 2>&1 \
         | tee "$OUT_DIR/compile-test.log"; then
     echo "ERROR: test build failed"; exit 1
 fi
 [[ -f bin/test.prg ]] || { echo "ERROR: test build produced no .prg"; exit 1; }
 
 echo "== Compile (app)"
-if ! monkeyc -f monkey.jungle -d "$DEVICE_ID" -o bin/app.prg -y /tmp/key.der 2>&1 \
+if ! monkeyc -f "$JUNGLE" -d "$DEVICE_ID" -o bin/app.prg -y /tmp/key.der 2>&1 \
         | tee "$OUT_DIR/compile-app.log"; then
     echo "ERROR: app build failed"; exit 1
 fi
@@ -101,7 +109,8 @@ if command -v xwd >/dev/null && command -v convert >/dev/null; then
         sleep 10
     done
     # Put the target look (docs/reference) next to the simulator for review.
-    ref="$REPO_DIR/docs/reference/fr55-expected-ui.jpg"
+    ref="$REPO_DIR/docs/reference/$FACE-fr55-expected-ui.jpg"
+    [[ "$FACE" == flux ]] && ref="$REPO_DIR/docs/reference/fr55-expected-ui.jpg"
     if [[ "$DEVICE_ID" == fr55 && -f "$ref" && -f "$OUT_DIR/simulator-screen.png" ]]; then
         convert \( "$ref" -resize x440 -bordercolor white -border 6x0 \) \
             \( "$OUT_DIR/simulator-screen.png" -resize x440 \) +append \
@@ -128,6 +137,7 @@ else
     echo "Smoke test: PASSED (no runtime errors in ${SMOKE_SECONDS}s)"
 fi
 {
+    echo "- Face: $FACE"
     echo "- Device: $DEVICE_ID"
     echo "- Unit tests: $unit_result ($(grep -E '^(PASSED|FAILED)' "$OUT_DIR/unit-tests.log" | tail -1))"
     grep -q . "$OUT_DIR/smoke.log" && grep -Eq "$ERROR_PATTERN" "$OUT_DIR/smoke.log" \

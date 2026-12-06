@@ -24,16 +24,38 @@ round, rectangle and semi-octagon screens from 156 to 466 px)
 ### 2.1 Layered Rendering — NEVER mix concerns
 
 ```
-FluxApp (lifecycle)
-  └── FluxView (orchestrator)
-        ├── StaticLayer  → drawn ONCE, cached as Bitmap
-        └── DynamicLayer → drawn only when data changes
-              └── Components (TimeComponent, MetricsComponent, etc.)
+FluxApp (lifecycle)                                   source/ — shared
+  └── FluxView (orchestrator: data, settings, lifecycle)
+        └── FaceDesign  ← FaceFactory.create(settings)   faces/<face>/source — one per app
+              └── BaseFace (shared draw lifecycle: static cache, AOD, partial updates)
+                    e.g. FluxFace, MinimalFace — override hooks only
+                ├── StaticLayer  → drawn ONCE, cached as Bitmap
+                └── DynamicLayer → drawn only when data changes
+                      └── Components (TimeComponent, MetricsComponent, etc.)
 ```
 
-- **StaticLayer**: ring background, icons, separators — never changes at runtime
-- **DynamicLayer**: time, steps, HR, weather — redrawn on data change only
-- Components are **stateless renderers** — they receive data, draw it, return. No state stored inside.
+- **FluxView** never draws; it hands the snapshot to the face (`draw`, `drawPartial`)
+- **Static parts** (rings, ticks) — cached as a Bitmap, never change at runtime
+- **Dynamic parts** (time, steps, HR, weather) — redrawn on data change only
+- Components/renderers are **stateless** — they receive data, draw it, return. No state stored inside.
+
+### 2.4 One codebase, several store apps (faces)
+
+Each watch face design is its own Connect IQ store app in `faces/<face>/` (own
+`manifest.xml` app id, `AppName`, icon, `monkey.jungle`, fonts and settings). See
+`faces/README.md`.
+
+- ✅ Shared code (`source/`): lifecycle, SensorCache, WeatherFetcher, SettingsManager,
+  FieldFormatter (text of every data field), LayoutUtils, FontUtils, DrawUtils, MathUtils
+- ✅ Face code (`faces/<face>/source/`): only layout and drawing. The face class extends
+  `BaseFace` and overrides its hooks (`drawStatic`, `drawDynamic`, `drawAod`, …), never
+  `onLayout`/`draw`/`drawPartial`/`release`
+- ✅ Every face has every feature: one shared settings page (`resources/settings/settings.xml`);
+  a face sets only its defaults (`properties.xml`) and position titles (`strings.xml`)
+- ✅ New face class names start with the face name (`MinimalStatsPill`)
+- ❌ Shared code never names a face class; a face never uses another face's classes
+  (`tests/test_faces.py`) — so a redesign of one face has no side effects on another
+- ❌ Never change the app id of a published face (`flux`: the Flux store app)
 
 ### 2.2 Data Flow — One Direction Only
 
@@ -96,7 +118,12 @@ These are **non-negotiable**. Any code that violates these will be rejected.
 ### 4.1 Rendering
 - ✅ Cache static elements as `Bitmap` in `onShow()`, reuse in `onUpdate()`
 - ✅ Use `onPartialUpdate()` for seconds — redraw the seconds region only
-- ✅ AOD path must use black background + white time only (AMOLED pixel savings)
+- ✅ AOD path must use black background + white time only (AMOLED pixel savings): it runs
+  whenever the watch sleeps, on every screen (`snapshot.isAlwaysOn`, never Do Not Disturb),
+  reads no sensor (`SensorCache.refreshClock`), shifts every
+  minute against burn-in and lights at most 10% of pixels (`tests/test_battery.py`)
+- ✅ Sensors are read once a minute (`SensorCache.refresh`); per second only the seconds and
+  live heart rate, and nothing when the face shows neither (`needsPartialUpdate`)
 - ❌ Never call `dc.clear()` + full redraw every second — use dirty regions
 - ❌ Never create new objects inside `onUpdate()` or `onPartialUpdate()` — allocate in `onShow()`
 
@@ -110,9 +137,9 @@ These are **non-negotiable**. Any code that violates these will be rejected.
 - ✅ Write layout offsets in 208 px design units (Forerunner 55) and scale them with
   `LayoutUtils.scale(dc, value)`; icons zoom with `LayoutUtils.getIconScale(dc)`
 - ✅ Adding a watch: regenerate `supported-devices.json` with
-  `scripts/ci/list-devices.py --supported`, then the manifest and README table
-  (`--readme`); a new screen size needs one `simulatorTest` watch, and
-  `scripts/fonts/make-fonts.py` gives it the Rajdhani fonts for its screen size
+  `scripts/ci/list-devices.py --supported`, then every face's manifest and the README
+  table (`--readme`); a new screen size needs one `simulatorTest` watch, and
+  `scripts/fonts/make-fonts.py` gives every face its fonts for that screen size
 - ❌ No raw pixel offsets like `cx + 72` — `tests/test_supported_devices.py` rejects them
 
 ### 4.3 Memory
@@ -125,9 +152,10 @@ These are **non-negotiable**. Any code that violates these will be rejected.
 
 ## 5. Settings & Extensibility Rules
 
-- All user-facing settings are defined in `resources/settings/settings.xml`
+- All user-facing settings are defined once, for every face, in `resources/settings/settings.xml`;
+  each face's defaults are in `faces/<face>/resources/settings/properties.xml`
 - Each setting has a default value that works without any user configuration
-- Adding a new data field: add to `MetricsComponent`, expose in `settings.xml` — no other files change
+- Adding a new data field: add to `FieldFormatter` (shared), show it in the face(s), expose in the shared `settings.xml`
 - Adding a new color theme: add to `ColorUtils.mc` preset list only
 - Settings keys are defined as constants in `SettingsManager.mc` — never hardcode strings elsewhere
 
@@ -165,7 +193,7 @@ This is a non-negotiable project constraint — not a preference.
 | **API keys** | No hardcoded keys. If a user-supplied key is optional, it goes in settings |
 | **Weather** | yr.no (no key) or Open-Meteo (no key) — never OWM OneCall 3.0+ as default |
 | **Icons** | ASCII/Unicode symbols only — no paid icon packs or CDN assets |
-| **Fonts** | Garmin built-in fonts, or free SIL OFL fonts bundled as bitmap fonts (Rajdhani: `assets/fonts/`, generated into `resources-fonts/` by `scripts/fonts/make-fonts.py`) — no paid or restricted typefaces |
+| **Fonts** | Garmin built-in fonts, or free SIL OFL fonts bundled as bitmap fonts (Rajdhani, used by every face: `assets/fonts/` with its OFL licence, generated into `faces/<face>/resources-fonts/` by `scripts/fonts/make-fonts.py` from `faces/<face>/fonts.json`) — no paid or restricted typefaces |
 | **Features** | All settings and features unlocked for all users — no paywall, no pro tier |
 | **Services** | No backend server, no subscription, no account required |
 | **SDK** | Connect IQ SDK is free — no paid tooling |
@@ -307,10 +335,11 @@ Every new feature, fix, or refactor follows this flow. No exceptions, including 
 2. **Run the fast checks locally** before pushing: `pytest tests/` (includes the
    FR55 compatibility test, `tests/test_fr55_compat.py`).
 3. **Push the branch and open a pull request into `main`.** The PR triggers the
-   `Build Check` workflow, including **Simulator Tests (<watch>)**: unit tests, layout
-   tests (`source/tests/LayoutTest.mc`) and a smoke launch with a screenshot, on Garmin's
-   official device profile of one watch per screen size and shape (`simulatorTest` in
-   `supported-devices.json`, e.g. Forerunner 55). **UI Gallery** combines the screenshots.
+   `Build Check` workflow, including **Simulator Tests (<face>, <watch>)**: unit tests,
+   layout tests (`faces/<face>/source/tests/*.mc`) and a smoke launch with a screenshot,
+   for every face, on Garmin's official device profile of one watch per screen size and
+   shape (`simulatorTest` in `supported-devices.json`, e.g. Forerunner 55).
+   **UI Gallery (<face>, …)** combines each face's screenshots.
 4. **Merge only when every CI job is green on the PR's latest commit**: Test Suite,
    Architecture Lint, every **Simulator Tests (…)** job, and Build PRG.
    - A failing simulator job (Symbol Not Found, Out Of Memory, unhandled exception,
@@ -329,45 +358,34 @@ Every new feature, fix, or refactor follows this flow. No exceptions, including 
 garmin-watchface-flux/
 ├── CLAUDE.md                        ← This file
 ├── README.md
-├── manifest.xml                     ← App metadata, permissions, devices
 ├── supported-devices.json           ← Supported watches + simulator test picks
-├── monkey.jungle                    ← Build configuration
-├── source/
-│   ├── app/
-│   │   └── FluxApp.mc               ← Entry point
+├── source/                          ← SHARED by every face / store app
+│   ├── app/FluxApp.mc               ← Entry point
 │   ├── watchface/
-│   │   └── FluxView.mc              ← Main orchestrator
-│   ├── layers/
-│   │   ├── StaticLayer.mc           ← Cached background layer
-│   │   └── DynamicLayer.mc          ← Live data layer
-│   ├── components/
-│   │   ├── TimeComponent.mc
-│   │   ├── DateComponent.mc
-│   │   ├── MetricsComponent.mc
-│   │   ├── WeatherComponent.mc
-│   │   └── RingComponent.mc
+│   │   ├── FluxView.mc              ← Orchestrator (data, settings, lifecycle)
+│   │   ├── FaceDesign.mc            ← Contract every face implements
+│   │   └── BaseFace.mc              ← Shared draw lifecycle; faces override its hooks
 │   ├── data/
 │   │   ├── SensorCache.mc
-│   │   ├── SensorSnapshot.mc        ← Immutable data bag passed to components
+│   │   ├── SensorSnapshot.mc        ← Immutable data bag passed to faces
+│   │   ├── FieldFormatter.mc        ← Text + icon of every data field
 │   │   └── WeatherFetcher.mc
-│   ├── settings/
-│   │   └── SettingsManager.mc
-│   └── utils/
-│       ├── DrawUtils.mc
-│       ├── LayoutUtils.mc           ← Scales the 208 px design to any screen
-│       ├── FontUtils.mc             ← Loads the Rajdhani fonts (falls back to built-in)
-│       └── MathUtils.mc
-├── assets/fonts/                    ← Rajdhani TTFs + OFL licence (font sources)
-├── resources-fonts/s<size>/         ← Generated bitmap fonts per screen size (monkey.jungle)
-├── resources/
-│   ├── drawables/
-│   │   └── launcher_icon.png
-│   ├── layouts/
-│   │   └── WatchFaceLayout.xml
-│   └── settings/
-│       ├── settings.xml
-│       └── properties.xml
-└── .github/
-    └── workflows/
-        └── build.yml
+│   ├── settings/SettingsManager.mc
+│   ├── utils/
+│   │   ├── DrawUtils.mc
+│   │   ├── LayoutUtils.mc           ← Scales the 208 px design to any screen
+│   │   ├── FontUtils.mc             ← Loads the active face's fonts (falls back to built-in)
+│   │   └── MathUtils.mc
+│   └── tests/                       ← Simulator tests run for every face
+├── resources/strings/strings.xml    ← Shared strings (setting labels)
+├── faces/                           ← ONE FOLDER PER STORE APP (faces/README.md)
+│   ├── flux/                        ← "Flux": monkey.jungle, manifest.xml, fonts.json,
+│   │   ├── resources/               ←   AppName, icon, setting titles, properties.xml
+│   │   ├── resources-fonts/s<size>/ ←   generated Rajdhani fonts per screen size
+│   │   └── source/                  ←   FaceFactory, FluxFace, StaticLayer, DynamicLayer,
+│   │                                    components, tests/LayoutTest.mc
+│   └── minimal/                     ← "Flux Minimal": same shape, Minimal* classes
+├── assets/fonts/                    ← TTF font sources + OFL licences
+├── scripts/                         ← ci/ (simulator, gallery, packaging), fonts/
+└── .github/workflows/               ← build.yml (every face x screen size), release.yml
 ```

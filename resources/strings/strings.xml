@@ -1,17 +1,10 @@
 <?xml version="1.0"?>
-<!-- String resources for Flux watch face -->
+<!-- Strings shared by every face (settings labels). Each face sets its own AppName. -->
 <strings>
-    <string id="AppName">Flux</string>
-
     <!-- Settings titles (resources/settings/settings.xml) -->
     <string id="AccentColorTitle">Accent Color</string>
-    <string id="SecondsTitle">Seconds Ring</string>
     <string id="WeatherTitle">Show Weather</string>
     <string id="WeatherUnitTitle">Temperature Unit</string>
-    <string id="DataField1Title">Top left field</string>
-    <string id="DataField2Title">Top right field</string>
-    <string id="DataField3Title">Right field (above time)</string>
-    <string id="DataField4Title">Bottom field</string>
     <string id="SecondTimeZoneTitle">Second time zone (hours from UTC, e.g. 7 or 5.5)</string>
 
     <!-- Accent colors -->

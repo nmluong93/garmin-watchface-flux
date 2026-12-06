@@ -20,25 +20,39 @@ function sensorCacheBuildsSnapshot(logger as Test.Logger) as Boolean {
     return true;
 }
 
-// Renders the static and dynamic layers into an offscreen bitmap the size of the screen.
+// Renders this app's face (FaceFactory) into an offscreen bitmap the size of the screen:
+// layout, a full draw, a partial update and release, as FluxView calls them.
 (:test)
-function layersRenderWithoutError(logger as Test.Logger) as Boolean {
+function faceRendersWithoutError(logger as Test.Logger) as Boolean {
     var settings = System.getDeviceSettings();
-    var width    = settings.screenWidth;
-    var height   = settings.screenHeight;
     var target   = TestCanvas.create();
     var dc = target.getDc();
 
-    var appSettings = new SettingsManager();
-    var cache       = new SensorCache();
-    var staticLayer = new StaticLayer(width, height, appSettings);
-    var dynamic     = new DynamicLayer(appSettings, LayoutUtils.getSubscreen());
-
-    staticLayer.render(dc);
-    staticLayer.drawCached(dc);
-    dynamic.draw(dc, cache.getSnapshot());
-    dynamic.drawSeconds(dc, cache.getSnapshot());
-    staticLayer.release();
-    logger.debug("rendered " + width + "x" + height);
+    var cache = new SensorCache();
+    cache.refresh();
+    var face = FaceFactory.create(new SettingsManager());
+    face.loadFonts();
+    face.onLayout(dc);
+    face.draw(dc, cache.getSnapshot());
+    face.drawPartial(dc, cache.getSnapshot(), true);
+    logger.debug("per-second update needed: " + face.needsPartialUpdate());
+    face.onSettingsChanged();
+    face.draw(dc, cache.getSnapshot());
+    // Always-on look (AMOLED asleep): white time only, then back to the full face.
+    var snapshot = cache.getSnapshot();
+    snapshot.isAlwaysOn = true;
+    face.draw(dc, snapshot);
+    face.drawPartial(dc, snapshot, true);
+    snapshot.isAlwaysOn = false;
+    // Within the same minute refresh() keeps the snapshot and updates only live values.
+    cache.refresh();
+    if (System.getClockTime().min == snapshot.minute) {
+        Test.assertMessage(cache.getSnapshot() == snapshot, "snapshot rebuilt within a minute");
+    }
+    cache.invalidate();
+    cache.refresh();
+    face.draw(dc, cache.getSnapshot());
+    face.release();
+    logger.debug("rendered " + settings.screenWidth + "x" + settings.screenHeight);
     return true;
 }

@@ -1,0 +1,6 @@
+<?xml version="1.0"?>
+<!-- Drawables manifest — launcher icon only. All UI drawn in Monkey C, no image assets needed. -->
+<!-- FREE CONSTRAINT: No paid icon packs. ASCII symbols used in components instead. -->
+<drawables>
+    <bitmap id="LauncherIcon" filename="launcher_icon.png" />
+</drawables>

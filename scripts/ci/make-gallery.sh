@@ -1,21 +1,23 @@
 #!/bin/bash
 # Purpose: Combine the simulator screenshots of every tested watch into one labelled image.
 #
-# Usage: make-gallery.sh <artifacts-dir> <supported-devices.json> <out.png>
-# <artifacts-dir> holds one simulator-results-<device-id>/ folder per watch (CI artifacts).
+# Usage: make-gallery.sh <artifacts-dir> <supported-devices.json> <out.png> [prefix]
+# <artifacts-dir> holds one <prefix><device-id>/ folder per watch (CI artifacts); prefix
+# defaults to simulator-results- (CI uses simulator-results-<face>-).
 # Each tile is scaled to the same height and labelled "<name> <width>x<height> <shape>".
 set -euo pipefail
 
 IN_DIR=$1
 DEVICES_JSON=$2
 OUT=$3
+PREFIX=${4:-simulator-results-}
 TILE_HEIGHT=300
 FONT=DejaVu-Sans   # from fonts-dejavu-core; ImageMagick's default font isn't installed
 WORK=$(mktemp -d)
 
 tiles=()
 while IFS=$'\t' read -r id label; do
-    shot="$IN_DIR/simulator-results-$id/simulator-screen.png"
+    shot="$IN_DIR/$PREFIX$id/simulator-screen.png"
     tile="$WORK/$id.png"
     if [[ -f "$shot" ]]; then
         convert "$shot" -resize "x$TILE_HEIGHT" -background black -gravity center \

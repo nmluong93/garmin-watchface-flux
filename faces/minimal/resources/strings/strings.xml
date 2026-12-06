@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<!-- Strings of the Flux Minimal store app only. Shared strings: resources/strings/strings.xml -->
+<strings>
+    <string id="AppName">Flux Minimal</string>
+    <!-- Titles of the settings that name a place on this face (resources/settings) -->
+    <string id="SecondsTitle">Show seconds</string>
+    <string id="DataField1Title">Pill left field</string>
+    <string id="DataField2Title">Pill middle field</string>
+    <string id="DataField3Title">Pill right field</string>
+    <string id="DataField4Title">Bottom field</string>
+</strings>

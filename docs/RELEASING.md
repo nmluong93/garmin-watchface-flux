@@ -1,9 +1,17 @@
-# Releasing Flux to the Connect IQ store
+# Releasing the Flux watch faces to the Connect IQ store
 
-The **Release** workflow (`.github/workflows/release.yml`) runs the tests, builds the
-store package (`.iq`) for every watch in `supported-devices.json` and a sideload file
-(`.prg`) for the Forerunner 55 (built with `scripts/ci/package-store.sh`), and attaches
-both to a GitHub Release. Garmin has no upload API, so the store upload is done by hand.
+The **Release** workflow (`.github/workflows/release.yml`) runs the tests, builds for
+**every face** in `faces/` (each one its own store app) the store package (`.iq`) for every
+watch in `supported-devices.json` and a sideload file (`.prg`) for the Forerunner 55
+(built with `scripts/ci/package-store.sh`), and attaches them to a GitHub Release:
+`flux-<version>.iq`, `flux-beta-<version>.iq`, `flux-fr55-<version>.prg`,
+`minimal-<version>.iq`, `minimal-fr55-<version>.prg`, ...
+Garmin has no upload API, so the store upload is done by hand, once per face.
+All faces are signed with the same developer key.
+
+**First upload of a new face** (e.g. Flux Minimal): upload `<face>-<version>.iq` as a
+new app in the developer dashboard. Its app id is in `faces/<face>/manifest.xml`; keep it
+for every later update.
 
 Everything here is free: GitHub Actions, GitHub Releases, the Garmin developer account
 and Connect IQ store uploads (beta or public).

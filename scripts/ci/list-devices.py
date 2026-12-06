@@ -11,6 +11,8 @@
 #       Print the GitHub Actions matrix: the simulatorTest watch of each screen size.
 #   list-devices.py --readme supported-devices.json
 #       Print the README "Supported watches" table (between the devices markers).
+#   list-devices.py --faces
+#       Print the faces (store apps) as a JSON list: every faces/<face>/monkey.jungle.
 import json
 import os
 import re
@@ -18,6 +20,13 @@ import sys
 
 MIN_API_LEVEL = "3.2.0"
 SUPPORTED_FILE = os.path.join(os.path.dirname(__file__), "..", "..", "supported-devices.json")
+FACES_DIR = os.path.join(os.path.dirname(__file__), "..", "..", "faces")
+
+
+def faces():
+    """Face folders (one Connect IQ store app each), sorted."""
+    return sorted(f for f in os.listdir(FACES_DIR)
+                  if os.path.isfile(os.path.join(FACES_DIR, f, "monkey.jungle")))
 
 
 def version_tuple(version):
@@ -112,6 +121,9 @@ def main():
     if "--readme" in flags:
         with open(args[0] if args else SUPPORTED_FILE, encoding="utf-8") as fh:
             print(readme_table(json.load(fh)))
+        return
+    if "--faces" in flags:
+        print(json.dumps(faces()))
         return
     if "--matrix" in flags:
         with open(args[0] if args else SUPPORTED_FILE, encoding="utf-8") as fh:
