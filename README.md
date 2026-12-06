@@ -6,7 +6,7 @@ Built with clean architecture, free APIs only, and a battery-first rendering str
 | Store app | Face folder | Look |
 |---|---|---|
 | **Flux** | [`faces/flux`](faces/flux) | Data-rich, inspired by Carbon Elite: Rajdhani time, 4 configurable fields, weather, gauges |
-| **Flux Minimal** | [`faces/minimal`](faces/minimal) | Minimal: green date, big Inter time, a pill with HR · steps · battery, tick ring with green accents |
+| **Flux Minimal** | [`faces/minimal`](faces/minimal) | Minimal: green date, big Rajdhani time (same font as Flux), a pill with HR · steps · battery, tick ring with green accents |
 
 Every face is its own Connect IQ store app (own manifest, app id and icon). Data, settings,
 field formatting and the draw lifecycle are shared, so redesigning one face, or adding a new

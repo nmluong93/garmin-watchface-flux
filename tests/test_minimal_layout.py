@@ -82,9 +82,13 @@ def test_minimal_layout_fits(d):
                           f"s{size}" + ("m" if d["bpp"] == 1 else ""))
     time, small, label = (_font(folder, n) for n in ("minimaltime", "minimalsmall", "minimallabel"))
     sub = SUBSCREENS.get(d["id"]) if d["shape"] == "semioctagon" else None
-    shift = _scale(size, C["SUBSCREEN_SHIFT"]) if sub else 0
     cx, cy = w // 2, h // 2
-    row = lambda r: cy + _scale(size, r) + shift
+    shift = 0
+    if sub:
+        time_top = cy + _scale(size, C["ROW_TIME"]) - time[1] // 2
+        shift = max(0, sub[1] + sub[3] + _scale(size, C["SUBSCREEN_GAP"]) - time_top)
+    stats_shift = max(0, shift - _scale(size, C["STATS_SLACK"]))
+    row = lambda r: cy + _scale(size, r) + (shift if r == C["ROW_TIME"] else stats_shift)
     sx = lambda v: cx + _scale(size, v)
     boxes = {
         "time": _box(time, cx, row(C["ROW_TIME"]), "20:08"),
@@ -100,6 +104,7 @@ def test_minimal_layout_fits(d):
     if sub is None:
         boxes["date"] = _box(small, cx, cy + _scale(size, C["ROW_DATE"]), "WEDNESDAY 30")
     round_ = d["shape"] == "round"
+    ringed = d["shape"] != "rectangle"   # ticks run on a circle on round and Instinct screens
     for name, b in boxes.items():
         assert _on_screen(b, w, h, round_), f"{name} off screen: {b}"
         if sub:
@@ -111,7 +116,7 @@ def test_minimal_layout_fits(d):
             assert not _overlap(boxes[a], boxes[b]), f"{a} overlaps {b}"
     # The ticks: nothing reaches into the tick ring.
     inner = size // 2 - _scale(size, C["TICK_MARGIN"]) - _scale(size, C["TICK_QUARTER"])
-    if round_:
+    if ringed:
         for name, (x, y, bw, bh) in boxes.items():
             for px, py2 in ((x, y), (x + bw, y), (x, y + bh), (x + bw, y + bh)):
                 dist = ((px - cx) ** 2 + (py2 - cy) ** 2) ** 0.5

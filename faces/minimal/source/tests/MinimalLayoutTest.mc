@@ -184,7 +184,7 @@ function minimalValuesFitTheirCells(logger as Test.Logger) as Boolean {
     return true;
 }
 
-// The Inter fonts built for this screen size load (faces/minimal/resources-fonts).
+// The Rajdhani fonts built for this screen size load (faces/minimal/resources-fonts).
 (:test)
 function minimalFontsLoad(logger as Test.Logger) as Boolean {
     var p = new MinimalLayoutProbe();

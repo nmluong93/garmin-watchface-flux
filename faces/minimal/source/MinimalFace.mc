@@ -27,7 +27,7 @@ class MinimalFace extends FaceDesign {
         _statsPill = new MinimalStatsPill();
     }
 
-    // Inter fonts for this screen size (faces/minimal/resources-fonts).
+    // Rajdhani fonts (same family as Flux) for this screen size (faces/minimal/resources-fonts).
     function loadFonts() as Void {
         FontUtils.load(Rez.Fonts.MinimalTime, Rez.Fonts.MinimalSmall, Rez.Fonts.MinimalLabel);
     }

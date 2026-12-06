@@ -13,8 +13,11 @@ class MinimalLayout {
     public static const ROW_LABEL = 64;
 
     // Watches with a sub-display (Instinct): the date moves into it and the rest of the
-    // stack moves down by this much, clear of the sub-display.
-    public static const SUBSCREEN_SHIFT = 14;
+    // stack moves down just enough for the time to clear it, plus this gap.
+    public static const SUBSCREEN_GAP = 2;
+    // The pill and captions follow the time down, less this much of the gap between the
+    // time and the pill (so small Instinct screens keep the captions inside the ticks).
+    public static const STATS_SLACK = 11;
 
     // Stats pill: outline box and the three cells (HR | steps | battery).
     public static const PILL_HALF_W   = 72;
@@ -38,20 +41,31 @@ class MinimalLayout {
     public static const COLOR_OUTLINE    = 0xAAAAAA;  // pill outline and dividers
     public static const COLOR_LABEL      = 0xAAAAAA;  // HR · STEPS · BATT
 
-    // Vertical offset of the time, pill and labels on this screen (screen pixels):
-    // SUBSCREEN_SHIFT on sub-display watches, else 0.
-    // Inputs: dc and the sub-display box or null. Output: pixels.
+    // Vertical offset of the time, pill and labels on this screen (screen pixels): on
+    // sub-display watches, how far the time must move down to clear the sub-display;
+    // else 0. Uses the loaded time font. Inputs: dc, sub-display box or null. Output: px.
     static function getShift(dc as Dc, subscreen as [Number, Number, Number, Number]?)
         as Number {
-        return (subscreen != null) ? LayoutUtils.scale(dc, SUBSCREEN_SHIFT) : 0;
+        if (subscreen == null) { return 0; }
+        var sub     = subscreen as [Number, Number, Number, Number];
+        var timeTop = dc.getHeight() / 2 + LayoutUtils.scale(dc, ROW_TIME)
+            - dc.getFontHeight(FontUtils.getTime()) / 2;
+        var need = sub[1] + sub[3] + LayoutUtils.scale(dc, SUBSCREEN_GAP) - timeTop;
+        return (need > 0) ? need : 0;
     }
 
-    // Screen y of a design row, with the sub-display shift. Inputs: dc, design row,
+    // Screen y of a design row, with the sub-display shift (the time's own shift, or
+    // the smaller stats shift for the pill and captions). Inputs: dc, design row,
     // sub-display box or null. Output: pixels.
     static function rowY(
         dc as Dc, row as Number, subscreen as [Number, Number, Number, Number]?
     ) as Number {
-        return dc.getHeight() / 2 + LayoutUtils.scale(dc, row) + getShift(dc, subscreen);
+        var shift = getShift(dc, subscreen);
+        if (row != ROW_TIME) {
+            shift -= LayoutUtils.scale(dc, STATS_SLACK);
+            shift = (shift > 0) ? shift : 0;
+        }
+        return dc.getHeight() / 2 + LayoutUtils.scale(dc, row) + shift;
     }
 
     // Clip rectangle [x, y, w, h] inside the heart rate cell of the pill, clear of the

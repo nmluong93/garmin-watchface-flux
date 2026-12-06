@@ -141,3 +141,12 @@ def test_face_defines_every_shared_setting_key(face):
     props = _read(os.path.join(face_dir(face), "resources", "settings", "properties.xml"))
     defined = set(re.findall(r'<property id="(\w+)"', props))
     assert keys <= defined, f"faces/{face} properties.xml lacks {sorted(keys - defined)}"
+
+
+def test_every_face_uses_the_flux_typeface():
+    """All store apps share one look: the Rajdhani font of the Flux face."""
+    import json
+    for face in faces():
+        fonts = json.loads(_read(os.path.join(face_dir(face), "fonts.json")))["fonts"]
+        for font in fonts:
+            assert font["ttf"].startswith("Rajdhani-"), f"{face} uses {font['ttf']}"

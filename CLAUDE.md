@@ -182,7 +182,7 @@ This is a non-negotiable project constraint — not a preference.
 | **API keys** | No hardcoded keys. If a user-supplied key is optional, it goes in settings |
 | **Weather** | yr.no (no key) or Open-Meteo (no key) — never OWM OneCall 3.0+ as default |
 | **Icons** | ASCII/Unicode symbols only — no paid icon packs or CDN assets |
-| **Fonts** | Garmin built-in fonts, or free SIL OFL fonts bundled as bitmap fonts (Rajdhani, Inter: `assets/fonts/` with their OFL licences, generated into `faces/<face>/resources-fonts/` by `scripts/fonts/make-fonts.py` from `faces/<face>/fonts.json`) — no paid or restricted typefaces |
+| **Fonts** | Garmin built-in fonts, or free SIL OFL fonts bundled as bitmap fonts (Rajdhani, used by every face: `assets/fonts/` with its OFL licence, generated into `faces/<face>/resources-fonts/` by `scripts/fonts/make-fonts.py` from `faces/<face>/fonts.json`) — no paid or restricted typefaces |
 | **Features** | All settings and features unlocked for all users — no paywall, no pro tier |
 | **Services** | No backend server, no subscription, no account required |
 | **SDK** | Connect IQ SDK is free — no paid tooling |

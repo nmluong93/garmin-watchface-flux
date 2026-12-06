@@ -12,7 +12,7 @@
 # The layout is drawn in 208 px design units (Forerunner 55) and scaled per screen, so the
 # fonts are too: a font size S on the 208 px design becomes round(S * screen / 208).
 # FREE CONSTRAINT: Rajdhani is licensed under the SIL Open Font License 1.1 (assets/fonts/
-# OFL.txt), and so is Inter (assets/fonts/OFL-Inter.txt): free to bundle and redistribute. Needs Pillow (pip install pillow).
+# OFL.txt), free to bundle and redistribute in a free app. Needs Pillow (pip install pillow).
 import json
 import os
 import re
