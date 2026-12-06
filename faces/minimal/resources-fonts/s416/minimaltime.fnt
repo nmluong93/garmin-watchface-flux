@@ -1,0 +1,15 @@
+info face="Inter" size=108 bold=0 italic=0 charset="" unicode=1 stretchH=100 smooth=1 aa=1 padding=0,0,0,0 spacing=1,1
+common lineHeight=81 base=80 scaleW=256 scaleH=512 pages=1 packed=0
+page id=0 file="minimaltime.png"
+chars count=11
+char id=48 x=1 y=1 width=73 height=81 xoffset=0 yoffset=0 xadvance=71 page=0 chnl=15
+char id=49 x=76 y=1 width=47 height=79 xoffset=0 yoffset=1 xadvance=45 page=0 chnl=15
+char id=50 x=125 y=1 width=68 height=80 xoffset=0 yoffset=0 xadvance=66 page=0 chnl=15
+char id=51 x=1 y=84 width=70 height=81 xoffset=0 yoffset=0 xadvance=68 page=0 chnl=15
+char id=52 x=73 y=84 width=73 height=79 xoffset=0 yoffset=1 xadvance=71 page=0 chnl=15
+char id=53 x=148 y=84 width=67 height=80 xoffset=0 yoffset=1 xadvance=65 page=0 chnl=15
+char id=54 x=1 y=167 width=70 height=81 xoffset=0 yoffset=0 xadvance=68 page=0 chnl=15
+char id=55 x=73 y=167 width=63 height=80 xoffset=0 yoffset=1 xadvance=61 page=0 chnl=15
+char id=56 x=138 y=167 width=70 height=81 xoffset=0 yoffset=0 xadvance=68 page=0 chnl=15
+char id=57 x=1 y=250 width=70 height=81 xoffset=0 yoffset=0 xadvance=68 page=0 chnl=15
+char id=58 x=73 y=250 width=36 height=57 xoffset=0 yoffset=24 xadvance=34 page=0 chnl=15

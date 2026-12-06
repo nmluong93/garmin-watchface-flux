@@ -30,15 +30,15 @@ function everyFieldHasTextAndIcon(logger as Test.Logger) as Boolean {
     var snap = cache.getSnapshot();
     var ids = ALL_FIELD_IDS;
     for (var i = 0; i < ids.size(); i++) {
-        var c = MetricsComponent.getFieldText(ids[i], snap, "C", 0);
-        var f = MetricsComponent.getFieldText(ids[i], snap, "F", 330);
+        var c = FieldFormatter.getFieldText(ids[i], snap, "C", 0);
+        var f = FieldFormatter.getFieldText(ids[i], snap, "F", 330);
         Test.assertMessage(c != null && (c as String).length() > 0, "no text for " + ids[i]);
         Test.assertMessage(f != null && (f as String).length() > 0, "no F text for " + ids[i]);
-        var icon = MetricsComponent.getFieldIcon(ids[i], snap);
+        var icon = FieldFormatter.getFieldIcon(ids[i], snap);
         Test.assertMessage(icon >= 0, "bad icon for " + ids[i]);
         logger.debug(ids[i] + " = " + c);
     }
-    Test.assertMessage(MetricsComponent.getFieldText(FIELD_NONE, snap, "C", 0) == null,
+    Test.assertMessage(FieldFormatter.getFieldText(FIELD_NONE, snap, "C", 0) == null,
         "FIELD_NONE should draw nothing");
     return true;
 }
@@ -75,47 +75,10 @@ function snapshotExtraFieldsInRange(logger as Test.Logger) as Boolean {
 (:test)
 function everyConditionCodeMaps(logger as Test.Logger) as Boolean {
     for (var code = -1; code <= 53; code++) {
-        var icon = MetricsComponent.conditionIcon(code);
+        var icon = FieldFormatter.conditionIcon(code);
         Test.assertMessage(icon > 0, "no icon for condition " + code);
-        Test.assertMessage(MetricsComponent.conditionName(code).length() > 0, "no name");
+        Test.assertMessage(FieldFormatter.conditionName(code).length() > 0, "no name");
     }
-    return true;
-}
-
-// Draw every field in every slot, every icon, and the live heart rate path.
-(:test)
-function everyFieldDrawsInEverySlot(logger as Test.Logger) as Boolean {
-    var target = TestCanvas.create();
-    var dc = target.getDc();
-    var cache = new SensorCache();
-    cache.refresh();
-    var snap = cache.getSnapshot();
-    var metrics = new MetricsComponent();
-    var weather = new WeatherComponent();
-    var settings = new SettingsManager();
-    var ids = ALL_FIELD_IDS;
-    var cx = dc.getWidth() / 2;
-    var cy = dc.getHeight() / 2;
-    for (var i = 0; i < ids.size(); i++) {
-        var text = MetricsComponent.getFieldText(ids[i], snap, "C", 0) as String;
-        var icon = MetricsComponent.getFieldIcon(ids[i], snap);
-        var upper  = cy + LayoutUtils.scale(dc, MetricsComponent.ROW_UPPER1);
-        var bottom = cy + LayoutUtils.scale(dc, MetricsComponent.ROW_BOTTOM);
-        MetricsComponent.drawSideItem(dc, cx, upper, MetricsComponent.SIDE_LEFT, icon, text);
-        MetricsComponent.drawSideItem(dc, cx, upper, MetricsComponent.SIDE_RIGHT, icon, text);
-        MetricsComponent.drawSideItem(dc, cx, bottom, MetricsComponent.SIDE_CENTER, icon, text);
-    }
-    for (var id = 0; id <= DrawUtils.ICON_CALENDAR; id++) {
-        DrawUtils.drawIcon(dc, cx, cy, id);
-    }
-    metrics.draw(dc, snap, settings, null);
-    metrics.draw(dc, snap, settings, [cx, 0, cx, cy]);   // Instinct sub-display path
-    weather.draw(dc, snap, settings.getWeatherUnit());
-    cache.refreshLive();
-    var clip = MetricsComponent.getHeartRateClip(dc);
-    dc.setClip(clip[0], clip[1], clip[2], clip[3]);
-    metrics.drawHeartRate(dc, snap);
-    dc.clearClip();
     return true;
 }
 
@@ -123,14 +86,14 @@ function everyFieldDrawsInEverySlot(logger as Test.Logger) as Boolean {
 (:test)
 function cityNameIsTrimmed(logger as Test.Logger) as Boolean {
     var snap = new SensorSnapshot({:locationName => "Thanh pho Ho Chi Minh, VN"});
-    var text = MetricsComponent.getFieldText(FIELD_CITY, snap, "C", 0) as String;
-    Test.assertMessage(text.length() <= MetricsComponent.CITY_MAX_CHARS, "too long: " + text);
+    var text = FieldFormatter.getFieldText(FIELD_CITY, snap, "C", 0) as String;
+    Test.assertMessage(text.length() <= FieldFormatter.CITY_MAX_CHARS, "too long: " + text);
     Test.assertEqualMessage(
-        MetricsComponent.getFieldText(FIELD_CITY,
+        FieldFormatter.getFieldText(FIELD_CITY,
             new SensorSnapshot({:locationName => "Hanoi, VN"}), "C", 0),
         "Hanoi", "comma part should be dropped");
     Test.assertEqualMessage(
-        MetricsComponent.getFieldText(FIELD_CITY, new SensorSnapshot({}), "C", 0), "--",
+        FieldFormatter.getFieldText(FIELD_CITY, new SensorSnapshot({}), "C", 0), "--",
         "no place should show --");
     return true;
 }
@@ -145,20 +108,33 @@ function fieldFormatting(logger as Test.Logger) as Boolean {
         :hour => 17, :minute => 0, :sunriseMinutes => 6 * 60, :sunsetMinutes => 17 * 60 + 30,
         :recoveryHours => 12, :phoneConnected => true
     });
-    Test.assertEqual(MetricsComponent.getFieldText(FIELD_STEPS_GOAL, s, "C", 0), "64%");
-    Test.assertEqual(MetricsComponent.getFieldText(FIELD_RAIN_CHANCE, s, "C", 0), "40%");
-    Test.assertEqual(MetricsComponent.getFieldText(FIELD_HUMIDITY, s, "C", 0), "72%");
-    Test.assertEqual(MetricsComponent.getFieldText(FIELD_WIND, s, "C", 0), "16NE");
-    Test.assertEqual(MetricsComponent.getFieldText(FIELD_WIND, s, "F", 0), "10NE");
-    Test.assertEqual(MetricsComponent.getFieldText(FIELD_HIGH_LOW, s, "C", 0), "31/24");
-    Test.assertEqual(MetricsComponent.getFieldText(FIELD_HIGH_LOW, s, "F", 0), "87/75");
-    Test.assertEqual(MetricsComponent.getFieldText(FIELD_SECOND_TIME, s, "C", 420), "06:30");
-    Test.assertEqual(MetricsComponent.getFieldText(FIELD_WEEK_NUMBER, s, "C", 0), "W49");
-    Test.assertEqual(MetricsComponent.getFieldText(FIELD_DAY_OF_YEAR, s, "C", 0), "D338");
-    Test.assertEqual(MetricsComponent.getFieldText(FIELD_MOON, s, "C", 0), "Full");
-    Test.assertEqual(MetricsComponent.getFieldText(FIELD_SUN_NEXT, s, "C", 0), "0h30");
-    Test.assertEqual(MetricsComponent.getFieldText(FIELD_RECOVERY, s, "C", 0), "12h");
-    Test.assertEqual(MetricsComponent.getFieldText(FIELD_PHONE, s, "C", 0), "On");
-    Test.assertEqual(MetricsComponent.getFieldText(FIELD_FEELS_LIKE, s, "C", 0), "--°");
+    Test.assertEqual(FieldFormatter.getFieldText(FIELD_STEPS_GOAL, s, "C", 0), "64%");
+    Test.assertEqual(FieldFormatter.getFieldText(FIELD_RAIN_CHANCE, s, "C", 0), "40%");
+    Test.assertEqual(FieldFormatter.getFieldText(FIELD_HUMIDITY, s, "C", 0), "72%");
+    Test.assertEqual(FieldFormatter.getFieldText(FIELD_WIND, s, "C", 0), "16NE");
+    Test.assertEqual(FieldFormatter.getFieldText(FIELD_WIND, s, "F", 0), "10NE");
+    Test.assertEqual(FieldFormatter.getFieldText(FIELD_HIGH_LOW, s, "C", 0), "31/24");
+    Test.assertEqual(FieldFormatter.getFieldText(FIELD_HIGH_LOW, s, "F", 0), "87/75");
+    Test.assertEqual(FieldFormatter.getFieldText(FIELD_SECOND_TIME, s, "C", 420), "06:30");
+    Test.assertEqual(FieldFormatter.getFieldText(FIELD_WEEK_NUMBER, s, "C", 0), "W49");
+    Test.assertEqual(FieldFormatter.getFieldText(FIELD_DAY_OF_YEAR, s, "C", 0), "D338");
+    Test.assertEqual(FieldFormatter.getFieldText(FIELD_MOON, s, "C", 0), "Full");
+    Test.assertEqual(FieldFormatter.getFieldText(FIELD_SUN_NEXT, s, "C", 0), "0h30");
+    Test.assertEqual(FieldFormatter.getFieldText(FIELD_RECOVERY, s, "C", 0), "12h");
+    Test.assertEqual(FieldFormatter.getFieldText(FIELD_PHONE, s, "C", 0), "On");
+    Test.assertEqual(FieldFormatter.getFieldText(FIELD_FEELS_LIKE, s, "C", 0), "--°");
+    return true;
+}
+
+// Compact numbers for tight slots stay at most 4 characters and round down.
+(:test)
+function compactNumbersFit(logger as Test.Logger) as Boolean {
+    Test.assertEqual(FieldFormatter.formatCompact(0), "0");
+    Test.assertEqual(FieldFormatter.formatCompact(950), "950");
+    Test.assertEqual(FieldFormatter.formatCompact(6890), "6.8k");
+    Test.assertEqual(FieldFormatter.formatCompact(9999), "9.9k");
+    Test.assertEqual(FieldFormatter.formatCompact(12345), "12k");
+    Test.assertEqual(FieldFormatter.formatCompact(2500000), "2M");
+    Test.assertEqual(FieldFormatter.formatPercent(72), "72%");
     return true;
 }

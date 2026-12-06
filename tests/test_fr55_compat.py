@@ -15,7 +15,7 @@ import re
 
 import pytest
 
-SOURCE_DIR = os.path.join(os.path.dirname(__file__), "..", "source")
+from mc_paths import ROOT, SOURCE_DIR, all_mc_files, face_dir, faces
 
 # Symbols that may be missing at runtime on the Forerunner 55 (or other devices),
 # with the reason. Using any of them requires a `has :<symbol>` guard.
@@ -71,7 +71,7 @@ GUARD_WINDOW = 4
 
 
 def _mc_files() -> list[str]:
-    return sorted(glob.glob(os.path.join(SOURCE_DIR, "**", "*.mc"), recursive=True))
+    return all_mc_files()
 
 
 def _strip_comment(line: str) -> str:
@@ -90,12 +90,12 @@ def _unguarded_uses(path: str) -> list[str]:
                 continue
             window = "\n".join(lines[max(0, i - GUARD_WINDOW): i + 1])
             if not re.search(rf"\bhas\s*:{symbol}\b", window):
-                rel = os.path.relpath(path, SOURCE_DIR)
+                rel = os.path.relpath(path, ROOT)
                 problems.append(f"{rel}:{i + 1}: '.{symbol}' without 'has :{symbol}' — {reason}")
     return problems
 
 
-@pytest.mark.parametrize("path", _mc_files(), ids=lambda p: os.path.relpath(p, SOURCE_DIR))
+@pytest.mark.parametrize("path", _mc_files(), ids=lambda p: os.path.relpath(p, ROOT))
 def test_optional_symbols_are_guarded_with_has(path):
     problems = _unguarded_uses(path)
     assert not problems, (
@@ -127,15 +127,16 @@ def test_detector_accepts_guarded_floors_climbed(tmp_path):
 
 def test_manifest_min_sdk_allows_fr55():
     """FR55 exposes API 3.4 — a higher minSdkVersion blocks or breaks the install."""
-    with open(os.path.join(SOURCE_DIR, "..", "manifest.xml")) as f:
-        m = re.search(r'minSdkVersion="(\d+)\.(\d+)', f.read())
-    assert m, "minSdkVersion missing from manifest.xml"
-    assert (int(m.group(1)), int(m.group(2))) <= (3, 4)
+    for face in faces():
+        with open(os.path.join(face_dir(face), "manifest.xml")) as f:
+            m = re.search(r'minSdkVersion="(\d+)\.(\d+)', f.read())
+        assert m, f"minSdkVersion missing from faces/{face}/manifest.xml"
+        assert (int(m.group(1)), int(m.group(2))) <= (3, 4)
 
 
 def test_date_lookup_safe_for_every_weekday():
     """Gregorian day_of_week is 1..7; DAY_NAMES has 7 entries (index 0..6)."""
-    with open(os.path.join(SOURCE_DIR, "components", "DateComponent.mc")) as f:
+    with open(os.path.join(face_dir("flux"), "source", "DateComponent.mc")) as f:
         src = f.read()
     assert re.search(r"DAY_NAMES\[[^\]]*dayOfWeek\s*-\s*1", src), (
         "DateComponent must index DAY_NAMES with dayOfWeek - 1 (Saturday = 7 overflows)"

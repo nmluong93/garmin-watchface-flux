@@ -1,8 +1,6 @@
 <?xml version="1.0"?>
-<!-- String resources for Flux watch face -->
+<!-- Strings shared by every face (settings labels). Each face sets its own AppName. -->
 <strings>
-    <string id="AppName">Flux</string>
-
     <!-- Settings titles (resources/settings/settings.xml) -->
     <string id="AccentColorTitle">Accent Color</string>
     <string id="SecondsTitle">Seconds Ring</string>

@@ -75,7 +75,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="${{ steps.ver.outputs.tag }}"
-          NOTES="Upload the .iq file to the Connect IQ store (docs/RELEASING.md).
+          NOTES="One .iq per watch face (flux = Flux, minimal = Flux Minimal). Upload each to its Connect IQ store app (docs/RELEASING.md).
           The .prg file can be copied straight to the watch over USB (GARMIN/APPS)."
           gh release create "$TAG" bin/*.iq bin/*.prg \
             --title "Flux $TAG" --notes "$NOTES" --target "$GITHUB_SHA"

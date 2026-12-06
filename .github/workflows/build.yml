@@ -61,32 +61,32 @@ jobs:
       # downloaded manually from https://developer.garmin.com/connect-iq/sdk/
       # CI runs architecture lint checks only — no SDK required for these.
 
-      - name: Validate manifest.xml exists
+      - name: Validate every face's manifest.xml
         run: |
-          if [ ! -f manifest.xml ]; then
-            echo "ERROR: manifest.xml missing"
-            exit 1
-          fi
-          grep -q '<iq:product id="fr55"/>' manifest.xml \
-            || (echo "ERROR: Forerunner 55 (fr55) not in manifest.xml" && exit 1)
-          echo "manifest.xml OK — $(grep -c '<iq:product id=' manifest.xml) watches listed"
+          for jungle in faces/*/monkey.jungle; do
+            m="$(dirname "$jungle")/manifest.xml"
+            if [ ! -f "$m" ]; then
+              echo "ERROR: $m missing"
+              exit 1
+            fi
+            grep -q '<iq:product id="fr55"/>' "$m" \
+              || (echo "ERROR: Forerunner 55 (fr55) not in $m" && exit 1)
+            echo "$m OK — $(grep -c '<iq:product id=' "$m") watches listed"
+          done
 
       - name: Check all required source files exist
         run: |
           required=(
             "source/app/FluxApp.mc"
             "source/watchface/FluxView.mc"
-            "source/layers/StaticLayer.mc"
-            "source/layers/DynamicLayer.mc"
+            "source/watchface/FaceDesign.mc"
             "source/data/SensorCache.mc"
             "source/data/SensorSnapshot.mc"
             "source/data/WeatherFetcher.mc"
+            "source/data/FieldFormatter.mc"
             "source/settings/SettingsManager.mc"
-            "source/components/TimeComponent.mc"
-            "source/components/DateComponent.mc"
-            "source/components/MetricsComponent.mc"
-            "source/components/WeatherComponent.mc"
-            "source/components/RingComponent.mc"
+            "faces/flux/source/FaceFactory.mc"
+            "faces/minimal/source/FaceFactory.mc"
             "source/utils/MathUtils.mc"
             "source/utils/DrawUtils.mc"
             "source/utils/LayoutUtils.mc"
@@ -110,10 +110,10 @@ jobs:
           fi
           echo "No hardcoded API keys or paid APIs found"
 
-      - name: Lint — no Garmin sensor APIs in components (§2.2)
+      - name: Lint — no Garmin sensor APIs in face drawing code (§2.2)
         run: |
           failed=0
-          for f in source/components/*.mc; do
+          for f in faces/*/source/*.mc; do
             if grep -n "Activity\.\|ActivityMonitor\.\|SensorHistory\.\|UserProfile\." "$f"; then
               echo "VIOLATION in $f: calls Garmin sensor API directly. Use SensorCache. (CLAUDE.md §2.2)"
               failed=1
@@ -124,8 +124,8 @@ jobs:
       - name: Lint — no Application.Properties outside SettingsManager (§2.3)
         run: |
           failed=0
-          for f in source/components/*.mc source/data/SensorCache.mc source/data/WeatherFetcher.mc \
-                   source/layers/*.mc source/watchface/*.mc source/utils/*.mc; do
+          for f in faces/*/source/*.mc source/data/*.mc \
+                   source/watchface/*.mc source/utils/*.mc; do
             [ -f "$f" ] || continue
             if grep -n "Application\.Properties\|getProperty\b\|setProperty\b" "$f" 2>/dev/null; then
               echo "VIOLATION in $f: reads/writes settings directly. Use SettingsManager. (CLAUDE.md §2.3)"
@@ -134,10 +134,10 @@ jobs:
           done
           [ $failed -eq 0 ] && echo "Settings isolation OK" || exit 1
 
-      - name: Lint — no network calls in components or layers (§4.2)
+      - name: Lint — no network calls in faces (§4.2)
         run: |
           failed=0
-          for f in source/components/*.mc source/layers/*.mc; do
+          for f in faces/*/source/*.mc; do
             [ -f "$f" ] || continue
             if grep -n "Communications\.\|makeWebRequest\|makeJsonRequest" "$f" 2>/dev/null; then
               echo "VIOLATION in $f: network call found. Only WeatherFetcher may fetch. (CLAUDE.md §4.2)"
@@ -155,7 +155,7 @@ jobs:
               echo "MISSING Purpose comment: $f (CLAUDE.md §6.1)"
               failed=1
             fi
-          done < <(find source/ -name "*.mc" -print0)
+          done < <(find source/ faces/ -name "*.mc" -print0)
           [ $failed -eq 0 ] && echo "Purpose comments OK" || exit 1
 
       - name: Lint — no .mc files at source/ root (§9)
@@ -169,13 +169,14 @@ jobs:
 
   # -------------------------------------------------------------------------
   # Job 3: Pick the simulator test watches — one per screen size and shape,
-  # marked "simulatorTest": true in supported-devices.json.
+  # marked "simulatorTest": true in supported-devices.json — and the faces (store apps).
   # -------------------------------------------------------------------------
   devices:
     runs-on: ubuntu-latest
     name: Pick simulator test watches
     outputs:
       matrix: ${{ steps.pick.outputs.matrix }}
+      faces: ${{ steps.pick.outputs.faces }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -186,9 +187,13 @@ jobs:
           matrix=$(python3 scripts/ci/list-devices.py --matrix supported-devices.json)
           echo "$matrix"
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+          faces=$(python3 scripts/ci/list-devices.py --faces)
+          echo "$faces"
+          echo "faces=$faces" >> "$GITHUB_OUTPUT"
 
   # -------------------------------------------------------------------------
-  # Job 4: Simulator UI tests on every screen size (official Garmin device files)
+  # Job 4: Simulator UI tests of every face on every screen size (official Garmin
+  # device files)
   #
   # Runs the Connect IQ simulator headless under Xvfb inside the public
   # ghcr.io/matco/connectiq-tester image, which bundles the Connect IQ SDK,
@@ -201,13 +206,14 @@ jobs:
   # -------------------------------------------------------------------------
   simulator:
     runs-on: ubuntu-latest
-    name: Simulator Tests (${{ matrix.name }})
+    name: Simulator Tests (${{ matrix.face }}, ${{ matrix.device.name }})
     needs: [test, lint, devices]
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(needs.devices.outputs.matrix) }}
+        face: ${{ fromJSON(needs.devices.outputs.faces) }}
+        device: ${{ fromJSON(needs.devices.outputs.matrix) }}
 
     steps:
       - name: Checkout
@@ -223,13 +229,13 @@ jobs:
             --entrypoint /bin/bash \
             ghcr.io/matco/connectiq-tester:latest \
             -c "(apt-get update -qq && apt-get install -y -qq --no-install-recommends x11-apps imagemagick >/dev/null) || true; \
-                scripts/ci/run-simulator-tests.sh ${{ matrix.id }}"
+                scripts/ci/run-simulator-tests.sh ${{ matrix.device.id }} ${{ matrix.face }}"
 
       - name: Summarize simulator results
         if: always()
         run: |
           {
-            echo "### Simulator: ${{ matrix.name }} (${{ matrix.screen }})"
+            echo "### Simulator: ${{ matrix.face }} on ${{ matrix.device.name }} (${{ matrix.device.screen }})"
             cat bin/sim-results/summary.md 2>/dev/null || echo "No results (job failed early)"
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -237,18 +243,22 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: simulator-results-${{ matrix.id }}
+          name: simulator-results-${{ matrix.face }}-${{ matrix.device.id }}
           path: bin/sim-results/
           retention-days: 14
 
   # -------------------------------------------------------------------------
-  # Job 5: One picture with the watch face on every tested screen, for review
+  # Job 5: One picture per face with it on every tested screen, for review
   # -------------------------------------------------------------------------
   gallery:
     runs-on: ubuntu-latest
-    name: UI Gallery (all screen sizes)
-    needs: [simulator]
+    name: UI Gallery (${{ matrix.face }}, all screen sizes)
+    needs: [devices, simulator]
     if: always() && needs.simulator.result != 'skipped'
+    strategy:
+      fail-fast: false
+      matrix:
+        face: ${{ fromJSON(needs.devices.outputs.faces) }}
 
     steps:
       - name: Checkout
@@ -257,7 +267,7 @@ jobs:
       - name: Download simulator screenshots
         uses: actions/download-artifact@v4
         with:
-          pattern: simulator-results-*
+          pattern: simulator-results-${{ matrix.face }}-*
           path: bin/sim-all
 
       - name: Build the gallery
@@ -265,22 +275,22 @@ jobs:
           docker run --rm -v "$PWD:/app" -w /app --entrypoint /bin/bash \
             ghcr.io/matco/connectiq-tester:latest \
             -c "(apt-get update -qq && apt-get install -y -qq --no-install-recommends imagemagick fonts-dejavu-core >/dev/null) || true; \
-                scripts/ci/make-gallery.sh bin/sim-all supported-devices.json bin/ui-gallery.png"
-          echo "::group::ui-gallery.png (base64)"
-          base64 -w0 bin/ui-gallery.png; echo
+                scripts/ci/make-gallery.sh bin/sim-all supported-devices.json bin/ui-gallery-${{ matrix.face }}.png simulator-results-${{ matrix.face }}-"
+          echo "::group::ui-gallery-${{ matrix.face }}.png (base64)"
+          base64 -w0 bin/ui-gallery-${{ matrix.face }}.png; echo
           echo "::endgroup::"
-          echo "UI gallery: download **ui-gallery** under Artifacts." >> "$GITHUB_STEP_SUMMARY"
+          echo "UI gallery: download **ui-gallery-${{ matrix.face }}** under Artifacts." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload the gallery
         uses: actions/upload-artifact@v4
         with:
-          name: ui-gallery
-          path: bin/ui-gallery.png
+          name: ui-gallery-${{ matrix.face }}
+          path: bin/ui-gallery-${{ matrix.face }}.png
           retention-days: 14
 
   # -------------------------------------------------------------------------
-  # Job 6: Build the store package (.iq) for every supported watch and the
-  # Forerunner 55 sideload file (.prg), in the container with Garmin's official
+  # Job 6: Build the store package (.iq) of every face for every supported watch and
+  # the Forerunner 55 sideload files (.prg), in the container with Garmin's official
   # device files. Signed with a throwaway key: this only checks that it builds
   # (the Release workflow signs with the real key).
   # -------------------------------------------------------------------------
@@ -299,17 +309,24 @@ jobs:
           openssl pkcs8 -topk8 -inform PEM -outform DER \
             -in developer_key.pem -out developer_key.der -nocrypt
 
-      - name: Build the store package and the FR55 sideload file
+      - name: Build the store packages and the FR55 sideload files
         run: |
           docker run --rm -v "$PWD:/app" -w /app --entrypoint /bin/bash \
             ghcr.io/matco/connectiq-tester:latest \
             -c "scripts/ci/package-store.sh developer_key.der bin/store"
 
-      - name: Upload PRG artifact
+      - name: Upload PRG artifact (Flux)
         uses: actions/upload-artifact@v4
         with:
           name: flux-fr55-prg
           path: bin/store/flux-fr55.prg
+          retention-days: 30
+
+      - name: Upload PRG artifact (Flux Minimal)
+        uses: actions/upload-artifact@v4
+        with:
+          name: minimal-fr55-prg
+          path: bin/store/minimal-fr55.prg
           retention-days: 30
 
       - name: Clean up signing key

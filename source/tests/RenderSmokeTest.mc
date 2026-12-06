@@ -20,25 +20,24 @@ function sensorCacheBuildsSnapshot(logger as Test.Logger) as Boolean {
     return true;
 }
 
-// Renders the static and dynamic layers into an offscreen bitmap the size of the screen.
+// Renders this app's face (FaceFactory) into an offscreen bitmap the size of the screen:
+// layout, a full draw, a partial update and release, as FluxView calls them.
 (:test)
-function layersRenderWithoutError(logger as Test.Logger) as Boolean {
+function faceRendersWithoutError(logger as Test.Logger) as Boolean {
     var settings = System.getDeviceSettings();
-    var width    = settings.screenWidth;
-    var height   = settings.screenHeight;
     var target   = TestCanvas.create();
     var dc = target.getDc();
 
-    var appSettings = new SettingsManager();
-    var cache       = new SensorCache();
-    var staticLayer = new StaticLayer(width, height, appSettings);
-    var dynamic     = new DynamicLayer(appSettings, LayoutUtils.getSubscreen());
-
-    staticLayer.render(dc);
-    staticLayer.drawCached(dc);
-    dynamic.draw(dc, cache.getSnapshot());
-    dynamic.drawSeconds(dc, cache.getSnapshot());
-    staticLayer.release();
-    logger.debug("rendered " + width + "x" + height);
+    var cache = new SensorCache();
+    cache.refresh();
+    var face = FaceFactory.create(new SettingsManager());
+    face.loadFonts();
+    face.onLayout(dc);
+    face.draw(dc, cache.getSnapshot());
+    face.drawPartial(dc, cache.getSnapshot(), true);
+    face.onSettingsChanged();
+    face.draw(dc, cache.getSnapshot());
+    face.release();
+    logger.debug("rendered " + settings.screenWidth + "x" + settings.screenHeight);
     return true;
 }

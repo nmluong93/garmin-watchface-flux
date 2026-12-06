@@ -1,18 +1,18 @@
 """
 Consistency checks for the data field options (CLAUDE.md Section 5):
 every option offered in settings.xml must have a FIELD_* constant, a string, a text case
-and an icon case in MetricsComponent, and options the Forerunner 55 can't show are not offered.
+and an icon case in FieldFormatter, and options the Forerunner 55 can't show are not offered.
 """
 import os
 import re
 import xml.etree.ElementTree as ET
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
-SETTINGS = os.path.join(ROOT, "resources", "settings", "settings.xml")
+SETTINGS = os.path.join(ROOT, "faces", "flux", "resources", "settings", "settings.xml")
 STRINGS = os.path.join(ROOT, "resources", "strings", "strings.xml")
-PROPERTIES = os.path.join(ROOT, "resources", "settings", "properties.xml")
+PROPERTIES = os.path.join(ROOT, "faces", "flux", "resources", "settings", "properties.xml")
 MANAGER = os.path.join(ROOT, "source", "settings", "SettingsManager.mc")
-METRICS = os.path.join(ROOT, "source", "components", "MetricsComponent.mc")
+METRICS = os.path.join(ROOT, "source", "data", "FieldFormatter.mc")
 
 FIELD_KEYS = ["fieldTopLeft", "fieldTopRight", "fieldRight", "fieldBottom"]
 NOT_ON_FR55 = {4, 8}   # floors (no barometer), Pulse Ox (no sensor)

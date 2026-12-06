@@ -1,0 +1,5 @@
+<?xml version="1.0"?>
+<!-- Strings of the Flux store app only. Shared strings: resources/strings/strings.xml -->
+<strings>
+    <string id="AppName">Flux</string>
+</strings>

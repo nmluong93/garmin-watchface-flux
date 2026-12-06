@@ -1,0 +1,133 @@
+"""
+One codebase, several store apps (CLAUDE.md Section 2.4): every face in faces/<face>/ is its
+own Connect IQ app with its own manifest, app id, name and icon, built from the shared code in
+source/ plus its own face folder. These checks keep the faces independent, so redesigning one
+face, or adding a new one, cannot change another.
+"""
+import os
+import re
+import xml.etree.ElementTree as ET
+
+import pytest
+
+from mc_paths import ROOT, face_dir, face_mc_files, faces, shared_mc_files
+
+IQ = "{http://www.garmin.com/xml/connectiq}"
+
+
+def _read(path):
+    with open(path, encoding="utf-8") as fh:
+        return fh.read()
+
+
+def _code(path):
+    """Source without // comments, so a comment naming a class is not a use."""
+    return "\n".join(line.split("//", 1)[0] for line in _read(path).splitlines())
+
+
+def _classes(paths):
+    names = set()
+    for path in paths:
+        names |= set(re.findall(r"^\s*class\s+(\w+)", _read(path), re.M))
+    return names
+
+
+def _app(face):
+    return ET.parse(os.path.join(face_dir(face), "manifest.xml")).getroot().find(
+        f"{IQ}application")
+
+
+def test_there_are_at_least_two_faces():
+    assert {"flux", "minimal"} <= set(faces())
+
+
+@pytest.mark.parametrize("face", faces())
+def test_face_folder_is_a_complete_app(face):
+    d = face_dir(face)
+    for rel in ("monkey.jungle", "manifest.xml", "fonts.json",
+                "source/FaceFactory.mc", "resources/strings/strings.xml",
+                "resources/drawables/drawables.xml", "resources/drawables/launcher_icon.png"):
+        assert os.path.isfile(os.path.join(d, rel)), f"faces/{face}/{rel} missing"
+    jungle = _read(os.path.join(d, "monkey.jungle"))
+    assert "project.manifest = manifest.xml" in jungle
+    assert "base.sourcePath = ../../source;source" in jungle
+    assert "base.resourcePath = ../../resources;resources" in jungle
+
+
+def test_every_store_app_has_its_own_id_and_name():
+    ids, names = {}, {}
+    for face in faces():
+        app = _app(face)
+        assert app.get("type") == "watchface"
+        assert app.get("entry") == "FluxApp"
+        app_id = app.get("id")
+        assert re.match(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", app_id)
+        assert app_id not in ids, f"{face} reuses the app id of {ids.get(app_id)}"
+        ids[app_id] = face
+        strings = _read(os.path.join(face_dir(face), "resources", "strings", "strings.xml"))
+        name = re.search(r'<string id="AppName">([^<]+)</string>', strings).group(1)
+        assert name not in names, f"{face} and {names.get(name)} are both called {name}"
+        names[name] = face
+
+
+def test_flux_keeps_its_store_app_id():
+    """The Flux face is the app already in the store: its id must never change."""
+    assert _app("flux").get("id") == "6172b01b-fc74-4496-8fa1-d397a1acbfc8"
+
+
+def test_shared_strings_have_no_app_name():
+    shared = _read(os.path.join(ROOT, "resources", "strings", "strings.xml"))
+    assert 'id="AppName"' not in shared, "each face sets its own AppName"
+
+
+def test_shared_code_never_names_a_face_class():
+    """source/ talks to faces only through FaceDesign and FaceFactory."""
+    face_classes = set()
+    for face in faces():
+        face_classes |= _classes(face_mc_files(face))
+    face_classes.discard("FaceFactory")
+    for path in shared_mc_files():
+        code = _code(path)
+        used = sorted(c for c in face_classes if re.search(rf"\b{c}\b", code))
+        assert not used, f"{os.path.relpath(path, ROOT)} uses face classes {used}"
+
+
+@pytest.mark.parametrize("face", faces())
+def test_face_never_uses_another_face(face):
+    """A face can only use shared code and its own classes, so faces can't affect each other."""
+    others = set()
+    for other in faces():
+        if other != face:
+            others |= _classes(face_mc_files(other))
+    others -= _classes(face_mc_files(face))     # FaceFactory exists in every face
+    for path in face_mc_files(face):
+        code = _code(path)
+        used = sorted(c for c in others if re.search(rf"\b{c}\b", code))
+        assert not used, f"{os.path.relpath(path, ROOT)} uses {used} from another face"
+
+
+@pytest.mark.parametrize("face", faces())
+def test_face_has_one_face_design(face):
+    files = face_mc_files(face)
+    designs = [p for p in files if re.search(r"class\s+\w+\s+extends\s+FaceDesign", _read(p))]
+    assert len(designs) == 1, f"faces/{face} needs exactly one FaceDesign, has {designs}"
+    factory = _read(os.path.join(face_dir(face), "source", "FaceFactory.mc"))
+    name = re.search(r"class\s+(\w+)\s+extends\s+FaceDesign", _read(designs[0])).group(1)
+    assert f"new {name}(" in factory
+
+
+@pytest.mark.parametrize("face", faces())
+def test_face_has_simulator_layout_tests(face):
+    tests = [p for p in face_mc_files(face) if os.sep + "tests" + os.sep in p]
+    assert tests, f"faces/{face} has no simulator layout tests (source/tests/*.mc)"
+    code = "\n".join(_read(p) for p in tests)
+    assert "(:test)" in code and "Overlap" in code
+
+
+@pytest.mark.parametrize("face", faces())
+def test_face_class_names_are_unique_within_the_face(face):
+    seen = {}
+    for path in face_mc_files(face) + shared_mc_files():
+        for c in re.findall(r"^\s*class\s+(\w+)", _read(path), re.M):
+            assert c not in seen, f"class {c} in {path} and {seen[c]}"
+            seen[c] = path

@@ -1,13 +1,22 @@
 # ⚡ Garmin Watchface Flux
 
-A data-rich, **battery-optimized** Garmin Connect IQ watch face inspired by Carbon Elite.
+A family of **battery-optimized** Garmin Connect IQ watch faces built from one codebase.
 Built with clean architecture, free APIs only, and a battery-first rendering strategy.
+
+| Store app | Face folder | Look |
+|---|---|---|
+| **Flux** | [`faces/flux`](faces/flux) | Data-rich, inspired by Carbon Elite: Rajdhani time, 4 configurable fields, weather, gauges |
+| **Flux Minimal** | [`faces/minimal`](faces/minimal) | Minimal: green date, big Inter time, a pill with HR · steps · battery, tick ring with green accents |
+
+Every face is its own Connect IQ store app (own manifest, app id and icon). Data, settings,
+field formatting and the draw lifecycle are shared, so redesigning one face, or adding a new
+one, can't change another. See [faces/README.md](faces/README.md) to add a face.
 
 **All features are free. No paid APIs. No subscriptions. No paywalls.**
 
 ---
 
-## Features
+## Features (Flux)
 
 - 🕐 Large time display with optional seconds ring
 - 📅 Date with day of week
@@ -28,10 +37,12 @@ each screen (positions, gauges and icons), so it looks the same from the 156 px 
 to the 466 px fēnix 9 Pro.
 
 Every pull request runs the simulator UI tests on one watch of each screen size and shape
-(marked *CI test*), and CI combines their screenshots into one **ui-gallery** image.
+(marked *CI test*) for every face, and CI combines their screenshots into one
+**ui-gallery-&lt;face&gt;** image per face.
 Older watches (Connect IQ 1.x–3.1, e.g. Forerunner 45, fēnix 5) can't run it.
-On watches with a round sub-display (Instinct 2/3/E/Crossover, Descent G1), data field 2
-is shown in the sub-display and data field 3 is left out, because the sub-display covers it.
+On watches with a round sub-display (Instinct 2/3/E/Crossover, Descent G1), Flux shows data
+field 2 in the sub-display and leaves out field 3, because the sub-display covers it;
+Flux Minimal shows the day and date in the sub-display.
 
 <!-- devices:start (generated: python3 scripts/ci/list-devices.py --readme) -->
 | Screen | Shape | Display | Watches (Connect IQ id) |
@@ -61,19 +72,23 @@ is shown in the sub-display and data field 3 is left out, because the sub-displa
 See [CLAUDE.md](./CLAUDE.md) for full architecture rules, conventions, and AI usage guidelines.
 
 ```
-FluxApp (lifecycle)
-  └── FluxView (orchestrator)
-        ├── StaticLayer   → drawn once, cached as Bitmap (ring bg, separators)
-        └── DynamicLayer  → redrawn only on data change
-              ├── TimeComponent
-              ├── DateComponent
-              ├── RingComponent      (steps progress arc)
-              ├── MetricsComponent   (4 configurable fields)
-              └── WeatherComponent
+source/  (shared by every store app)
+  FluxApp (lifecycle)
+    └── FluxView (orchestrator: data refresh, settings, lifecycle)
+          └── FaceDesign ← FaceFactory.create()   one face per app
+  SensorCache     → single source of truth for all Garmin API reads
+  WeatherFetcher  → loads weather from storage (pushed by phone on sync)
+  SettingsManager → only place that reads/writes user settings
+  FieldFormatter  → text and icon of every data field (steps "6.8k", battery "72%", ...)
+  utils/          → LayoutUtils (208 px design scaling), FontUtils, DrawUtils, MathUtils
 
-SensorCache   → single source of truth for all Garmin API reads
-WeatherFetcher → loads weather from storage (pushed by phone on sync)
-SettingsManager → only place that reads/writes user settings
+faces/flux/     (store app "Flux")
+  FluxFace → StaticLayer (cached ticks) + DynamicLayer
+               ├── TimeComponent, DateComponent, RingComponent
+               ├── MetricsComponent (4 configurable fields)
+               └── WeatherComponent
+faces/minimal/  (store app "Flux Minimal")
+  MinimalFace → MinimalTickRing (cached) + MinimalTimeBlock + MinimalStatsPill
 ```
 
 **Key design decisions:**
@@ -104,16 +119,17 @@ Alternative: **Open-Meteo** (`https://api.open-meteo.com`) — also free, no key
 - Java 17+
 
 ### Build
+Each face has its own jungle file (in VS Code, set **Monkey C: Jungle Files** to the face
+you work on, e.g. `faces/minimal/monkey.jungle`).
 ```bash
-# In VS Code: Cmd/Ctrl+Shift+B → Build
-# Or via CLI:
-monkeyc -f monkey.jungle -o bin/flux.prg -y developer_key.der -d fenix8
+monkeyc -f faces/flux/monkey.jungle -o bin/flux.prg -y developer_key.der -d fenix8
+monkeyc -f faces/minimal/monkey.jungle -o bin/minimal.prg -y developer_key.der -d fenix8
 ```
 
 ### Simulate
 ```bash
 connectiq  # Launches the Connect IQ simulator
-# Then: File → Run → select bin/flux.prg
+# Then: File → Run → select bin/flux.prg (or bin/minimal.prg)
 ```
 
 ### Run on device
@@ -133,8 +149,8 @@ and copy it to your watch. No developer tools needed.
 1. Go to the [**Actions tab**](https://github.com/nmluong93/garmin-watchface-flux/actions)
 2. Click the latest successful run
 3. Scroll to the bottom → **Artifacts** section
-4. Click **`flux-fr55-prg`** to download
-5. Unzip the downloaded file — you get `flux-fr55.prg`
+4. Click **`flux-fr55-prg`** (or **`minimal-fr55-prg`** for Flux Minimal) to download
+5. Unzip the downloaded file — you get `flux-fr55.prg` (or `minimal-fr55.prg`)
 
 ### Step 2 — Copy to your watch
 
@@ -166,7 +182,7 @@ That's it — no app store, no phone pairing, no Garmin Express needed.
 
 > **Other watches:** the store package covers every watch in [Supported Watches](#supported-watches).
 > To sideload on another watch, build its `.prg` with the SDK, e.g.
-> `monkeyc -f monkey.jungle -d venu3 -y developer_key.der -o flux-venu3.prg`.
+> `monkeyc -f faces/flux/monkey.jungle -d venu3 -y developer_key.der -o flux-venu3.prg`.
 
 ---
 

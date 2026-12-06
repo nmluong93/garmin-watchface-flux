@@ -16,6 +16,8 @@ import sys
 
 import pytest
 
+from mc_paths import face_dir, face_draw_files, faces
+
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 SUPPORTED = os.path.join(ROOT, "supported-devices.json")
 SCRIPT = os.path.join(ROOT, "scripts", "ci", "list-devices.py")
@@ -43,8 +45,10 @@ def _screen(d):
 # supported-devices.json <-> manifest.xml <-> README <-> CI
 # ---------------------------------------------------------------------------
 
-def test_manifest_lists_exactly_the_supported_watches():
-    manifest_ids = set(re.findall(r'<iq:product id="([^"]+)"/>', _read("manifest.xml")))
+@pytest.mark.parametrize("face", faces())
+def test_manifest_lists_exactly_the_supported_watches(face):
+    manifest_ids = set(re.findall(r'<iq:product id="([^"]+)"/>',
+                                  _read("faces", face, "manifest.xml")))
     json_ids = {d["id"] for d in _devices()}
     assert manifest_ids == json_ids, (
         f"manifest only: {sorted(manifest_ids - json_ids)}, "
@@ -52,10 +56,11 @@ def test_manifest_lists_exactly_the_supported_watches():
     )
 
 
-def test_manifest_min_sdk_matches_supported_list():
+@pytest.mark.parametrize("face", faces())
+def test_manifest_min_sdk_matches_supported_list(face):
     with open(SUPPORTED, encoding="utf-8") as fh:
         min_api = json.load(fh)["minApiLevel"]
-    assert f'minSdkVersion="{min_api}"' in _read("manifest.xml")
+    assert f'minSdkVersion="{min_api}"' in _read("faces", face, "manifest.xml")
     for d in _devices():
         version = tuple(int(p) for p in d["ciq"].split("."))
         assert version >= tuple(int(p) for p in min_api.split(".")), d["id"]
@@ -101,8 +106,18 @@ def test_ci_matrix_comes_from_supported_devices():
     assert fr55["name"] == "Forerunner 55"   # job name "Simulator Tests (Forerunner 55)"
     workflow = _read(".github", "workflows", "build.yml")
     assert "list-devices.py --matrix supported-devices.json" in workflow
-    assert "Simulator Tests (${{ matrix.name }})" in workflow
+    assert "Simulator Tests (${{ matrix.face }}, ${{ matrix.device.name }})" in workflow
+    assert "run-simulator-tests.sh ${{ matrix.device.id }} ${{ matrix.face }}" in workflow
     assert "pull_request:" in workflow
+
+
+def test_ci_runs_every_face():
+    out = subprocess.run([sys.executable, SCRIPT, "--faces"],
+                         capture_output=True, text=True, check=True).stdout
+    assert json.loads(out) == faces()
+    workflow = _read(".github", "workflows", "build.yml")
+    assert "list-devices.py --faces" in workflow
+    assert "face: ${{ fromJSON(needs.devices.outputs.faces) }}" in workflow
 
 
 def test_supported_mode_keeps_simulator_picks(tmp_path):
@@ -139,8 +154,7 @@ def test_components_scale_every_layout_offset():
         r"c[xy]\s*[+-]\s*(MetricsComponent\.)?(ROW_\w+|COL_X|SECONDS_\w)|c[xy]\s*[+-]\s*\d{2,}"
     )
     offenders = []
-    for path in glob.glob(os.path.join(ROOT, "source", "components", "*.mc")) + \
-            glob.glob(os.path.join(ROOT, "source", "layers", "*.mc")) + \
+    for path in face_draw_files() + \
             glob.glob(os.path.join(ROOT, "source", "watchface", "*.mc")):
         for n, line in enumerate(open(path, encoding="utf-8"), 1):
             if raw.search(line):
@@ -222,13 +236,13 @@ def test_layout_utils_source_matches_port():
 
 
 # ---------------------------------------------------------------------------
-# Rajdhani fonts: one font set per screen size, wired to every watch in monkey.jungle
-# (scripts/fonts/make-fonts.py generates both).
+# Face fonts: every face has one font set per screen size, wired to every watch in its
+# monkey.jungle (scripts/fonts/make-fonts.py generates both from faces/<face>/fonts.json).
 # ---------------------------------------------------------------------------
 
-def _jungle_font_paths():
+def _jungle_font_paths(face):
     paths = {}
-    for line in _read("monkey.jungle").splitlines():
+    for line in _read("faces", face, "monkey.jungle").splitlines():
         m = re.match(r"^(\w+)\.resourcePath = \$\(base\.resourcePath\);(resources-fonts/\w+)$",
                      line.strip())
         if m:
@@ -236,30 +250,51 @@ def _jungle_font_paths():
     return paths
 
 
-def test_every_watch_gets_a_font_set():
-    paths = _jungle_font_paths()
+def _face_fonts(face):
+    return json.loads(_read("faces", face, "fonts.json"))["fonts"]
+
+
+@pytest.mark.parametrize("face", faces())
+def test_every_watch_gets_a_font_set(face):
+    paths = _jungle_font_paths(face)
     for d in _devices():
-        assert d["id"] in paths, f"{d['id']} has no font line in monkey.jungle (run make-fonts.py)"
+        assert d["id"] in paths, (
+            f"{d['id']} has no font line in faces/{face}/monkey.jungle (run make-fonts.py)")
         size = min(d["width"], d["height"])
         expected = f"resources-fonts/s{size}" + ("m" if d["bpp"] == 1 else "")
         assert paths[d["id"]] == expected, f"{d['id']} uses {paths[d['id']]}, want {expected}"
 
 
-def test_font_sets_are_complete():
-    for folder in set(_jungle_font_paths().values()):
-        xml = _read(folder, "fonts.xml")
-        for font_id in ("FluxSmall", "FluxTime"):
-            name = font_id.lower()
-            assert f'id="{font_id}"' in xml, f"{folder}/fonts.xml lacks {font_id}"
-            fnt = _read(folder, name + ".fnt")
+@pytest.mark.parametrize("face", faces())
+def test_font_sets_are_complete(face):
+    fonts = _face_fonts(face)
+    assert fonts, f"faces/{face}/fonts.json lists no fonts"
+    for folder in set(_jungle_font_paths(face).values()):
+        xml = _read("faces", face, folder, "fonts.xml")
+        for font in fonts:
+            name = font["id"].lower()
+            assert f'id="{font["id"]}"' in xml, f"{face}/{folder}/fonts.xml lacks {font['id']}"
+            fnt = _read("faces", face, folder, name + ".fnt")
             assert f'file="{name}.png"' in fnt
-            assert os.path.isfile(os.path.join(ROOT, folder, name + ".png"))
-        small = _read(folder, "fluxsmall.fnt")
-        for ch in "0123456789%°:-/ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz":
-            assert f"char id={ord(ch)} " in small, f"{folder} small font lacks {ch!r}"
-        time = _read(folder, "fluxtime.fnt")
-        for ch in "0123456789:":
-            assert f"char id={ord(ch)} " in time, f"{folder} time font lacks {ch!r}"
+            assert os.path.isfile(os.path.join(ROOT, "faces", face, folder, name + ".png"))
+            chars = font["chars"]
+            if chars == "ascii":
+                chars = "0123456789%°:-/ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+            for ch in chars:
+                assert f"char id={ord(ch)} " in fnt, f"{face}/{folder}/{name} lacks {ch!r}"
+
+
+@pytest.mark.parametrize("face", faces())
+def test_face_fonts_are_bundled_and_free(face):
+    """FREE CONSTRAINT: every font comes from assets/fonts/ with its OFL licence."""
+    for font in _face_fonts(face):
+        assert os.path.isfile(os.path.join(ROOT, "assets", "fonts", font["ttf"])), font["ttf"]
+        family = font["ttf"].split("-")[0]
+        licences = [_read("assets", "fonts", f) for f in os.listdir(
+            os.path.join(ROOT, "assets", "fonts")) if f.startswith("OFL")]
+        assert any("SIL Open Font License" in t for t in licences)
+        if family != "Rajdhani":
+            assert os.path.isfile(os.path.join(ROOT, "assets", "fonts", f"OFL-{family}.txt"))
 
 
 def test_font_license_is_bundled():

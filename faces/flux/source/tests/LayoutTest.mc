@@ -34,7 +34,7 @@ class LayoutProbe {
         height  = settings.screenHeight;
         isRound = settings.screenShape == System.SCREEN_SHAPE_ROUND;
         subscreen = LayoutUtils.getSubscreen();
-        FontUtils.load();
+        FaceFactory.create(new SettingsManager()).loadFonts();
         _bitmap = TestCanvas.create();
         dc      = _bitmap.getDc();
     }

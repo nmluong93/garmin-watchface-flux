@@ -1,0 +1,7 @@
+{
+  "fonts": [
+    {"id": "MinimalTime", "ttf": "Inter-Bold.ttf", "size": 54, "chars": "0123456789:", "tracking": -1},
+    {"id": "MinimalSmall", "ttf": "Inter-SemiBold.ttf", "size": 14, "chars": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 .%-k"},
+    {"id": "MinimalLabel", "ttf": "Inter-SemiBold.ttf", "size": 10, "chars": "ABCDEFGHIJKLMNOPQRSTUVWXYZ ·"}
+  ]
+}
