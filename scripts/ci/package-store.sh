@@ -8,6 +8,9 @@
 # Writes, per face: <out-dir>/<face>[-<version>].iq and <out-dir>/<face>-fr55[-<version>].prg,
 # and <out-dir>/<face>-beta[-<version>].iq when faces/<face>/beta-app-id.txt exists.
 # With no faces given, every folder in faces/ with a monkey.jungle is packaged.
+# PACKAGE_PARTS (environment, default "store beta") picks what to build: "store" = the
+# .iq + FR55 .prg, "beta" = the beta .iq. Each part compiles the face for every watch
+# (~3 min), so CI builds every part of every face in its own parallel job.
 #
 # The beta .iq is the same app under its own fixed app id, so it can be uploaded to the
 # store as a separate "Beta app" entry while the public entry is waiting for review.
@@ -19,6 +22,7 @@ OUT_DIR=$(realpath -m "$2")
 VERSION=${3:-}
 shift $(( $# < 3 ? $# : 3 ))
 SUFFIX=${VERSION:+-$VERSION}
+PARTS=" ${PACKAGE_PARTS:-store beta} "
 DEVICE_ID=fr55
 REPO_DIR=$(pwd)
 WORK_DIR=/tmp/flux-store
@@ -46,13 +50,15 @@ for FACE in "${FACES[@]}"; do
     grep -E '^[[:space:]]*version=' "$MANIFEST"
     echo "Devices: $(grep -c '<iq:product id=' "$MANIFEST")"
 
-    monkeyc --package-app --release -f "$JUNGLE" -y "$KEY" -o "$OUT_DIR/$FACE$SUFFIX.iq"
-    monkeyc --release -f "$JUNGLE" -d "$DEVICE_ID" -y "$KEY" \
-        -o "$OUT_DIR/$FACE-fr55$SUFFIX.prg"
+    if [[ "$PARTS" == *" store "* ]]; then
+        monkeyc --package-app --release -f "$JUNGLE" -y "$KEY" -o "$OUT_DIR/$FACE$SUFFIX.iq"
+        monkeyc --release -f "$JUNGLE" -d "$DEVICE_ID" -y "$KEY" \
+            -o "$OUT_DIR/$FACE-fr55$SUFFIX.prg"
+    fi
 
     # Beta package: same build under the face's fixed beta app id (never change it:
     # beta store updates must keep this id).
-    if [[ -f "faces/$FACE/beta-app-id.txt" ]]; then
+    if [[ "$PARTS" == *" beta "* && -f "faces/$FACE/beta-app-id.txt" ]]; then
         BETA_APP_ID=$(tr -d '[:space:]' < "faces/$FACE/beta-app-id.txt")
         sed -i -E "0,/^([[:space:]]*)id=\"[0-9a-f-]+\"/s//\1id=\"$BETA_APP_ID\"/" "$MANIFEST"
         grep -E '^[[:space:]]*id=' "$MANIFEST"

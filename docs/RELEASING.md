@@ -6,6 +6,8 @@ watch in `supported-devices.json` and a sideload file (`.prg`) for the Forerunne
 (built with `scripts/ci/package-store.sh`), and attaches them to a GitHub Release:
 `flux-<version>.iq`, `flux-beta-<version>.iq`, `flux-fr55-<version>.prg`,
 `minimal-<version>.iq`, `minimal-fr55-<version>.prg`, ...
+Each face's package (and the beta package) is built in its own parallel job, so a
+release takes about as long as one face's build (~4 min).
 Garmin has no upload API, so the store upload is done by hand, once per face.
 All faces are signed with the same developer key.
 

@@ -10,7 +10,8 @@
 # Usage: run-simulator-tests.sh [device-id] [face]
 #   device-id  default fr55, the Forerunner 55
 #   face       a folder in faces/ (one store app each), default flux
-# Results (logs + screenshot) are written to bin/sim-results/ in the repository.
+# Results (logs + screenshot) are written to bin/sim-results/ in the repository, or to
+# $SIM_OUT_DIR when set (CI tests every face of a watch in one job, one folder each).
 
 set -uo pipefail
 
@@ -18,7 +19,7 @@ DEVICE_ID=${1:-fr55}
 FACE=${2:-flux}
 SMOKE_SECONDS=${SMOKE_SECONDS:-20}
 REPO_DIR=$(pwd)
-OUT_DIR="$REPO_DIR/bin/sim-results"
+OUT_DIR=$(realpath -m "${SIM_OUT_DIR:-$REPO_DIR/bin/sim-results}")
 WORK_DIR=/tmp/flux-sim
 FACE_DIR="faces/$FACE"
 JUNGLE="$FACE_DIR/monkey.jungle"

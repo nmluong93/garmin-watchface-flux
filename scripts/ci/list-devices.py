@@ -13,6 +13,15 @@
 #       Print the README "Supported watches" table (between the devices markers).
 #   list-devices.py --faces
 #       Print the faces (store apps) as a JSON list: every faces/<face>/monkey.jungle.
+#   list-devices.py --changed-faces < changed-files.txt
+#       Print the faces a change can affect, as a JSON list (CI tests only these on a PR).
+#       A file in faces/<face>/ affects that face; any other file (shared code, scripts,
+#       devices, CI) affects every face; Markdown files affect none. Never empty: when
+#       nothing is affected it prints every face, so CI always tests something.
+#   list-devices.py --package-parts
+#       Print the release build matrix as JSON: {"face", "part"} with part "store" (.iq for
+#       every watch + FR55 .prg) for every face, and "beta" (beta .iq) for every face
+#       with a beta-app-id.txt. Each entry is built in its own parallel CI job.
 import json
 import os
 import re
@@ -27,6 +36,31 @@ def faces():
     """Face folders (one Connect IQ store app each), sorted."""
     return sorted(f for f in os.listdir(FACES_DIR)
                   if os.path.isfile(os.path.join(FACES_DIR, f, "monkey.jungle")))
+
+
+def changed_faces(paths):
+    """Faces a change to these repository paths can affect (see --changed-faces)."""
+    every = faces()
+    hit = set()
+    for path in (p.strip() for p in paths):
+        if not path or path.endswith(".md"):
+            continue
+        parts = path.split("/")
+        if len(parts) > 2 and parts[0] == "faces" and parts[1] in every:
+            hit.add(parts[1])
+        else:
+            return every
+    return sorted(hit) or every
+
+
+def package_parts():
+    """Release build matrix: one store build per face, one beta build per beta face."""
+    parts = []
+    for face in faces():
+        parts.append({"face": face, "part": "store"})
+        if os.path.isfile(os.path.join(FACES_DIR, face, "beta-app-id.txt")):
+            parts.append({"face": face, "part": "beta"})
+    return parts
 
 
 def version_tuple(version):
@@ -124,6 +158,12 @@ def main():
         return
     if "--faces" in flags:
         print(json.dumps(faces()))
+        return
+    if "--changed-faces" in flags:
+        print(json.dumps(changed_faces(sys.stdin.read().splitlines())))
+        return
+    if "--package-parts" in flags:
+        print(json.dumps(package_parts()))
         return
     if "--matrix" in flags:
         with open(args[0] if args else SUPPORTED_FILE, encoding="utf-8") as fh:
