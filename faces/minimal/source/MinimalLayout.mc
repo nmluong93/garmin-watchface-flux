@@ -31,7 +31,7 @@ class MinimalLayout {
     public static const TICK_QUARTER  = 12;
 
     // Colours (from the design; watches with fewer colours map to the nearest one).
-    public static const COLOR_ACCENT     = 0x55FF00;  // date, right-hand ticks (green on 8-colour MIP too)
+    public static const COLOR_ACCENT     = 0x55FF00;  // date, right ticks (green on 8-colour MIP)
     public static const COLOR_ACCENT_DIM = 0x55AA00;  // right-hand minute ticks
     public static const COLOR_TICK       = 0xAAAAAA;  // left-hand hour ticks
     public static const COLOR_TICK_DIM   = 0x555555;  // left-hand minute ticks
