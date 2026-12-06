@@ -119,9 +119,11 @@ These are **non-negotiable**. Any code that violates these will be rejected.
 - ✅ Cache static elements as `Bitmap` in `onShow()`, reuse in `onUpdate()`
 - ✅ Use `onPartialUpdate()` for seconds — redraw the seconds region only
 - ✅ AOD path must use black background + white time only (AMOLED pixel savings): it runs
-  whenever the watch sleeps, on every screen (`snapshot.isAlwaysOn`, never Do Not Disturb),
-  reads no sensor (`SensorCache.refreshClock`), shifts every
+  whenever a burn-in (AMOLED) watch sleeps (`SleepPolicy`, `snapshot.isAlwaysOn`, never
+  Do Not Disturb), reads no sensor (`SensorCache.refreshClock`), shifts every
   minute against burn-in and lights at most 10% of pixels (`tests/test_battery.py`)
+- ✅ MIP/LCD watches keep the full face asleep (redrawn once a minute): their wrist turn
+  does not reliably call `onExitSleep`, so an always-on look there could never wake up
 - ✅ Sensors are read once a minute (`SensorCache.refresh`); per second only the seconds and
   live heart rate, and nothing when the face shows neither (`needsPartialUpdate`)
 - ❌ Never call `dc.clear()` + full redraw every second — use dirty regions
@@ -366,6 +368,7 @@ garmin-watchface-flux/
 │   ├── watchface/
 │   │   ├── FluxView.mc              ← Orchestrator (data, settings, lifecycle)
 │   │   ├── FaceDesign.mc            ← Contract every face implements
+│   │   ├── SleepPolicy.mc           ← Always-on look (AMOLED) vs full face asleep (MIP/LCD)
 │   │   └── BaseFace.mc              ← Shared draw lifecycle; faces override its hooks
 │   ├── data/
 │   │   ├── SensorCache.mc
