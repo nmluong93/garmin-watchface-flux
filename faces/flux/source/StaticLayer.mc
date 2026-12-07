@@ -44,11 +44,4 @@ class StaticLayer {
         }
         dc.setPenWidth(1);
     }
-
-    // Radius in pixels inside which nothing touches the ring (inner end of the hour ticks).
-    // Input: dc of the screen. Output: pixels from the screen centre.
-    static function getClearRadius(dc as Dc) as Number {
-        return LayoutUtils.getScreenSize(dc) / 2 - LayoutUtils.scale(dc, RING_MARGIN)
-            - LayoutUtils.scale(dc, TICK_HOUR);
-    }
 }

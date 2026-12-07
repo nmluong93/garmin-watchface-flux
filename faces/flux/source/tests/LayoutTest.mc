@@ -48,7 +48,7 @@ class LayoutProbe {
         var gap   = LayoutUtils.scale(dc, MetricsComponent.TEXT_GAP);
         var w     = iconW + gap + dc.getTextWidthInPixels(text, FontUtils.getSmall());
         var h     = dc.getFontHeight(FontUtils.getSmall());
-        var x     = MetricsComponent.getSideItemLeft(dc, width / 2, side, column, w);
+        var x     = width / 2 + side * LayoutUtils.scale(dc, column) - w / 2;
         return [x, y - h / 2, w, h];
     }
 

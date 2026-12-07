@@ -51,7 +51,7 @@ def _layout(d, city=CITY):
     icon = M["ICON_W"] * max(1, (size + 104) // 208)
     gap = _scale(size, M["TEXT_GAP"])
 
-    def side(row, s, col, text):   # MetricsComponent.drawSideItem / getSideItemLeft
+    def side(row, s, col, text):   # MetricsComponent.drawSideItem
         bw = icon + gap + _width(small, text)
         return (cx + s * _scale(size, col) - bw // 2, cy + _scale(size, row) - small[1] // 2,
                 bw, small[1])

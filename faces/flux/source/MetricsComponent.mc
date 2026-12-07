@@ -80,20 +80,12 @@ class MetricsComponent {
         var font  = FontUtils.getSmall();
         var iconW = ICON_W * LayoutUtils.getIconScale(dc);
         var gap   = LayoutUtils.scale(dc, TEXT_GAP);
-        var left  = getSideItemLeft(dc, cx, side, column,
-            iconW + gap + dc.getTextWidthInPixels(text, font));
+        var left  = cx + side * LayoutUtils.scale(dc, column)
+            - (iconW + gap + dc.getTextWidthInPixels(text, font)) / 2;
         DrawUtils.drawIcon(dc, left + iconW / 2, y, iconId);
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         dc.drawText(left + iconW + gap, y, font, text,
             Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
-    }
-
-    // Left edge in pixels of a side item group of `width` pixels (see drawSideItem).
-    // Inputs: dc, centre x, side, column (design px), group width. Output: x in pixels.
-    static function getSideItemLeft(
-        dc as Dc, cx as Number, side as Number, column as Number, width as Number
-    ) as Number {
-        return cx + side * LayoutUtils.scale(dc, column) - width / 2;
     }
 
     // -------------------------------------------------------------------------
