@@ -7,21 +7,23 @@ import Toybox.Lang;
 class MetricsComponent {
 
     // Layout grid (offsets from the screen centre) in 208 px design units; scaled to the
-    // real screen with LayoutUtils.scale() at draw time.
-    // Side items hug a fixed centre gutter: icon next to the gutter, text outside it.
-    public static const GUTTER       = 10;   // half-width of the empty centre gap
+    // real screen with LayoutUtils.scale() at draw time. The rows reach out to the hairline
+    // ring (StaticLayer) so the face fills the screen.
+    // Side items are icon + text groups centred on a column on each side of the centre.
     public static const ICON_W       = 10;   // icon box width (times the icon zoom)
     public static const TEXT_GAP     = 3;    // space between an icon and its text
+    public static const COL_UPPER1   = 30;   // centre of the field 1 / field 2 groups
+    public static const COL_UPPER2   = 50;   // centre of the temperature / field 3 groups
     public static const GAUGE_ICON_X = 24;   // gauge icon offset from the gauge centre
-    public static const COL_X        = 44;   // gauge centres
-    public static const ROW_TOP      = -72;
-    public static const ROW_UPPER1   = -52;
-    public static const ROW_UPPER2   = -32;
-    public static const ROW_DATE     = 34;
-    public static const ROW_LOWER    = 56;
-    public static const ROW_BOTTOM   = 78;
+    public static const COL_X        = 50;   // gauge centres
+    public static const ROW_TOP      = -84;
+    public static const ROW_UPPER1   = -65;
+    public static const ROW_UPPER2   = -45;
+    public static const ROW_DATE     = 40;
+    public static const ROW_LOWER    = 61;
+    public static const ROW_BOTTOM   = 82;
 
-    // Which side of the gutter a field sits on.
+    // Which side of the centre a field sits on.
     public static const SIDE_LEFT   = -1;
     public static const SIDE_CENTER = 0;
     public static const SIDE_RIGHT  = 1;
@@ -42,60 +44,56 @@ class MetricsComponent {
         var cx = dc.getWidth() / 2;
         var cy = dc.getHeight() / 2;
 
-        _drawField(dc, cx, cy + LayoutUtils.scale(dc, ROW_TOP), SIDE_CENTER, FIELD_BATTERY,
+        _drawField(dc, cx, cy + LayoutUtils.scale(dc, ROW_TOP), SIDE_CENTER, 0, FIELD_BATTERY,
             snapshot, settings);
-        _drawField(dc, cx, cy + LayoutUtils.scale(dc, ROW_UPPER1), SIDE_LEFT,
+        _drawField(dc, cx, cy + LayoutUtils.scale(dc, ROW_UPPER1), SIDE_LEFT, COL_UPPER1,
             settings.getDataField1(), snapshot, settings);
         if (subscreen == null) {
-            _drawField(dc, cx, cy + LayoutUtils.scale(dc, ROW_UPPER1), SIDE_RIGHT,
+            _drawField(dc, cx, cy + LayoutUtils.scale(dc, ROW_UPPER1), SIDE_RIGHT, COL_UPPER1,
                 settings.getDataField2(), snapshot, settings);
         } else {
             _drawField(dc, subscreen[0] + subscreen[2] / 2, subscreen[1] + subscreen[3] / 2,
-                SIDE_CENTER, settings.getDataField2(), snapshot, settings);
+                SIDE_CENTER, 0, settings.getDataField2(), snapshot, settings);
         }
         if (subscreen == null) {
-            _drawField(dc, cx, cy + LayoutUtils.scale(dc, ROW_UPPER2), SIDE_RIGHT,
+            _drawField(dc, cx, cy + LayoutUtils.scale(dc, ROW_UPPER2), SIDE_RIGHT, COL_UPPER2,
                 settings.getDataField3(), snapshot, settings);
         }
-        _drawField(dc, cx, cy + LayoutUtils.scale(dc, ROW_BOTTOM), SIDE_CENTER,
+        _drawField(dc, cx, cy + LayoutUtils.scale(dc, ROW_BOTTOM), SIDE_CENTER, 0,
             settings.getDataField4(), snapshot, settings);
 
-        // Gauge values: number centred in the gauge, icon on the gutter side.
+        // Gauge values: number centred in the gauge, icon on the side facing the centre.
         var colX   = LayoutUtils.scale(dc, COL_X);
         var gaugeY = cy + LayoutUtils.scale(dc, ROW_LOWER);
         _drawGaugeValue(dc, cx - colX, gaugeY, SIDE_LEFT, FIELD_HEART_RATE, snapshot);
         _drawGaugeValue(dc, cx + colX, gaugeY, SIDE_RIGHT, FIELD_BODY_BATTERY, snapshot);
     }
 
-    // Draw `text` with an icon next to the centre gutter on the given side, or as a
-    // centred icon+text group when side is SIDE_CENTER. Shared with WeatherComponent.
+    // Draw an icon + `text` group centred on the column `column` design px to the given side
+    // of `cx` (SIDE_LEFT / SIDE_RIGHT), or centred on `cx` when side is SIDE_CENTER (column
+    // is then ignored). Shared with WeatherComponent and the layout tests.
+    // Inputs: dc, centre x, y, side, column (design px), icon id, text. Output: none.
     static function drawSideItem(
-        dc as Dc, cx as Number, y as Number, side as Number, iconId as Number, text as String
+        dc as Dc, cx as Number, y as Number, side as Number, column as Number,
+        iconId as Number, text as String
     ) as Void {
-        var font   = FontUtils.getSmall();
-        var just   = Graphics.TEXT_JUSTIFY_VCENTER;
-        var gutter = LayoutUtils.scale(dc, GUTTER);
-        var iconW  = ICON_W * LayoutUtils.getIconScale(dc);
-        var gap    = LayoutUtils.scale(dc, TEXT_GAP);
-        var iconX;
-        var textX;
-        if (side == SIDE_LEFT) {
-            iconX = cx - gutter - iconW / 2;
-            textX = cx - gutter - iconW - gap;
-            just |= Graphics.TEXT_JUSTIFY_RIGHT;
-        } else if (side == SIDE_RIGHT) {
-            iconX = cx + gutter + iconW / 2;
-            textX = cx + gutter + iconW + gap;
-            just |= Graphics.TEXT_JUSTIFY_LEFT;
-        } else {
-            var left = cx - (iconW + gap + dc.getTextWidthInPixels(text, font)) / 2;
-            iconX = left + iconW / 2;
-            textX = left + iconW + gap;
-            just |= Graphics.TEXT_JUSTIFY_LEFT;
-        }
-        DrawUtils.drawIcon(dc, iconX, y, iconId);
+        var font  = FontUtils.getSmall();
+        var iconW = ICON_W * LayoutUtils.getIconScale(dc);
+        var gap   = LayoutUtils.scale(dc, TEXT_GAP);
+        var left  = getSideItemLeft(dc, cx, side, column,
+            iconW + gap + dc.getTextWidthInPixels(text, font));
+        DrawUtils.drawIcon(dc, left + iconW / 2, y, iconId);
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(textX, y, font, text, just);
+        dc.drawText(left + iconW + gap, y, font, text,
+            Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+    }
+
+    // Left edge in pixels of a side item group of `width` pixels (see drawSideItem).
+    // Inputs: dc, centre x, side, column (design px), group width. Output: x in pixels.
+    static function getSideItemLeft(
+        dc as Dc, cx as Number, side as Number, column as Number, width as Number
+    ) as Number {
+        return cx + side * LayoutUtils.scale(dc, column) - width / 2;
     }
 
     // -------------------------------------------------------------------------
@@ -105,14 +103,14 @@ class MetricsComponent {
     // Render one field: pick its icon and compact value, then lay it out by side.
     // Adding a new field: add a case here and in SettingsManager — nowhere else.
     private function _drawField(
-        dc as Dc, cx as Number, y as Number, side as Number, fieldId as Number,
-        snapshot as SensorSnapshot, settings as SettingsManager
+        dc as Dc, cx as Number, y as Number, side as Number, column as Number,
+        fieldId as Number, snapshot as SensorSnapshot, settings as SettingsManager
     ) as Void {
         var value  = FieldFormatter.getFieldText(fieldId, snapshot, settings.getWeatherUnit(),
             settings.getSecondTimeZoneMinutes());
         var iconId = FieldFormatter.getFieldIcon(fieldId, snapshot);
         if (value == null) { return; }
-        drawSideItem(dc, cx, y, side, iconId, value as String);
+        drawSideItem(dc, cx, y, side, column, iconId, value as String);
     }
 
     // Clip rectangle [x, y, w, h] around the heart rate number inside the left gauge.

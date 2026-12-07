@@ -1,17 +1,17 @@
-info face="Rajdhani" size=76 bold=0 italic=0 charset="" unicode=1 stretchH=100 smooth=1 aa=1 padding=0,0,0,0 spacing=1,1
-common lineHeight=49 base=49 scaleW=256 scaleH=128 pages=1 packed=0
+info face="Rajdhani" size=95 bold=0 italic=0 charset="" unicode=1 stretchH=100 smooth=1 aa=1 padding=0,0,0,0 spacing=1,1
+common lineHeight=62 base=62 scaleW=256 scaleH=256 pages=1 packed=0
 page id=0 file="fluxtime.png"
 chars count=13
-char id=48 x=1 y=1 width=41 height=49 xoffset=0 yoffset=0 xadvance=41 page=0 chnl=15
-char id=49 x=44 y=1 width=25 height=49 xoffset=0 yoffset=0 xadvance=25 page=0 chnl=15
-char id=50 x=71 y=1 width=37 height=49 xoffset=0 yoffset=0 xadvance=37 page=0 chnl=15
-char id=51 x=110 y=1 width=39 height=49 xoffset=0 yoffset=0 xadvance=39 page=0 chnl=15
-char id=52 x=151 y=1 width=41 height=49 xoffset=0 yoffset=0 xadvance=41 page=0 chnl=15
-char id=53 x=194 y=1 width=38 height=49 xoffset=0 yoffset=0 xadvance=38 page=0 chnl=15
-char id=54 x=1 y=52 width=40 height=49 xoffset=0 yoffset=0 xadvance=40 page=0 chnl=15
-char id=55 x=43 y=52 width=33 height=49 xoffset=0 yoffset=0 xadvance=33 page=0 chnl=15
-char id=56 x=78 y=52 width=41 height=49 xoffset=0 yoffset=0 xadvance=41 page=0 chnl=15
-char id=57 x=121 y=52 width=40 height=49 xoffset=0 yoffset=0 xadvance=40 page=0 chnl=15
-char id=58 x=163 y=52 width=16 height=39 xoffset=0 yoffset=10 xadvance=16 page=0 chnl=15
-char id=32 x=181 y=52 width=17 height=0 xoffset=0 yoffset=49 xadvance=17 page=0 chnl=15
-char id=45 x=200 y=52 width=24 height=29 xoffset=0 yoffset=20 xadvance=24 page=0 chnl=15
+char id=48 x=1 y=1 width=51 height=62 xoffset=0 yoffset=0 xadvance=51 page=0 chnl=15
+char id=49 x=54 y=1 width=32 height=62 xoffset=0 yoffset=0 xadvance=32 page=0 chnl=15
+char id=50 x=88 y=1 width=47 height=62 xoffset=0 yoffset=0 xadvance=47 page=0 chnl=15
+char id=51 x=137 y=1 width=48 height=62 xoffset=0 yoffset=0 xadvance=48 page=0 chnl=15
+char id=52 x=187 y=1 width=51 height=62 xoffset=0 yoffset=0 xadvance=51 page=0 chnl=15
+char id=53 x=1 y=65 width=48 height=62 xoffset=0 yoffset=0 xadvance=48 page=0 chnl=15
+char id=54 x=51 y=65 width=50 height=62 xoffset=0 yoffset=0 xadvance=50 page=0 chnl=15
+char id=55 x=103 y=65 width=41 height=62 xoffset=0 yoffset=0 xadvance=41 page=0 chnl=15
+char id=56 x=146 y=65 width=51 height=62 xoffset=0 yoffset=0 xadvance=51 page=0 chnl=15
+char id=57 x=199 y=65 width=50 height=62 xoffset=0 yoffset=0 xadvance=50 page=0 chnl=15
+char id=58 x=1 y=129 width=19 height=49 xoffset=0 yoffset=13 xadvance=19 page=0 chnl=15
+char id=32 x=22 y=129 width=21 height=0 xoffset=0 yoffset=62 xadvance=21 page=0 chnl=15
+char id=45 x=45 y=129 width=30 height=36 xoffset=0 yoffset=26 xadvance=30 page=0 chnl=15

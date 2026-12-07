@@ -13,6 +13,7 @@ module FontUtils {
     var _time  as Graphics.FontType? = null;
     var _small as Graphics.FontType? = null;
     var _label as Graphics.FontType? = null;
+    var _aod   as Graphics.FontType? = null;
 
     // Load a face's fonts if they are not loaded yet. Falls back to the built-in fonts
     // when a font cannot be loaded. Inputs: resource ids of the time font, the small text
@@ -34,11 +35,24 @@ module FontUtils {
         }
     }
 
+    // Load a smaller time font for the always-on look, for a face whose time font would
+    // light too many pixels there (Garmin's 10% always-on limit). Falls back to getTime().
+    // Input: resource id of the always-on time font. Output: none.
+    function loadAod(aodId as ResourceId) as Void {
+        if (_aod != null) { return; }
+        try {
+            _aod = WatchUi.loadResource(aodId) as Graphics.FontType;
+        } catch (ex instanceof Lang.Exception) {
+            _aod = null;
+        }
+    }
+
     // Drop the font handles so their memory can be freed (FluxView.onHide).
     function release() as Void {
         _time  = null;
         _small = null;
         _label = null;
+        _aod   = null;
     }
 
     // Font for small texts: data fields, date, seconds. Output: custom or FONT_XTINY.
@@ -49,6 +63,12 @@ module FontUtils {
     // Font for the HH:MM time (digits and colon only). Output: custom or FONT_NUMBER_MEDIUM.
     function getTime() as Graphics.FontType {
         return (_time != null) ? _time as Graphics.FontType : Graphics.FONT_NUMBER_MEDIUM;
+    }
+
+    // Font for the always-on time: the always-on font when the face loaded one (loadAod),
+    // else the time font. Output: Graphics.FontType.
+    function getAod() as Graphics.FontType {
+        return (_aod != null) ? _aod as Graphics.FontType : getTime();
     }
 
     // Font for tiny captions; the small font when the face has no label font.

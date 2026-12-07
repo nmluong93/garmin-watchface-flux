@@ -3,4 +3,5 @@
 <fonts>
     <font id="FluxSmall" filename="fluxsmall.fnt" antialias="true" />
     <font id="FluxTime" filename="fluxtime.fnt" antialias="true" />
+    <font id="FluxAod" filename="fluxaod.fnt" antialias="true" />
 </fonts>

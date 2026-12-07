@@ -7,8 +7,8 @@ import Toybox.Lang;
 class TimeComponent {
 
     // Seconds position in 208 px design units, from the screen centre.
-    public static const SECONDS_X = 72;
-    public static const SECONDS_Y = 34;
+    public static const SECONDS_X = 68;
+    public static const SECONDS_Y = 40;
 
     function initialize() {}
 
@@ -54,7 +54,7 @@ class TimeComponent {
         _drawSecondsText(dc, cx, cy, snapshot);
     }
 
-    // AOD draw: white time on black, no seconds, no color.
+    // AOD draw: white time on black, no seconds, no color, in the always-on font.
     // CLAUDE.md Section 4.1: minimal pixels for AMOLED power saving.
     function drawAod(dc as Dc, snapshot as SensorSnapshot, dx as Number, dy as Number)
         as Void {
@@ -63,7 +63,7 @@ class TimeComponent {
 
         var timeStr = snapshot.hour.format("%02d") + ":" + snapshot.minute.format("%02d");
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, cy, FontUtils.getTime(), timeStr,
+        dc.drawText(cx, cy, FontUtils.getAod(), timeStr,
                     Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 

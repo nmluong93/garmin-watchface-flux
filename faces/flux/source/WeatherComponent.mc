@@ -21,7 +21,7 @@ class WeatherComponent {
         var tempStr = FieldFormatter.formatWeatherTemp(snapshot, unit);
         var y = cy + LayoutUtils.scale(dc, MetricsComponent.ROW_UPPER2);
         MetricsComponent.drawSideItem(dc, cx, y,
-            MetricsComponent.SIDE_LEFT,
+            MetricsComponent.SIDE_LEFT, MetricsComponent.COL_UPPER2,
             FieldFormatter.conditionIcon(snapshot.garminCondition), tempStr);
     }
 }
