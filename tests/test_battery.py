@@ -32,11 +32,8 @@ def _read(*parts):
 
 
 def _time_font(face):
-    """The font of the always-on time: <Face>Aod when the face has one, else <Face>Time."""
     fonts = json.loads(open(os.path.join(face_dir(face), "fonts.json"), encoding="utf-8").read())
-    ids = [f["id"] for f in fonts["fonts"]]
-    return next((i for i in ids if i.endswith("Aod")),
-                next(i for i in ids if i.endswith("Time"))).lower()
+    return next(f["id"] for f in fonts["fonts"] if f["id"].endswith("Time")).lower()
 
 
 def _lit_pixels(folder, font, text):

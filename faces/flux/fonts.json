@@ -1,8 +1,7 @@
 {
   "fonts": [
     {"id": "FluxSmall", "ttf": "Rajdhani-SemiBold.ttf", "size": 19, "chars": "ascii"},
-    {"id": "FluxTime", "ttf": "Rajdhani-Bold.ttf", "size": 82, "monoSize": 66,
-     "chars": "0123456789: -"},
-    {"id": "FluxAod", "ttf": "Rajdhani-Bold.ttf", "size": 66, "chars": "0123456789:"}
+    {"id": "FluxTime", "ttf": "Rajdhani-Bold.ttf", "size": 70, "monoSize": 66,
+     "chars": "0123456789: -"}
   ]
 }

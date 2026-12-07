@@ -14,14 +14,9 @@ class FluxFace extends BaseFace {
         BaseFace.initialize(settings);
     }
 
-    // Rajdhani fonts for this screen size (faces/flux/resources-fonts). Burn-in (AMOLED)
-    // watches also get the smaller always-on time font: the big time would light more than
-    // Garmin's 10% always-on limit (tests/test_battery.py).
+    // Rajdhani fonts for this screen size (faces/flux/resources-fonts).
     function loadFonts() as Void {
         FontUtils.load(Rez.Fonts.FluxTime, Rez.Fonts.FluxSmall, null);
-        if (SleepPolicy.hasBurnInScreen()) {
-            FontUtils.loadAod(Rez.Fonts.FluxAod);
-        }
     }
 
     // Components allocated once here (CLAUDE.md Section 4.1).
