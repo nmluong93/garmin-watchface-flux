@@ -26,9 +26,12 @@ function everyFieldDrawsInEverySlot(logger as Test.Logger) as Boolean {
         var icon = FieldFormatter.getFieldIcon(ids[i], snap);
         var upper  = cy + LayoutUtils.scale(dc, MetricsComponent.ROW_UPPER1);
         var bottom = cy + LayoutUtils.scale(dc, MetricsComponent.ROW_BOTTOM);
-        MetricsComponent.drawSideItem(dc, cx, upper, MetricsComponent.SIDE_LEFT, icon, text);
-        MetricsComponent.drawSideItem(dc, cx, upper, MetricsComponent.SIDE_RIGHT, icon, text);
-        MetricsComponent.drawSideItem(dc, cx, bottom, MetricsComponent.SIDE_CENTER, icon, text);
+        MetricsComponent.drawSideItem(dc, cx, upper, MetricsComponent.SIDE_LEFT,
+            MetricsComponent.COL_UPPER1, icon, text);
+        MetricsComponent.drawSideItem(dc, cx, upper, MetricsComponent.SIDE_RIGHT,
+            MetricsComponent.COL_UPPER1, icon, text);
+        MetricsComponent.drawSideItem(dc, cx, bottom, MetricsComponent.SIDE_CENTER, 0,
+            icon, text);
     }
     for (var id = 0; id <= DrawUtils.ICON_CALENDAR; id++) {
         DrawUtils.drawIcon(dc, cx, cy, id);

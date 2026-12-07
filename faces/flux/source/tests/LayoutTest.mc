@@ -40,23 +40,15 @@ class LayoutProbe {
     }
 
     // Box [x, y, w, h] of an icon + text side item, laid out like
-    // MetricsComponent.drawSideItem. Inputs: design row, side, text.
-    function sideItemBox(row as Number, side as Number, text as String) as Array<Number> {
-        var cx     = width / 2;
-        var y      = height / 2 + LayoutUtils.scale(dc, row);
-        var iconW  = MetricsComponent.ICON_W * LayoutUtils.getIconScale(dc);
-        var gap    = LayoutUtils.scale(dc, MetricsComponent.TEXT_GAP);
-        var gutter = LayoutUtils.scale(dc, MetricsComponent.GUTTER);
-        var w      = iconW + gap + dc.getTextWidthInPixels(text, FontUtils.getSmall());
-        var h      = dc.getFontHeight(FontUtils.getSmall());
-        var x;
-        if (side == MetricsComponent.SIDE_LEFT) {
-            x = cx - gutter - w;
-        } else if (side == MetricsComponent.SIDE_RIGHT) {
-            x = cx + gutter;
-        } else {
-            x = cx - w / 2;
-        }
+    // MetricsComponent.drawSideItem. Inputs: design row, side, column (design px), text.
+    function sideItemBox(row as Number, side as Number, column as Number, text as String)
+        as Array<Number> {
+        var y     = height / 2 + LayoutUtils.scale(dc, row);
+        var iconW = MetricsComponent.ICON_W * LayoutUtils.getIconScale(dc);
+        var gap   = LayoutUtils.scale(dc, MetricsComponent.TEXT_GAP);
+        var w     = iconW + gap + dc.getTextWidthInPixels(text, FontUtils.getSmall());
+        var h     = dc.getFontHeight(FontUtils.getSmall());
+        var x     = width / 2 + side * LayoutUtils.scale(dc, column) - w / 2;
         return [x, y - h / 2, w, h];
     }
 
@@ -125,18 +117,20 @@ function everyElementIsOnScreen(logger as Test.Logger) as Boolean {
     var left   = MetricsComponent.SIDE_LEFT;
     var right  = MetricsComponent.SIDE_RIGHT;
     var center = MetricsComponent.SIDE_CENTER;
-    p.assertOnScreen(logger, "battery", p.sideItemBox(MetricsComponent.ROW_TOP, center, "100%"));
+    var c1     = MetricsComponent.COL_UPPER1;
+    var c2     = MetricsComponent.COL_UPPER2;
+    p.assertOnScreen(logger, "battery", p.sideItemBox(MetricsComponent.ROW_TOP, center, 0, "100%"));
     p.assertOnScreen(logger, "field1",
-        p.sideItemBox(MetricsComponent.ROW_UPPER1, left, LayoutProbe.SAMPLE_FIELD));
+        p.sideItemBox(MetricsComponent.ROW_UPPER1, left, c1, LayoutProbe.SAMPLE_FIELD));
     // On Instinct-style watches field 2 is in the sub-display and field 3 is left out.
     if (p.subscreen == null) {
         p.assertOnScreen(logger, "field2",
-            p.sideItemBox(MetricsComponent.ROW_UPPER1, right, LayoutProbe.SAMPLE_FIELD));
+            p.sideItemBox(MetricsComponent.ROW_UPPER1, right, c1, LayoutProbe.SAMPLE_FIELD));
         p.assertOnScreen(logger, "field3",
-            p.sideItemBox(MetricsComponent.ROW_UPPER2, right, LayoutProbe.SAMPLE_FIELD));
+            p.sideItemBox(MetricsComponent.ROW_UPPER2, right, c2, LayoutProbe.SAMPLE_FIELD));
     }
     p.assertOnScreen(logger, "temperature",
-        p.sideItemBox(MetricsComponent.ROW_UPPER2, left, LayoutProbe.SAMPLE_TEMP));
+        p.sideItemBox(MetricsComponent.ROW_UPPER2, left, c2, LayoutProbe.SAMPLE_TEMP));
     p.assertOnScreen(logger, "time",
         p.centredTextBox(0, FontUtils.getTime(), LayoutProbe.SAMPLE_TIME));
     p.assertOnScreen(logger, "date",
@@ -145,7 +139,7 @@ function everyElementIsOnScreen(logger as Test.Logger) as Boolean {
     p.assertOnScreen(logger, "hrGauge", p.gaugeBox(-1));
     p.assertOnScreen(logger, "bbGauge", p.gaugeBox(1));
     p.assertOnScreen(logger, "field4",
-        p.sideItemBox(MetricsComponent.ROW_BOTTOM, center, LayoutProbe.SAMPLE_CITY));
+        p.sideItemBox(MetricsComponent.ROW_BOTTOM, center, 0, LayoutProbe.SAMPLE_CITY));
     p.assertOnScreen(logger, "seconds", TimeComponent.getSecondsClip(p.dc));
     return true;
 }
@@ -199,6 +193,8 @@ function textsDoNotOverlap(logger as Test.Logger) as Boolean {
     var left   = MetricsComponent.SIDE_LEFT;
     var right  = MetricsComponent.SIDE_RIGHT;
     var center = MetricsComponent.SIDE_CENTER;
+    var c1     = MetricsComponent.COL_UPPER1;
+    var c2     = MetricsComponent.COL_UPPER2;
     var digitsH = p.dc.getFontHeight(FontUtils.getTime());
     var timeBox = p.centredTextBox(0, FontUtils.getTime(), LayoutProbe.SAMPLE_TIME);
     if (!FontUtils.isCustomTime()) {
@@ -208,21 +204,21 @@ function textsDoNotOverlap(logger as Test.Logger) as Boolean {
     }
     var boxes = [
         ["time", timeBox],
-        ["battery", p.sideItemBox(MetricsComponent.ROW_TOP, center, "100")],
-        ["field1", p.sideItemBox(MetricsComponent.ROW_UPPER1, left, LayoutProbe.SAMPLE_FIELD)],
+        ["battery", p.sideItemBox(MetricsComponent.ROW_TOP, center, 0, "100")],
+        ["field1", p.sideItemBox(MetricsComponent.ROW_UPPER1, left, c1, LayoutProbe.SAMPLE_FIELD)],
         ["temperature",
-            p.sideItemBox(MetricsComponent.ROW_UPPER2, left, LayoutProbe.SAMPLE_TEMP)],
+            p.sideItemBox(MetricsComponent.ROW_UPPER2, left, c2, LayoutProbe.SAMPLE_TEMP)],
         ["date", p.centredTextBox(MetricsComponent.ROW_DATE, FontUtils.getSmall(),
             LayoutProbe.SAMPLE_DATE)],
         ["seconds", TimeComponent.getSecondsClip(p.dc)],
         ["heartRate", MetricsComponent.getHeartRateClip(p.dc)],
-        ["field4", p.sideItemBox(MetricsComponent.ROW_BOTTOM, center, LayoutProbe.SAMPLE_CITY)]
+        ["field4", p.sideItemBox(MetricsComponent.ROW_BOTTOM, center, 0, LayoutProbe.SAMPLE_CITY)]
     ];
     if (p.subscreen == null) {
         boxes.add(["field2",
-            p.sideItemBox(MetricsComponent.ROW_UPPER1, right, LayoutProbe.SAMPLE_FIELD)]);
+            p.sideItemBox(MetricsComponent.ROW_UPPER1, right, c1, LayoutProbe.SAMPLE_FIELD)]);
         boxes.add(["field3",
-            p.sideItemBox(MetricsComponent.ROW_UPPER2, right, LayoutProbe.SAMPLE_FIELD)]);
+            p.sideItemBox(MetricsComponent.ROW_UPPER2, right, c2, LayoutProbe.SAMPLE_FIELD)]);
     }
     for (var i = 0; i < boxes.size(); i++) {
         for (var j = i + 1; j < boxes.size(); j++) {

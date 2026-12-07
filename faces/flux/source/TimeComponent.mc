@@ -7,8 +7,8 @@ import Toybox.Lang;
 class TimeComponent {
 
     // Seconds position in 208 px design units, from the screen centre.
-    public static const SECONDS_X = 72;
-    public static const SECONDS_Y = 34;
+    public static const SECONDS_X = 68;
+    public static const SECONDS_Y = 40;
 
     function initialize() {}
 
