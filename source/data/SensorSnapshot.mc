@@ -63,7 +63,9 @@ class SensorSnapshot {
     public var heartRateMax         as Number;   // highest in the last 4 hours
     // The user's heart rate zones (UserProfile.getHeartRateZones): zone 1 minimum, then
     // the maximum of zones 1..5 (6 values), or null if the watch has none. Set by
-    // SensorCache after construction (keeps the snapshot dictionary small: Descent G1 heap).
+    // SensorCache after construction. Only in apps that build the :hrZones annotation
+    // (faces/<face>/monkey.jungle excludeAnnotations; Flux leaves it out for Descent G1 heap).
+    (:hrZones)
     public var heartRateZones       as Array<Number>? = null;
     public var vo2max               as Number;   // running VO2 max
     public var phoneConnected       as Boolean;

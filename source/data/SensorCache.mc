@@ -26,6 +26,7 @@ class SensorCache {
     private var _stale        as Boolean     = true;
     private var _hrMin        as Number      = -1;
     private var _hrMax        as Number      = -1;
+    (:hrZones)
     private var _hrZones      as Array<Number>? = null;
     private var _sunRise      as Number      = -1;
     private var _sunSet       as Number      = -1;
@@ -185,7 +186,6 @@ class SensorCache {
             var nowSec = Time.now().value();
             if (_slowAt == 0 || nowSec - _slowAt >= SLOW_REFRESH_SEC) {
                 _refreshHeartRateRange();
-                _refreshHeartRateZones();
                 _refreshSunTimes(cc, doy, utcOffMin);
                 _slowAt = nowSec;
             }
@@ -260,7 +260,7 @@ class SensorCache {
                 :weekNumber       => MathUtils.getIsoWeek(now.year, now.month, now.day),
                 :moonPhase        => MathUtils.getMoonPhase(now.year, now.month, now.day)
             });
-            (_snapshot as SensorSnapshot).heartRateZones = _hrZones;
+            _attachHeartRateZones(_slowAt == nowSec);
         } catch (ex instanceof Lang.Exception) {
             // Silent fallback: keep previous snapshot if refresh fails
         }
@@ -362,17 +362,30 @@ class SensorCache {
     }
 
     // The user's heart rate zones for the current sport (6 values: zone 1 minimum, then
-    // the maximum of each zone), or null when the watch gives none.
-    private function _refreshHeartRateZones() as Void {
-        try {
-            if (UserProfile has :getHeartRateZones && UserProfile has :getCurrentSport) {
-                var zones = UserProfile.getHeartRateZones(UserProfile.getCurrentSport());
-                _hrZones = (zones != null && zones.size() >= 6) ? zones : null;
+    // the maximum of each zone), read on a slow refresh and attached to the new snapshot
+    // (null when the watch gives none). Only in apps that build the :hrZones annotation.
+    // Input: whether this is a slow refresh. Output: none.
+    (:hrZones)
+    private function _attachHeartRateZones(slow as Boolean) as Void {
+        if (slow) {
+            try {
+                _hrZones = null;
+                if (UserProfile has :getHeartRateZones && UserProfile has :getCurrentSport) {
+                    var zones = UserProfile.getHeartRateZones(UserProfile.getCurrentSport());
+                    _hrZones = (zones != null && zones.size() >= 6) ? zones : null;
+                }
+            } catch (ex instanceof Lang.Exception) {
+                _hrZones = null;
             }
-        } catch (ex instanceof Lang.Exception) {
-            _hrZones = null;
+        }
+        if (_snapshot != null) {
+            (_snapshot as SensorSnapshot).heartRateZones = _hrZones;
         }
     }
+
+    // Apps without heart rate zones (:noHrZones, e.g. Flux): nothing to read or attach.
+    (:noHrZones)
+    private function _attachHeartRateZones(slow as Boolean) as Void {}
 
     // Sunrise/sunset (local minutes) from the weather observation position, or the last
     // known GPS position. Left at -1 when no position is known yet.
