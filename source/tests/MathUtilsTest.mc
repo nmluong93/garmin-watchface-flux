@@ -28,7 +28,8 @@ function mathUtilsHeartRateZone(logger as Test.Logger) as Boolean {
     Test.assertEqual(MathUtils.heartRateZone(95, zones), 1);
     Test.assertEqual(MathUtils.heartRateZone(114, zones), 1);
     Test.assertEqual(MathUtils.heartRateZone(115, zones), 2);
-    Test.assertEqual(MathUtils.heartRateZone(152, zones), 4);
+    Test.assertEqual(MathUtils.heartRateZone(152, zones), 3);
+    Test.assertEqual(MathUtils.heartRateZone(153, zones), 4);
     Test.assertEqual(MathUtils.heartRateZone(172, zones), 5);
     Test.assertEqual(MathUtils.heartRateZone(250, zones), 5);
     Test.assertEqual(MathUtils.heartRateZone(-1, zones), 0);
