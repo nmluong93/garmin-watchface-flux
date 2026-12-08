@@ -1,8 +1,9 @@
 """
-Offline port of the Minimal face layout (faces/minimal/source/MinimalLayout.mc) checked on
-every supported screen with the real generated fonts: nothing off screen, nothing overlapping,
-every value inside its pill cell. The simulator tests (MinimalLayoutTest.mc) check the same on
-one watch per screen size in CI; this runs on every watch in a second, without the SDK.
+Offline port of the Minimal face layout ("Heart focus", faces/minimal/source/MinimalLayout.mc)
+checked on every supported screen with the real generated fonts: nothing off screen, nothing
+overlapping, no text on a tick, every value inside its region. The simulator tests
+(MinimalLayoutTest.mc) check the same on one watch per screen size in CI; this runs on every
+watch in a second, without the SDK.
 """
 import json
 import math
@@ -80,36 +81,29 @@ def _width(font, text):
 
 
 def _fit(font, text, max_w):
-    """MinimalStatsPill.fitText: cut the text until it fits."""
+    """MinimalIconText.fitText: cut the text until it fits."""
     while len(text) > 1 and _width(font, text) > max_w:
         text = text[:-1]
     return text
 
 
-# Every caption MinimalCaptions.get can return.
-LABELS = re.findall(r'return "([A-Z0-9 ]+)";', open(
-    os.path.join(face_dir("minimal"), "source", "MinimalCaptions.mc"), encoding="utf-8").read())
-
-
 def _ticks(w, h, size, sub, short_bottom):
-    """The 60 tick segments of MinimalTickRing as (x1, y1, x2, y2, half pen width)."""
+    """The 12 tick segments of MinimalTickRing as (x1, y1, x2, y2, half pen width)."""
     cx, cy = w // 2, h // 2
     outer = size // 2 - _scale(size, C["TICK_MARGIN"])
-    thin, thick = max(1, _scale(size, 1)), max(2, _scale(size, 3))
+    pen = max(2, _scale(size, C["TICK_PEN"]))
     out = []
-    for i in range(60):
-        quarter, hour = i % 15 == 0, i % 5 == 0
-        length = _scale(size, C["TICK_QUARTER"] if quarter else C["TICK_HOUR"] if hour
-                        else C["TICK_MINOR"])
-        if i == 30 and short_bottom:
+    for i in range(12):
+        length = _scale(size, C["TICK_QUARTER"] if i % 3 == 0 else C["TICK_HOUR"])
+        if i == 6 and short_bottom:
             length = _scale(size, C["TICK_HOUR"])
-        a = i * math.pi / 30
+        a = i * math.pi / 6
         x1, y1 = cx + int(outer * math.sin(a)), cy - int(outer * math.cos(a))
         if sub and sub[0] <= x1 <= sub[0] + sub[2] and sub[1] <= y1 <= sub[1] + sub[3]:
             continue
         x2 = cx + int((outer - length) * math.sin(a))
         y2 = cy - int((outer - length) * math.cos(a))
-        out.append((x1, y1, x2, y2, (thick if hour else thin) / 2))
+        out.append((x1, y1, x2, y2, pen / 2))
     return out
 
 
@@ -123,13 +117,19 @@ def _touches(box, tick):
     return False
 
 
-def _layout(d):
-    """Every box of the Minimal face on device d, with every option at its widest."""
-    w, h = d["width"], d["height"]
-    size = min(w, h)
+def _fonts(d):
+    size = min(d["width"], d["height"])
     folder = os.path.join(face_dir("minimal"), "resources-fonts",
                           f"s{size}" + ("m" if d["bpp"] == 1 else ""))
-    time, small, label = (_font(folder, n) for n in ("minimaltime", "minimalsmall", "minimallabel"))
+    return tuple(_font(folder, n) for n in ("minimaltime", "minimalsmall", "minimalhero"))
+
+
+def _layout(d):
+    """Every box of the Minimal face on device d, with every option at its widest, plus
+    the date with full day names (seconds off) checked on its own."""
+    w, h = d["width"], d["height"]
+    size = min(w, h)
+    time, small, hero = _fonts(d)
     sub = SUBSCREENS.get(d["id"]) if d["shape"] == "semioctagon" else None
     cx, cy = w // 2, h // 2
     shift = 0
@@ -139,71 +139,65 @@ def _layout(d):
     stats_shift = max(0, shift - _scale(size, C["STATS_SLACK"]))
     row = lambda r: cy + _scale(size, r) + (shift if r == C["ROW_TIME"] else stats_shift)
     sx = lambda v: cx + _scale(size, v)
-    # Captions are cut to MinimalLayout.getCaptionMaxWidth; the design's never are.
+
     def clear_half(y, font):   # MinimalLayout.getClearHalfWidth
-        r = size // 2 - _scale(size, C["TICK_MARGIN"]) - _scale(size, C["TICK_MINOR"]) - 2
+        r = size // 2 - _scale(size, C["TICK_MARGIN"]) - 2
         dy = abs(y - h // 2) + font[1] // 2
         return int(math.sqrt(r * r - dy * dy)) if r * r > dy * dy else 0
-    mid_w = 2 * _scale(size, C["CELL_X"] - C["DIVIDER_X"] - C["ICON_GAP"])
-    cap_w = min(2 * (clear_half(row(C["ROW_LABEL"]), label) - _scale(size, C["CELL_X"])), mid_w)
     item_w = lambda y: min(2 * clear_half(y, small), 2 * _scale(size, C["ITEM_HALF_W"]))
-    for caption, room in (("HR", cap_w), ("STEPS", mid_w), ("BATT", cap_w)):
-        assert _fit(label, caption, room) == caption, f"{caption} cut on {d['id']}"
-    widest = max(LABELS, key=lambda t: _width(label, t))
-    boxes = {
-        "time": _box(time, cx, row(C["ROW_TIME"]), "20:08"),
-        "hrLabel": _box(label, sx(-C["CELL_X"]), row(C["ROW_LABEL"]), _fit(label, widest, cap_w)),
-        "stepsLabel": _box(label, cx, row(C["ROW_LABEL"]), _fit(label, widest, mid_w)),
-        "battLabel": _box(label, sx(C["CELL_X"]), row(C["ROW_LABEL"]), _fit(label, widest, cap_w)),
-        "dotL": _box(label, sx(-C["DIVIDER_X"]), row(C["ROW_LABEL"]), "·"),
-        "dotR": _box(label, sx(C["DIVIDER_X"]), row(C["ROW_LABEL"]), "·"),
-    }
-    hw, hh = _scale(size, C["PILL_HALF_W"]), _scale(size, C["PILL_HALF_H"])
-    py = row(C["ROW_PILL"])
-    boxes["pill"] = (cx - hw - 1, py - hh - 1, 2 * hw + 2, 2 * hh + 2)
-    if sub is None:
-        boxes["date"] = _box(small, cx, cy + _scale(size, C["ROW_DATE"]), "WEDNESDAY 30")
-    # Seconds clip (MinimalLayout.getSecondsClip).
-    sw, sh = _width(label, "88") + 2, label[1]
-    if sub:   # under the day and date lines in the sub-display
-        half = small[1] // 2 + 1
+    icon = C["ICON_W"] * max(1, (size + DESIGN // 2) // DESIGN)
+
+    boxes = {"time": _box(time, cx, row(C["ROW_TIME"]), "20:08")}
+    # Field 1: hero clip (MinimalLayout.getHeroClip) = value + zone bar.
+    hw = _scale(size, C["HERO_HALF_W"])
+    hy, zy = row(C["ROW_HERO"]), row(C["ROW_ZONES"])
+    zh = max(2, _scale(size, C["ZONE_H_ACTIVE"]))
+    top = hy - hero[1] // 2
+    boxes["hero"] = (cx - hw, top, 2 * hw, zy + zh // 2 + 1 - top)
+    # Fields 2 and 3 (MinimalLayout.getStatClip).
+    shw = _scale(size, C["STAT_HALF_W"])
+    for name, x in (("stat2", sx(-C["STATS_X"])), ("stat3", sx(C["STATS_X"]))):
+        boxes[name] = (x - shw, row(C["ROW_STATS"]) - small[1] // 2, 2 * shw, small[1])
+    # Date and seconds (MinimalLayout.getSecondsClip).
+    sw, sh = _width(small, "88") + 2, small[1]
+    full_date = None
+    if sub:   # day, date and seconds lines in the sub-display
+        step = small[1] + 1
         sub_x, sub_y = sub[0] + sub[2] // 2, sub[1] + sub[3] // 2
-        day = _box(small, sub_x, sub_y - half, "WED")
-        date = _box(small, sub_x, sub_y + half, "30")
-        secx, secy = sub_x, sub_y + half + small[1] // 2 + label[1] // 2 + 1
-    else:
-        secx, secy = cx, row(C["ROW_TIME"]) + _scale(size, C["SECONDS_DY"])
-    seconds = (secx - sw // 2, secy - sh // 2, sw, sh)
-    if sub:
-        for b in (day, date, seconds):   # inside the round sub-display, no overlap
-            assert _inside(b, sub), (b, sub)
+        lines = [_box(small, sub_x, sub_y - step, "WED"), _box(small, sub_x, sub_y, "30"),
+                 (sub_x - sw // 2, sub_y + step - sh // 2, sw, sh)]
+        for b in lines:   # inside the round sub-display, no overlap
+            assert _inside(b, sub), (d["id"], b, sub)
             r = sub[2] / 2
             for px, py in ((b[0], b[1]), (b[0] + b[2], b[1]), (b[0], b[1] + b[3]),
                            (b[0] + b[2], b[1] + b[3])):
-                assert (px - sub_x) ** 2 + (py - sub_y) ** 2 <= (r + 2) ** 2, (b, sub)
-        assert not _overlap(day, date) and not _overlap(date, seconds)
+                assert (px - sub_x) ** 2 + (py - sub_y) ** 2 <= (r + 2) ** 2, (d["id"], b, sub)
+        assert not _overlap(lines[0], lines[1]) and not _overlap(lines[1], lines[2])
     else:
-        boxes["seconds"] = seconds
+        dy = cy + _scale(size, C["ROW_DATE"])
+        boxes["date"] = _box(small, cx, dy, "WED 30")          # seconds on: short day
+        boxes["seconds"] = (sx(C["SECONDS_X"]) - sw // 2, dy - sh // 2, sw, sh)
+        full_date = _box(small, cx, dy, "WEDNESDAY 30")         # seconds off
     # Weather and field 4: icon + text, at most 2 * ITEM_HALF_W wide (MinimalIconText).
-    icon = C["ICON_W"] * max(1, (size + DESIGN // 2) // DESIGN)
-    if sub:
+    if sub:   # two lines left of the sub-display (MinimalLayout._besideSubscreen)
         wx = sub[0] - _scale(size, C["SUBSCREEN_GAP"]) - _scale(size, C["ITEM_HALF_W"])
-        wy = sub[1] + sub[3] // 2
+        wy = sub[1] + sub[3] // 2 - (small[1] // 2 + 1)
+        f4x, f4y = wx, sub[1] + sub[3] // 2 + (small[1] // 2 + 1)
     else:
         wx, wy = cx, cy + _scale(size, C["ROW_WEATHER"])
+        f4x, f4y = cx, row(C["ROW_FIELD4"])
     weather_w = min(item_w(wy), icon + _scale(size, C["ICON_GAP"]) + _width(small, "-12°C"))
     assert weather_w > icon + _width(small, "-12°C"), "the temperature is cut"
     boxes["weather"] = (wx - weather_w // 2, wy - small[1] // 2, weather_w, small[1])
-    f4y = row(C["ROW_FIELD4"])
     f4w = item_w(f4y)   # widest field 4 text, cut to fit
-    assert f4w >= icon + _width(small, "6.8k"), "field 4 too narrow"
-    boxes["field4"] = (cx - f4w // 2, f4y - small[1] // 2, f4w, small[1])
-    return w, h, size, sub, small, boxes, (cx, py, hw, hh)
+    assert f4w >= icon + _width(small, "6.8k"), f"field 4 too narrow on {d['id']}"
+    boxes["field4"] = (f4x - f4w // 2, f4y - small[1] // 2, f4w, small[1])
+    return w, h, size, sub, boxes, full_date
 
 
 @pytest.mark.parametrize("d", DEVICES, ids=lambda d: d["id"])
 def test_minimal_layout_fits(d):
-    w, h, size, sub, small, boxes, (cx, py, hw, hh) = _layout(d)
+    w, h, size, sub, boxes, full_date = _layout(d)
     round_ = d["shape"] == "round"
     for name, b in boxes.items():
         assert _on_screen(b, w, h, round_), f"{name} off screen: {b}"
@@ -214,21 +208,31 @@ def test_minimal_layout_fits(d):
     for i, a in enumerate(names):
         for b in names[i + 1:]:
             assert not _overlap(boxes[a], boxes[b]), f"{a} overlaps {b}"
-    # The ticks: no box touches a tick (the ring is drawn on every screen shape). The
-    # 6 o'clock tick is short when field 4 is shown.
+    if full_date:   # seconds off: the full day name replaces the short date and seconds
+        assert _on_screen(full_date, w, h, round_), f"full date off screen: {full_date}"
+        for name in ("time", "weather"):
+            assert not _overlap(full_date, boxes[name]), f"full date overlaps {name}"
+    # The ticks: no box touches a tick. The 6 o'clock tick is short when field 4 is shown.
     for short_bottom in (False, True):
         for tick in _ticks(w, h, size, sub, short_bottom):
-            for name, b in boxes.items():
-                if name == "field4" and not short_bottom:
+            for name, b in list(boxes.items()) + [("full date", full_date)]:
+                if b is None or (name == "field4" and not short_bottom):
                     continue
                 assert not _touches(b, tick), f"{name} touches the tick at {tick[:2]}"
-    # Values inside their cells (MinimalLayout.getCellClip).
-    sx = lambda v: cx + _scale(size, v)
-    pen = max(1, _scale(size, C["PILL_PEN"]))
-    def cell(l, r):
-        return (sx(l) + pen, py - hh + pen, sx(r) - sx(l) - 2 * pen, 2 * (hh - pen))
-    end = hw - hh // 2
-    assert _inside(_box(small, sx(-C["CELL_X"]), py, "188"), cell(-C["PILL_HALF_W"], -C["DIVIDER_X"]))
-    assert _inside(_box(small, cx, py, "8.8k"), cell(-C["DIVIDER_X"], C["DIVIDER_X"]))
-    assert _inside(_box(small, sx(C["CELL_X"]), py, "100%"), cell(C["DIVIDER_X"], C["PILL_HALF_W"]))
-    assert end > _scale(size, C["DIVIDER_X"])
+
+
+@pytest.mark.parametrize("d", DEVICES, ids=lambda d: d["id"])
+def test_minimal_values_fit_their_regions(d):
+    """Field 1 in the hero font with its icon, the zone bar, and fields 2 and 3 with their
+    icons fit their regions uncut (widest values of the design)."""
+    size = min(d["width"], d["height"])
+    _, small, hero = _fonts(d)
+    icon = C["ICON_W"] * max(1, (size + DESIGN // 2) // DESIGN)
+    room = 2 * _scale(size, C["HERO_HALF_W"]) - icon - _scale(size, C["HERO_GAP"])
+    for text in ("188", "8.8k", "100%"):
+        assert _width(hero, text) <= room, f"{text} needs the small font on {d['id']}"
+    step = _scale(size, C["ZONE_W"]) + _scale(size, C["ZONE_GAP"])
+    assert 5 * step - _scale(size, C["ZONE_GAP"]) <= 2 * _scale(size, C["HERO_HALF_W"])
+    stat = 2 * _scale(size, C["STAT_HALF_W"]) - icon - _scale(size, C["ICON_GAP"])
+    for text in ("188", "8.8k", "100%"):
+        assert _fit(small, text, stat) == text, f"{text} cut in a stat on {d['id']}"

@@ -38,6 +38,9 @@ FR55_OPTIONAL_SYMBOLS = {
     "getElevationHistory": "SensorHistory: needs a barometer (FR55 has none)",
     "getPressureHistory": "SensorHistory: needs a barometer (FR55 has none)",
     "getTemperatureHistory": "SensorHistory: not on FR55",
+    # UserProfile functions — checked like the others so a watch without them never crashes
+    "getHeartRateZones": "UserProfile: heart rate zones, device-dependent",
+    "getCurrentSport": "UserProfile: device-dependent",
     # API 4.x functions — FR55 exposes API level 3.4
     "createBufferedBitmap": "Graphics: API 4.0+ (FR55 is API 3.4)",
     "getVectorFont": "Graphics: API 4.2+ (FR55 is API 3.4)",

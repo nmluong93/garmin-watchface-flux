@@ -1,4 +1,5 @@
-// Purpose: Layout grid and colours of the Minimal face, shared by its renderers and tests.
+// Purpose: Layout grid and colours of the Minimal face ("Heart focus"), shared by its
+// renderers and tests.
 // CLAUDE.md ref: Section 4.2b — offsets in 208 px design units, scaled with LayoutUtils.
 
 import Toybox.Graphics;
@@ -8,51 +9,77 @@ import Toybox.Math;
 class MinimalLayout {
 
     // Rows: centre of each element, from the screen centre (208 px design units).
-    public static const ROW_WEATHER = -74;
-    public static const ROW_DATE    = -50;
-    public static const ROW_TIME    = -14;
-    public static const ROW_PILL    = 36;
-    public static const ROW_LABEL   = 62;
-    public static const ROW_FIELD4  = 78;
+    // Glance order: the time, then field 1 (heart rate) with its zone bar, then fields 2
+    // and 3, then the extras (weather, field 4).
+    public static const ROW_WEATHER = -84;
+    public static const ROW_DATE    = -64;
+    public static const ROW_TIME    = -22;
+    public static const ROW_HERO    = 26;
+    public static const ROW_ZONES   = 44;
+    public static const ROW_STATS   = 63;
+    public static const ROW_FIELD4  = 85;
 
-    // Seconds: small grey digits (caption font) centred under the time, or under the date
-    // in the sub-display of Instinct-style watches.
-    public static const SECONDS_DY = 29;   // from the time's centre
+    // Seconds: small grey digits right of the date (the date then uses short day names),
+    // or under the date in the sub-display of Instinct-style watches.
+    public static const SECONDS_X = 48;   // from the screen centre
 
-    // Icon + text items (weather, field 4): icon box width and gap to the text.
+    // Icon + text items (weather, fields 2 and 3, field 4): icon box width and gap.
     public static const ICON_W   = 10;
     public static const ICON_GAP = 3;
-    public static const ITEM_HALF_W = 40;   // widest half of an item, clear of the ticks
+    public static const ITEM_HALF_W = 44;   // widest half of the weather and field 4 items
+
+    // Field 1 (the hero): its value in the big hero font, icon on the left, and the room
+    // it may use (also the live heart rate clip, with the zone bar).
+    public static const HERO_HALF_W = 56;
+    public static const HERO_GAP    = 4;
+
+    // Heart rate zone bar under the hero: five segments, the current zone taller.
+    public static const ZONE_W        = 15;
+    public static const ZONE_GAP      = 2;
+    public static const ZONE_H        = 4;
+    public static const ZONE_H_ACTIVE = 8;
+
+    // Fields 2 and 3: icon + value centred on -STATS_X and +STATS_X, each in its own cell.
+    public static const STATS_X     = 31;
+    public static const STAT_HALF_W = 29;
 
     // Watches with a sub-display (Instinct): the date moves into it and the rest of the
     // stack moves down just enough for the time to clear it, plus this gap.
     public static const SUBSCREEN_GAP = 2;
-    // The pill and captions follow the time down, less this much of the gap between the
-    // time and the pill (so small Instinct screens keep the captions inside the ticks).
+    // The rows under the time follow it down, less this much of the gap between the time
+    // and field 1 (so small Instinct screens keep field 4 on the screen).
     public static const STATS_SLACK = 11;
 
-    // Stats pill: outline box and the three cells (HR | steps | battery).
-    public static const PILL_HALF_W   = 72;
-    public static const PILL_HALF_H   = 13;
-    public static const PILL_PEN      = 2;
-    public static const CELL_X        = 48;   // centre of the side cells
-    public static const DIVIDER_X     = 24;   // dividers between the cells
-    public static const DIVIDER_HALF  = 7;
+    // Tick ring: 12 ticks inside the screen edge, at least 2 px wide (readable in motion).
+    public static const TICK_MARGIN  = 3;
+    public static const TICK_HOUR    = 4;
+    public static const TICK_QUARTER = 7;
+    public static const TICK_PEN     = 2;
 
-    // Tick ring: 60 ticks inside the screen edge.
-    public static const TICK_MARGIN   = 3;
-    public static const TICK_MINOR    = 4;
-    public static const TICK_HOUR     = 8;
-    public static const TICK_QUARTER  = 12;
+    // Colours: only channels 00/55/AA/FF, so 64-colour MIP screens show them as designed.
+    public static const COLOR_TICK  = 0x555555;  // hour ticks (12 o'clock is the accent)
+    public static const COLOR_TRACK = 0x555555;  // zone bar segments not in use
+    public static const COLOR_ZONE1 = 0xAAAAAA;  // Garmin zone colours: grey, blue, green,
+    public static const COLOR_ZONE2 = 0x00AAFF;  // orange, red
+    public static const COLOR_ZONE3 = 0x00FF55;
+    public static const COLOR_ZONE4 = 0xFFAA00;
+    public static const COLOR_ZONE5 = 0xFF0000;
 
-    // Colours. The accent (date, right-hand ticks) is the accent colour setting.
-    public static const COLOR_TICK       = 0xAAAAAA;  // left-hand hour ticks
-    public static const COLOR_TICK_DIM   = 0x555555;  // left-hand minute ticks
-    public static const COLOR_OUTLINE    = 0xAAAAAA;  // pill outline and dividers
-    public static const COLOR_LABEL      = 0xAAAAAA;  // HR · STEPS · BATT
+    // Colour of heart rate zone 1..5, white for 0 (below zone 1 or unknown).
+    // Input: zone 0..5. Output: colour.
+    static function getZoneColor(zone as Number) as Number {
+        switch (zone) {
+            case 1: return COLOR_ZONE1;
+            case 2: return COLOR_ZONE2;
+            case 3: return COLOR_ZONE3;
+            case 4: return COLOR_ZONE4;
+            case 5: return COLOR_ZONE5;
+        }
+        return Graphics.COLOR_WHITE;
+    }
 
-    // Vertical offset of the time, pill and labels on this screen (screen pixels): on
-    // sub-display watches, how far the time must move down to clear the sub-display;
+    // Vertical offset of the time and the rows under it on this screen (screen pixels):
+    // on sub-display watches, how far the time must move down to clear the sub-display;
     // else 0. Uses the loaded time font. Inputs: dc, sub-display box or null. Output: px.
     static function getShift(dc as Dc, subscreen as [Number, Number, Number, Number]?)
         as Number {
@@ -64,9 +91,9 @@ class MinimalLayout {
         return (need > 0) ? need : 0;
     }
 
-    // Screen y of a design row, with the sub-display shift (the time's own shift, or
-    // the smaller stats shift for the pill and captions). Inputs: dc, design row,
-    // sub-display box or null. Output: pixels.
+    // Screen y of a design row, with the sub-display shift (the time's own shift, or the
+    // smaller shift of the rows under it). Inputs: dc, design row, sub-display box or
+    // null. Output: pixels.
     static function rowY(
         dc as Dc, row as Number, subscreen as [Number, Number, Number, Number]?
     ) as Number {
@@ -78,64 +105,70 @@ class MinimalLayout {
         return dc.getHeight() / 2 + LayoutUtils.scale(dc, row) + shift;
     }
 
-    // Clip rectangle [x, y, w, h] inside pill cell 0 (left), 1 (middle) or 2 (right),
-    // clear of the outline and dividers: the room a value may use, and the region of the
-    // live heart rate partial update. The side cells stop where the rounded end starts.
-    // Inputs: dc, sub-display box or null, cell index. Output: the rectangle.
-    static function getCellClip(
-        dc as Dc, subscreen as [Number, Number, Number, Number]?, cell as Number
-    ) as [Number, Number, Number, Number] {
-        var cx    = dc.getWidth() / 2;
-        var pen   = LayoutUtils.scale(dc, PILL_PEN);
-        var pen1  = (pen < 1) ? 1 : pen;
-        var div   = LayoutUtils.scale(dc, DIVIDER_X);
-        var end   = LayoutUtils.scale(dc, PILL_HALF_W) - LayoutUtils.scale(dc, PILL_HALF_H) / 2;
-        var halfH = LayoutUtils.scale(dc, PILL_HALF_H) - pen1 - 1;
-        var y     = rowY(dc, ROW_PILL, subscreen);
-        var left;
-        var right;
-        if (cell == 0) {
-            left  = cx - end;
-            right = cx - div - pen1 - 1;
-        } else if (cell == 1) {
-            left  = cx - div + pen1 + 1;
-            right = cx + div - pen1 - 1;
-        } else {
-            left  = cx + div + pen1 + 1;
-            right = cx + end;
-        }
-        return [left, y - halfH, right - left, 2 * halfH];
+    // Region [x, y, w, h] of field 1: its value and the zone bar under it. Also the live
+    // heart rate clip of field 1. Inputs: dc, sub-display box or null. Output: rectangle.
+    static function getHeroClip(dc as Dc, subscreen as [Number, Number, Number, Number]?)
+        as [Number, Number, Number, Number] {
+        var halfW  = LayoutUtils.scale(dc, HERO_HALF_W);
+        var top    = rowY(dc, ROW_HERO, subscreen) - dc.getFontHeight(FontUtils.getLabel()) / 2;
+        var bottom = rowY(dc, ROW_ZONES, subscreen) + getZoneHeight(dc, true) / 2 + 1;
+        return [dc.getWidth() / 2 - halfW, top, 2 * halfW, bottom - top];
     }
 
-    // Centre [x, y] of the weather item: above the date, or just left of the sub-display
-    // on Instinct-style watches. Inputs: dc, sub-display box or null. Output: the point.
+    // Height of a zone bar segment in pixels (the current zone is taller).
+    // Inputs: dc, whether it is the current zone. Output: pixels, at least 2.
+    static function getZoneHeight(dc as Dc, active as Boolean) as Number {
+        var h = LayoutUtils.scale(dc, active ? ZONE_H_ACTIVE : ZONE_H);
+        return (h < 2) ? 2 : h;
+    }
+
+    // Region [x, y, w, h] of field 2 (cell 0, left) or field 3 (cell 1, right). Also the
+    // live heart rate clip of that field. Inputs: dc, sub-display box or null, cell.
+    // Output: the rectangle.
+    static function getStatClip(
+        dc as Dc, subscreen as [Number, Number, Number, Number]?, cell as Number
+    ) as [Number, Number, Number, Number] {
+        var halfW = LayoutUtils.scale(dc, STAT_HALF_W);
+        var x     = dc.getWidth() / 2 + LayoutUtils.scale(dc, (cell == 0) ? -STATS_X : STATS_X);
+        var h     = dc.getFontHeight(FontUtils.getSmall());
+        return [x - halfW, rowY(dc, ROW_STATS, subscreen) - h / 2, 2 * halfW, h];
+    }
+
+    // Centre [x, y] of the weather item: above the date, or left of the sub-display on
+    // Instinct-style watches (upper of two lines, field 4 under it).
+    // Inputs: dc, sub-display box or null. Output: the point.
     static function getWeatherCenter(
         dc as Dc, subscreen as [Number, Number, Number, Number]?
     ) as [Number, Number] {
         if (subscreen != null) {
-            var sub = subscreen as [Number, Number, Number, Number];
-            return [sub[0] - LayoutUtils.scale(dc, SUBSCREEN_GAP)
-                - LayoutUtils.scale(dc, ITEM_HALF_W), sub[1] + sub[3] / 2];
+            return _besideSubscreen(dc, subscreen as [Number, Number, Number, Number], -1);
         }
         return [dc.getWidth() / 2, dc.getHeight() / 2 + LayoutUtils.scale(dc, ROW_WEATHER)];
     }
 
-    // Widest the caption of a cell may be: clear of the dots between captions and, for the
-    // side cells, of the minute ticks at the caption's lower outer corner.
-    // Inputs: dc, sub-display box or null, cell 0..2. Output: pixels.
-    static function getCaptionMaxWidth(
-        dc as Dc, subscreen as [Number, Number, Number, Number]?, cell as Number
-    ) as Number {
-        var byDots = 2 * LayoutUtils.scale(dc, CELL_X - DIVIDER_X - ICON_GAP);
-        if (cell == 1) { return byDots; }
-        var y = rowY(dc, ROW_LABEL, subscreen);
-        var byTicks = 2 * (getClearHalfWidth(dc, y, FontUtils.getLabel())
-            - LayoutUtils.scale(dc, CELL_X));
-        return (byTicks < byDots) ? byTicks : byDots;
+    // Centre [x, y] of field 4: at the bottom, or left of the sub-display under the
+    // weather on Instinct-style watches (their short screens have no room at the bottom).
+    // Inputs: dc, sub-display box or null. Output: the point.
+    static function getField4Center(
+        dc as Dc, subscreen as [Number, Number, Number, Number]?
+    ) as [Number, Number] {
+        if (subscreen != null) {
+            return _besideSubscreen(dc, subscreen as [Number, Number, Number, Number], 1);
+        }
+        return [dc.getWidth() / 2, rowY(dc, ROW_FIELD4, null)];
+    }
+
+    // Line -1 (upper) or 1 (lower) of the two items left of the sub-display.
+    private static function _besideSubscreen(
+        dc as Dc, sub as [Number, Number, Number, Number], line as Number
+    ) as [Number, Number] {
+        var half = dc.getFontHeight(FontUtils.getSmall()) / 2 + 1;
+        return [sub[0] - LayoutUtils.scale(dc, SUBSCREEN_GAP) - LayoutUtils.scale(dc, ITEM_HALF_W),
+            sub[1] + sub[3] / 2 + line * half];
     }
 
     // Widest an icon + text item centred on the screen at row y may be (weather, field 4):
-    // at most 2 * ITEM_HALF_W, and clear of the minute ticks.
+    // at most 2 * ITEM_HALF_W, and inside the screen edge.
     // Inputs: dc, centre y of the item. Output: pixels.
     static function getItemMaxWidth(dc as Dc, y as Number) as Number {
         var byTicks = 2 * getClearHalfWidth(dc, y, FontUtils.getSmall());
@@ -144,12 +177,12 @@ class MinimalLayout {
     }
 
     // Half-width from the screen centre that a line of text centred on row y may reach
-    // without touching the minute ticks (at its corner farthest from the centre).
+    // inside the screen edge (at its corner farthest from the centre). The 12 ticks are
+    // sparse, so the layout keeps texts off them (tests/test_minimal_layout.py).
     // Inputs: dc, centre y of the line, its font. Output: pixels (0 if none).
     static function getClearHalfWidth(dc as Dc, y as Number, font as Graphics.FontType)
         as Number {
-        var r  = LayoutUtils.getScreenSize(dc) / 2 - LayoutUtils.scale(dc, TICK_MARGIN)
-            - LayoutUtils.scale(dc, TICK_MINOR) - 2;
+        var r  = LayoutUtils.getScreenSize(dc) / 2 - LayoutUtils.scale(dc, TICK_MARGIN) - 2;
         var dy = y - dc.getHeight() / 2;
         dy = ((dy < 0) ? -dy : dy) + dc.getFontHeight(font) / 2;
         var room = r * r - dy * dy;
@@ -159,30 +192,30 @@ class MinimalLayout {
     // Screen x of the centre of the seconds digits. Inputs: dc, sub-display box or null.
     static function getSecondsX(dc as Dc, subscreen as [Number, Number, Number, Number]?)
         as Number {
-        if (subscreen == null) { return dc.getWidth() / 2; }
+        if (subscreen == null) {
+            return dc.getWidth() / 2 + LayoutUtils.scale(dc, SECONDS_X);
+        }
         var sub = subscreen as [Number, Number, Number, Number];
         return sub[0] + sub[2] / 2;
     }
 
-    // Screen y of the centre of the seconds digits: under the time, or in the sub-display
+    // Screen y of the centre of the seconds digits: on the date row, or in the sub-display
     // under the day and date lines (getSubDateLineY). Inputs: dc, sub-display box or null.
     static function getSecondsY(dc as Dc, subscreen as [Number, Number, Number, Number]?)
         as Number {
         if (subscreen == null) {
-            return rowY(dc, ROW_TIME, null) + LayoutUtils.scale(dc, SECONDS_DY);
+            return dc.getHeight() / 2 + LayoutUtils.scale(dc, ROW_DATE);
         }
-        return getSubDateLineY(dc, subscreen as [Number, Number, Number, Number], 1)
-            + dc.getFontHeight(FontUtils.getSmall()) / 2
-            + dc.getFontHeight(FontUtils.getLabel()) / 2 + 1;
+        return getSubDateLineY(dc, subscreen as [Number, Number, Number, Number], 2);
     }
 
-    // Centre y of the day (line 0) or date (line 1) in the sub-display.
+    // Centre y of the day (line 0), date (line 1) or seconds (line 2) in the sub-display.
     // Inputs: dc, sub-display box, line. Output: pixels.
     static function getSubDateLineY(
         dc as Dc, sub as [Number, Number, Number, Number], line as Number
     ) as Number {
-        var half = dc.getFontHeight(FontUtils.getSmall()) / 2 + 1;
-        return sub[1] + sub[3] / 2 + ((line == 0) ? -half : half);
+        var step = dc.getFontHeight(FontUtils.getSmall()) + 1;
+        return sub[1] + sub[3] / 2 + (line - 1) * step;
     }
 
     // Clip rectangle [x, y, w, h] around the seconds digits, sized from the real font.
@@ -190,7 +223,7 @@ class MinimalLayout {
     static function getSecondsClip(
         dc as Dc, subscreen as [Number, Number, Number, Number]?
     ) as [Number, Number, Number, Number] {
-        var font = FontUtils.getLabel();
+        var font = FontUtils.getSmall();
         var w    = dc.getTextWidthInPixels("88", font) + 2;
         var h    = dc.getFontHeight(font);
         var y    = getSecondsY(dc, subscreen);

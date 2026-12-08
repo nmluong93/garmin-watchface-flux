@@ -12,8 +12,9 @@ class MinimalTimeBlock {
 
     function initialize() {}
 
-    // Date above the time ("FRIDAY 04"), or day and date in the sub-display on Instinct-
-    // style watches, then the time, and the seconds when enabled.
+    // Date above the time ("FRIDAY 04", or "FRI 04" when the seconds sit beside it), or
+    // day and date in the sub-display on Instinct-style watches, then the time, and the
+    // seconds when enabled.
     // Inputs: dc, snapshot, settings, sub-display box or null. Output: none.
     function draw(
         dc as Dc, snapshot as SensorSnapshot, settings as SettingsManager,
@@ -25,8 +26,9 @@ class MinimalTimeBlock {
         var center = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
         dc.setColor(settings.getAccentColor(), Graphics.COLOR_TRANSPARENT);
         if (subscreen == null) {
-            dc.drawText(cx, MinimalLayout.rowY(dc, MinimalLayout.ROW_DATE, null),
-                FontUtils.getSmall(), DAY_NAMES[dow] + " " + day, center);
+            var dayName = settings.isSecondsEnabled() ? DAY_SHORT[dow] : DAY_NAMES[dow];
+            dc.drawText(cx, dc.getHeight() / 2 + LayoutUtils.scale(dc, MinimalLayout.ROW_DATE),
+                FontUtils.getSmall(), dayName + " " + day, center);
         } else {
             var sub = subscreen as [Number, Number, Number, Number];
             var sx  = sub[0] + sub[2] / 2;
@@ -55,7 +57,7 @@ class MinimalTimeBlock {
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
-    // Small grey seconds under the time (under the date in a sub-display). Also the
+    // Small grey seconds right of the date (under the date in a sub-display). Also the
     // per-second partial update (dc clipped to MinimalLayout.getSecondsClip, cleared by
     // the caller).
     // Inputs: dc, snapshot, sub-display box or null. Output: none.
@@ -65,7 +67,7 @@ class MinimalTimeBlock {
         dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
         dc.drawText(MinimalLayout.getSecondsX(dc, subscreen),
             MinimalLayout.getSecondsY(dc, subscreen),
-            FontUtils.getLabel(), snapshot.second.format("%02d"),
+            FontUtils.getSmall(), snapshot.second.format("%02d"),
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 

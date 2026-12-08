@@ -1,5 +1,6 @@
-// Purpose: The Minimal face: accent date, big time, a stats pill (fields 1 | 2 | 3) with
-// captions, weather and field 4, inside a 60-tick ring with accent ticks on the right.
+// Purpose: The Minimal face ("Heart focus"): accent date, big time, field 1 (heart rate)
+// as the hero with its zone bar, fields 2 and 3 as icon stats, weather and field 4, inside
+// a 12-tick ring.
 // CLAUDE.md ref: Section 2.1 — extends BaseFace (shared lifecycle); the tick ring is the
 // cached static art, the rest is drawn from the SensorSnapshot by stateless renderers.
 
@@ -9,30 +10,33 @@ import Toybox.Lang;
 class MinimalFace extends BaseFace {
 
     private var _timeBlock as MinimalTimeBlock;
-    private var _statsPill as MinimalStatsPill;
     private var _weatherAt as [Number, Number] = [0, 0];
-    private var _field4Y   as Number = 0;
+    private var _field4At  as [Number, Number] = [0, 0];
     private var _weatherW  as Number = 0;
     private var _field4W   as Number = 0;
+    private var _statsY    as Number = 0;
+    private var _statW     as Number = 0;
 
     // Input: the shared settings (read only through its getters).
     function initialize(settings as SettingsManager) {
         BaseFace.initialize(settings);
         _timeBlock = new MinimalTimeBlock();
-        _statsPill = new MinimalStatsPill();
     }
 
-    // Rajdhani fonts (same family as Flux) for this screen size (faces/minimal/resources-fonts).
+    // Rajdhani fonts (same family as Flux) for this screen size (faces/minimal/resources-fonts):
+    // the time, the small text, and the big hero value (FontUtils' third, "label" slot).
     function loadFonts() as Void {
-        FontUtils.load(Rez.Fonts.MinimalTime, Rez.Fonts.MinimalSmall, Rez.Fonts.MinimalLabel);
+        FontUtils.load(Rez.Fonts.MinimalTime, Rez.Fonts.MinimalSmall, Rez.Fonts.MinimalHero);
     }
 
     // Positions that depend only on the screen, computed once.
     function layout(dc as Dc) as Void {
         _weatherAt = MinimalLayout.getWeatherCenter(dc, _subscreen);
-        _field4Y   = MinimalLayout.rowY(dc, MinimalLayout.ROW_FIELD4, _subscreen);
+        _field4At  = MinimalLayout.getField4Center(dc, _subscreen);
         _weatherW  = MinimalLayout.getItemMaxWidth(dc, _weatherAt[1]);
-        _field4W   = MinimalLayout.getItemMaxWidth(dc, _field4Y);
+        _field4W   = MinimalLayout.getItemMaxWidth(dc, _field4At[1]);
+        _statsY    = MinimalLayout.rowY(dc, MinimalLayout.ROW_STATS, _subscreen);
+        _statW     = 2 * LayoutUtils.scale(dc, MinimalLayout.STAT_HALF_W);
     }
 
     // Cache the ring in the graphics pool (API 4+). On API 3.x watches the 60 lines are
@@ -43,17 +47,17 @@ class MinimalFace extends BaseFace {
 
     // The colours of the tick ring.
     function getStaticPalette() as Array<ColorType> {
-        return [Graphics.COLOR_BLACK, Graphics.COLOR_WHITE, _settings.getAccentColor(),
-            MinimalLayout.COLOR_TICK, MinimalLayout.COLOR_TICK_DIM] as Array<ColorType>;
+        return [Graphics.COLOR_BLACK, _settings.getAccentColor(), MinimalLayout.COLOR_TICK]
+            as Array<ColorType>;
     }
 
-    // The 60-tick ring (a shorter 6 o'clock tick when the bottom field is shown).
+    // The 12-tick ring (a shorter 6 o'clock tick when the bottom field is shown).
     function drawStatic(dc as Dc) as Void {
         MinimalTickRing.draw(dc, _width, _height, _subscreen, _settings.getAccentColor(),
             _settings.getDataField4() != FIELD_NONE);
     }
 
-    // Weather, date, time, seconds, the stats pill and field 4.
+    // Weather, date, time, seconds, field 1 (hero), fields 2 and 3, and field 4.
     function drawDynamic(dc as Dc, snapshot as SensorSnapshot) as Void {
         if (_settings.isWeatherEnabled()) {
             MinimalIconText.draw(dc, _weatherAt[0], _weatherAt[1],
@@ -62,12 +66,14 @@ class MinimalFace extends BaseFace {
                 _weatherW);
         }
         _timeBlock.draw(dc, snapshot, _settings, _subscreen);
-        _statsPill.draw(dc, snapshot, _settings, _subscreen);
+        MinimalHero.draw(dc, snapshot, _settings, _subscreen);
+        _drawStat(dc, snapshot, 0);
+        _drawStat(dc, snapshot, 1);
         var field4 = _settings.getDataField4();
         var text = FieldFormatter.getFieldText(field4, snapshot, _settings.getWeatherUnit(),
             _settings.getSecondTimeZoneMinutes());
         if (text != null) {
-            MinimalIconText.draw(dc, dc.getWidth() / 2, _field4Y,
+            MinimalIconText.draw(dc, _field4At[0], _field4At[1],
                 FieldFormatter.getFieldIcon(field4, snapshot), text as String, _field4W);
         }
     }
@@ -78,16 +84,16 @@ class MinimalFace extends BaseFace {
         _timeBlock.drawTime(dc, snapshot, _subscreen, dx, dy);
     }
 
-    // Seconds digits right of the time.
+    // Seconds digits right of the date.
     function getSecondsClip(dc as Dc) as [Number, Number, Number, Number]? {
         return MinimalLayout.getSecondsClip(dc, _subscreen);
     }
 
-    // Every pill cell may show the heart rate (fields 1-3 are settings).
+    // Fields 1 (hero), 2 and 3 may each show the heart rate (they are settings).
     function getHeartRateClips(dc as Dc) as Array {
-        return [MinimalLayout.getCellClip(dc, _subscreen, 0),
-            MinimalLayout.getCellClip(dc, _subscreen, 1),
-            MinimalLayout.getCellClip(dc, _subscreen, 2)];
+        return [MinimalLayout.getHeroClip(dc, _subscreen),
+            MinimalLayout.getStatClip(dc, _subscreen, 0),
+            MinimalLayout.getStatClip(dc, _subscreen, 1)];
     }
 
     // Seconds, dc clipped: clear the region, then draw.
@@ -97,15 +103,42 @@ class MinimalFace extends BaseFace {
         _timeBlock.drawSeconds(dc, snapshot, _subscreen);
     }
 
-    // Pill cell `index` shows the live heart rate only if the setting says so.
+    // Region `index` (0 hero, 1 and 2 the stats) shows the live heart rate only if its
+    // field setting says so.
     function isHeartRateShown(index as Number) as Boolean {
-        return MinimalStatsPill.getField(_settings, index) == FIELD_HEART_RATE;
+        return getField(_settings, index) == FIELD_HEART_RATE;
     }
 
-    // Live heart rate in pill cell `index` (a heart rate cell, dc clipped).
+    // Live heart rate in region `index` (a heart rate region, dc clipped): the hero with
+    // its zone bar, or a stat.
     function drawHeartRate(dc as Dc, snapshot as SensorSnapshot, index as Number) as Void {
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
         dc.clear();
-        _statsPill.drawCell(dc, snapshot, _settings, _subscreen, index);
+        if (index == 0) {
+            MinimalHero.draw(dc, snapshot, _settings, _subscreen);
+        } else {
+            _drawStat(dc, snapshot, index - 1);
+        }
+    }
+
+    // The data field of region 0 (hero, field 1), 1 (field 2) or 2 (field 3).
+    // Inputs: settings, region. Output: FIELD_* id.
+    static function getField(settings as SettingsManager, index as Number) as Number {
+        if (index == 0) { return settings.getDataField1(); }
+        if (index == 1) { return settings.getDataField2(); }
+        return settings.getDataField3();
+    }
+
+    // Field 2 (cell 0, left) or field 3 (cell 1, right): icon + compact value.
+    // Inputs: dc, snapshot, cell. Output: none.
+    private function _drawStat(dc as Dc, snapshot as SensorSnapshot, cell as Number) as Void {
+        var field = getField(_settings, cell + 1);
+        var text = FieldFormatter.getCompactText(field, snapshot, _settings.getWeatherUnit(),
+            _settings.getSecondTimeZoneMinutes());
+        if (text == null) { return; }
+        var x = dc.getWidth() / 2 + LayoutUtils.scale(dc,
+            (cell == 0) ? -MinimalLayout.STATS_X : MinimalLayout.STATS_X);
+        MinimalIconText.draw(dc, x, _statsY, FieldFormatter.getFieldIcon(field, snapshot),
+            text as String, _statW);
     }
 }

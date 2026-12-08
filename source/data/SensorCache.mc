@@ -26,6 +26,7 @@ class SensorCache {
     private var _stale        as Boolean     = true;
     private var _hrMin        as Number      = -1;
     private var _hrMax        as Number      = -1;
+    private var _hrZones      as Array<Number>? = null;
     private var _sunRise      as Number      = -1;
     private var _sunSet       as Number      = -1;
 
@@ -184,6 +185,7 @@ class SensorCache {
             var nowSec = Time.now().value();
             if (_slowAt == 0 || nowSec - _slowAt >= SLOW_REFRESH_SEC) {
                 _refreshHeartRateRange();
+                _refreshHeartRateZones();
                 _refreshSunTimes(cc, doy, utcOffMin);
                 _slowAt = nowSec;
             }
@@ -241,6 +243,7 @@ class SensorCache {
                 :avgRestingHeartRate => avgRestingHr,
                 :heartRateMin     => _hrMin,
                 :heartRateMax     => _hrMax,
+                :heartRateZones   => _hrZones,
                 :vo2max           => vo2,
                 :phoneConnected   => phone,
                 :alarmCount       => alarms,
@@ -355,6 +358,19 @@ class SensorCache {
         } catch (ex instanceof Lang.Exception) {
             _hrMin = -1;
             _hrMax = -1;
+        }
+    }
+
+    // The user's heart rate zones for the current sport (6 values: zone 1 minimum, then
+    // the maximum of each zone), or null when the watch gives none.
+    private function _refreshHeartRateZones() as Void {
+        try {
+            if (UserProfile has :getHeartRateZones && UserProfile has :getCurrentSport) {
+                var zones = UserProfile.getHeartRateZones(UserProfile.getCurrentSport());
+                _hrZones = (zones != null && zones.size() >= 6) ? zones : null;
+            }
+        } catch (ex instanceof Lang.Exception) {
+            _hrZones = null;
         }
     }
 
