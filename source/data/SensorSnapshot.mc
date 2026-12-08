@@ -62,8 +62,9 @@ class SensorSnapshot {
     public var heartRateMin         as Number;   // lowest in the last 4 hours
     public var heartRateMax         as Number;   // highest in the last 4 hours
     // The user's heart rate zones (UserProfile.getHeartRateZones): zone 1 minimum, then
-    // the maximum of zones 1..5 (6 values), or null if the watch has none.
-    public var heartRateZones       as Array<Number>?;
+    // the maximum of zones 1..5 (6 values), or null if the watch has none. Set by
+    // SensorCache after construction (keeps the snapshot dictionary small: Descent G1 heap).
+    public var heartRateZones       as Array<Number>? = null;
     public var vo2max               as Number;   // running VO2 max
     public var phoneConnected       as Boolean;
     public var alarmCount           as Number;
@@ -124,7 +125,6 @@ class SensorSnapshot {
         avgRestingHeartRate = (data[:avgRestingHeartRate] != null) ? data[:avgRestingHeartRate] as Number : -1;
         heartRateMin = (data[:heartRateMin] != null) ? data[:heartRateMin] as Number : -1;
         heartRateMax = (data[:heartRateMax] != null) ? data[:heartRateMax] as Number : -1;
-        heartRateZones = data[:heartRateZones] as Array<Number>?;
         vo2max = (data[:vo2max] != null) ? data[:vo2max] as Number : -1;
         phoneConnected = (data[:phoneConnected] != null) ? data[:phoneConnected] as Boolean : false;
         alarmCount = (data[:alarmCount] != null) ? data[:alarmCount] as Number : 0;

@@ -233,6 +233,24 @@ function minimalSubscreenDateAndSeconds(logger as Test.Logger) as Boolean {
     return true;
 }
 
+// Zones as UserProfile.getHeartRateZones gives them: zone 1 from 95, zone maxima after.
+(:test)
+function minimalHeartRateZone(logger as Test.Logger) as Boolean {
+    var zones = [95, 114, 133, 152, 171, 190] as Array<Number>;
+    Test.assertEqual(MinimalLayout.getHeartRateZone(62, zones), 0);
+    Test.assertEqual(MinimalLayout.getHeartRateZone(95, zones), 1);
+    Test.assertEqual(MinimalLayout.getHeartRateZone(114, zones), 1);
+    Test.assertEqual(MinimalLayout.getHeartRateZone(115, zones), 2);
+    Test.assertEqual(MinimalLayout.getHeartRateZone(152, zones), 3);
+    Test.assertEqual(MinimalLayout.getHeartRateZone(153, zones), 4);
+    Test.assertEqual(MinimalLayout.getHeartRateZone(172, zones), 5);
+    Test.assertEqual(MinimalLayout.getHeartRateZone(250, zones), 5);
+    Test.assertEqual(MinimalLayout.getHeartRateZone(-1, zones), 0);
+    Test.assertEqual(MinimalLayout.getHeartRateZone(150, null), 0);
+    Test.assertEqual(MinimalLayout.getHeartRateZone(150, [100, 120] as Array<Number>), 0);
+    return true;
+}
+
 // The heart rate zone of a heart rate with the watch's own zones is 0..5, and the snapshot
 // zones are either unknown or the 6 values of UserProfile.getHeartRateZones (CLAUDE.md
 // 8.7.5: exercises the new UserProfile read on this watch).
@@ -245,7 +263,7 @@ function minimalHeartRateZoneFromProfile(logger as Test.Logger) as Boolean {
     logger.debug("zones " + zones + " heart rate " + snap.heartRate);
     Test.assertMessage(zones == null || (zones as Array<Number>).size() >= 6,
         "heart rate zones have fewer than 6 values");
-    var zone = MathUtils.heartRateZone(snap.heartRate, zones);
+    var zone = MinimalLayout.getHeartRateZone(snap.heartRate, zones);
     Test.assertMessage(zone >= 0 && zone <= 5, "zone out of range: " + zone);
     return true;
 }

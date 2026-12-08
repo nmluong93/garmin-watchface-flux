@@ -21,8 +21,8 @@ class MinimalHero {
             settings.getSecondTimeZoneMinutes());
         if (text == null) { return; }
         var isHr  = (field == FIELD_HEART_RATE);
-        var zone  = isHr ? MathUtils.heartRateZone(snapshot.heartRate, snapshot.heartRateZones)
-            : 0;
+        var zone  = isHr
+            ? MinimalLayout.getHeartRateZone(snapshot.heartRate, snapshot.heartRateZones) : 0;
         var cx    = dc.getWidth() / 2;
         var y     = MinimalLayout.rowY(dc, MinimalLayout.ROW_HERO, subscreen);
         var iconW = MinimalLayout.ICON_W * LayoutUtils.getIconScale(dc);

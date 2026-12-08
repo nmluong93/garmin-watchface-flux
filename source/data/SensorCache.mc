@@ -243,7 +243,6 @@ class SensorCache {
                 :avgRestingHeartRate => avgRestingHr,
                 :heartRateMin     => _hrMin,
                 :heartRateMax     => _hrMax,
-                :heartRateZones   => _hrZones,
                 :vo2max           => vo2,
                 :phoneConnected   => phone,
                 :alarmCount       => alarms,
@@ -261,6 +260,7 @@ class SensorCache {
                 :weekNumber       => MathUtils.getIsoWeek(now.year, now.month, now.day),
                 :moonPhase        => MathUtils.getMoonPhase(now.year, now.month, now.day)
             });
+            (_snapshot as SensorSnapshot).heartRateZones = _hrZones;
         } catch (ex instanceof Lang.Exception) {
             // Silent fallback: keep previous snapshot if refresh fails
         }

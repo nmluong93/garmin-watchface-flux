@@ -51,21 +51,6 @@ class MathUtils {
     }
 
     // -------------------------------------------------------------------------
-    // Heart rate zone 1..5 of a heart rate, or 0 below zone 1 or when unknown.
-    // Inputs: heart rate (bpm, -1 if none), zones as UserProfile.getHeartRateZones gives
-    // them (zone 1 minimum, then the maximum of zones 1..5) or null. Output: 0..5.
-    // -------------------------------------------------------------------------
-    static function heartRateZone(hr as Number, zones as Array<Number>?) as Number {
-        if (zones == null || hr <= 0) { return 0; }
-        var z = zones as Array<Number>;
-        if (z.size() < 6 || hr < z[0]) { return 0; }
-        for (var i = 1; i < 5; i++) {
-            if (hr <= z[i]) { return i; }
-        }
-        return 5;
-    }
-
-    // -------------------------------------------------------------------------
     // Calendar helpers. Inputs: Gregorian year, month (1-12), day (1-31).
     // -------------------------------------------------------------------------
 
