@@ -52,7 +52,7 @@ Each watch face design is its own Connect IQ store app in `faces/<face>/` (own
   `onLayout`/`draw`/`drawPartial`/`release`
 - ✅ Every face has every feature: one shared settings page (`resources/settings/settings.xml`);
   a face sets only its defaults (`properties.xml`) and position titles (`strings.xml`)
-- ✅ New face class names start with the face name (`MinimalStatsPill`)
+- ✅ New face class names start with the face name (`MinimalHero`)
 - ❌ Shared code never names a face class; a face never uses another face's classes
   (`tests/test_faces.py`) — so a redesign of one face has no side effects on another
 - ❌ Never change the app id of a published face (`flux`: the Flux store app)
