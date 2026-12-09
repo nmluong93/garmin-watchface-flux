@@ -1,5 +1,5 @@
 // Purpose: Stateless renderer for a centred icon + text item of the Minimal face (the
-// weather, data fields 2 and 3, and data field 4 at the bottom), and text fitting helpers.
+// weather, data field 3 and data field 4), and the text fitting helper.
 // CLAUDE.md ref: Section 2.1 — receives its text and icon, draws, returns. No state.
 
 import Toybox.Graphics;
@@ -9,10 +9,10 @@ class MinimalIconText {
 
     // Icon and text centred as one group on (x, y); the text is cut short so the group
     // fits maxWidth. Inputs: dc, centre, icon id (DrawUtils.ICON_*), text, max width in
-    // pixels. Output: none.
+    // pixels, text colour. Output: none.
     static function draw(
         dc as Dc, x as Number, y as Number, iconId as Number, text as String,
-        maxWidth as Number
+        maxWidth as Number, color as Number
     ) as Void {
         var font  = FontUtils.getSmall();
         var iconW = MinimalLayout.ICON_W * LayoutUtils.getIconScale(dc);
@@ -20,7 +20,7 @@ class MinimalIconText {
         text = fitText(dc, text, font, maxWidth - iconW - gap);
         var left  = x - getWidth(dc, text) / 2;
         DrawUtils.drawIcon(dc, left + iconW / 2, y, iconId);
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
         dc.drawText(left + iconW + gap, y, font, text,
             Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
     }

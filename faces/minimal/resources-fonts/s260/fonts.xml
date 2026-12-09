@@ -3,5 +3,5 @@
 <fonts>
     <font id="MinimalTime" filename="minimaltime.fnt" antialias="true" />
     <font id="MinimalSmall" filename="minimalsmall.fnt" antialias="true" />
-    <font id="MinimalHero" filename="minimalhero.fnt" antialias="true" />
+    <font id="MinimalValue" filename="minimalvalue.fnt" antialias="true" />
 </fonts>
