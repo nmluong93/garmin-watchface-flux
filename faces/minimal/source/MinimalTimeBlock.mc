@@ -6,15 +6,12 @@ import Toybox.Lang;
 
 class MinimalTimeBlock {
 
-    private const DAY_NAMES = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY",
-                               "FRIDAY", "SATURDAY"] as Array<String>;
     private const DAY_SHORT = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"] as Array<String>;
 
     function initialize() {}
 
-    // Date above the time ("FRIDAY 04", or "FRI 04" when the seconds sit beside it), or
-    // day and date in the sub-display on Instinct-style watches, then the time, and the
-    // seconds when enabled.
+    // Date above the time ("FRI 04", the seconds beside it when enabled), or day and date
+    // in the sub-display on Instinct-style watches, then the time, and the seconds.
     // Inputs: dc, snapshot, settings, sub-display box or null. Output: none.
     function draw(
         dc as Dc, snapshot as SensorSnapshot, settings as SettingsManager,
@@ -26,9 +23,8 @@ class MinimalTimeBlock {
         var center = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
         dc.setColor(settings.getAccentColor(), Graphics.COLOR_TRANSPARENT);
         if (subscreen == null) {
-            var dayName = settings.isSecondsEnabled() ? DAY_SHORT[dow] : DAY_NAMES[dow];
             dc.drawText(cx, dc.getHeight() / 2 + LayoutUtils.scale(dc, MinimalLayout.ROW_DATE),
-                FontUtils.getSmall(), dayName + " " + day, center);
+                FontUtils.getSmall(), DAY_SHORT[dow] + " " + day, center);
         } else {
             var sub = subscreen as [Number, Number, Number, Number];
             var sx  = sub[0] + sub[2] / 2;
@@ -71,8 +67,8 @@ class MinimalTimeBlock {
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
-    // Input: Gregorian day_of_week 1 (Sunday) .. 7. Output: full day name, clamped.
+    // Input: Gregorian day_of_week 1 (Sunday) .. 7. Output: short day name, clamped.
     function getDayName(dayOfWeek as Number) as String {
-        return DAY_NAMES[MathUtils.clamp(dayOfWeek - 1, 0, 6)];
+        return DAY_SHORT[MathUtils.clamp(dayOfWeek - 1, 0, 6)];
     }
 }

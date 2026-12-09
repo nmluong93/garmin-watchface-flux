@@ -2,6 +2,6 @@
   "fonts": [
     {"id": "MinimalTime", "ttf": "Rajdhani-Bold.ttf", "size": 71, "monoSize": 62, "chars": "0123456789:"},
     {"id": "MinimalSmall", "ttf": "Rajdhani-SemiBold.ttf", "size": 18, "chars": "ascii"},
-    {"id": "MinimalHero", "ttf": "Rajdhani-Bold.ttf", "size": 30, "chars": "ascii"}
+    {"id": "MinimalValue", "ttf": "Rajdhani-Bold.ttf", "size": 23, "chars": "ascii"}
   ]
 }
