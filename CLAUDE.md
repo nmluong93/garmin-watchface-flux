@@ -265,6 +265,7 @@ When using AI to generate or modify code in this project:
 - [ ] No hardcoded API key or token?
 - [ ] No object allocation in draw loop?
 - [ ] Layout offsets in 208 px design units, scaled with `LayoutUtils` — never raw pixels?
+- [ ] Every feature and fix tested in code (pytest or simulator test)?
 - [ ] Work done on a branch, and every Simulator Tests job is green before merging to `main` (Section 8.7)?
 
 ### 8.5 Preferred AI prompts for this project
@@ -345,7 +346,11 @@ Every new feature, fix, or refactor follows this flow. No exceptions, including 
    run: a change inside `faces/<face>/` tests that face; any other change tests every face.
    **UI Gallery (<face>, …)** combines each face's screenshots.
 4. **Merge only when every CI job is green on the PR's latest commit**: Test Suite,
-   Architecture Lint, every **Simulator Tests (…)** job, and every **Build PRG (<face>)**.
+   Architecture Lint, every **Simulator Tests (…)** job, every **Build PRG (<face>)**,
+   and **Claude Code Review** (`.github/workflows/claude-review.yml`).
+   - Claude reviews every PR against this file (architecture, design, best practice,
+     battery, FREE constraint) and fails the check on any BLOCKING finding, including a
+     feature or fix that comes without a test. Fix the findings and push again.
    - A failing simulator job (Symbol Not Found, Out Of Memory, unhandled exception,
      failed `(:test)`) blocks the merge. Fix it on the branch and push again.
    - Never skip, disable, or weaken a test to get green.
