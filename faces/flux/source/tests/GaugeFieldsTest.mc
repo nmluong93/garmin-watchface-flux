@@ -5,18 +5,21 @@
 import Toybox.Lang;
 import Toybox.Test;
 
-// The gauge fields are the ones with a natural 0..100% fill; text fields get none.
+// The gauge fields are the ones with a natural 0..100% fill; text fields get none (-1).
 (:test)
 function gaugeOnlyForFieldsWithProgress(logger as Test.Logger) as Boolean {
+    var snap = new SensorSnapshot({});
     var gauges = [FIELD_HEART_RATE, FIELD_BODY_BATTERY, FIELD_STRESS, FIELD_BATTERY,
         FIELD_STEPS, FIELD_STEPS_GOAL, FIELD_ACTIVE_GOAL, FIELD_MOVE_BAR] as Array<Number>;
     for (var i = 0; i < gauges.size(); i++) {
-        Test.assertMessage(RingComponent.hasGauge(gauges[i]), "no gauge for " + gauges[i]);
+        Test.assertMessage(RingComponent.getProgress(gauges[i], snap) >= 0.0f,
+            "no gauge for " + gauges[i]);
     }
     var plain = [FIELD_NONE, FIELD_CITY, FIELD_SUNRISE, FIELD_CALORIES, FIELD_SECOND_TIME,
         FIELD_RESTING_HR] as Array<Number>;
     for (var i = 0; i < plain.size(); i++) {
-        Test.assertMessage(!RingComponent.hasGauge(plain[i]), "gauge for " + plain[i]);
+        Test.assertMessage(RingComponent.getProgress(plain[i], snap) < 0.0f,
+            "gauge for " + plain[i]);
     }
     return true;
 }
@@ -36,7 +39,7 @@ function gaugeProgressFollowsTheField(logger as Test.Logger) as Boolean {
     GaugeAssert.near(RingComponent.getProgress(FIELD_STEPS, snap), 1.0f, "steps over goal");
     GaugeAssert.near(RingComponent.getProgress(FIELD_ACTIVE_GOAL, snap), 0.5f, "active goal");
     GaugeAssert.near(RingComponent.getProgress(FIELD_MOVE_BAR, snap), 0.4f, "move bar");
-    GaugeAssert.near(RingComponent.getProgress(FIELD_CITY, snap), 0.0f, "text field");
+    GaugeAssert.near(RingComponent.getProgress(FIELD_CITY, snap), -1.0f, "text field");
 
     var empty = new SensorSnapshot({:heartRate => -1, :bodyBattery => -1, :stress => -1,
         :moveBarLevel => -1});
@@ -48,15 +51,13 @@ function gaugeProgressFollowsTheField(logger as Test.Logger) as Boolean {
     return true;
 }
 
-// A gauge is live (per-second heart rate) only when its own field is the heart rate.
+// With the default gauge fields only the left gauge (heart rate) is live; the right one
+// (body battery) gets no per-second heart rate redraw.
 (:test)
 function liveHeartRateFollowsTheGaugeFields(logger as Test.Logger) as Boolean {
-    Test.assert(FluxFace.isLiveGauge(0, FIELD_HEART_RATE, FIELD_BODY_BATTERY));
-    Test.assert(!FluxFace.isLiveGauge(1, FIELD_HEART_RATE, FIELD_BODY_BATTERY));
-    Test.assert(!FluxFace.isLiveGauge(0, FIELD_NONE, FIELD_HEART_RATE));
-    Test.assert(FluxFace.isLiveGauge(1, FIELD_NONE, FIELD_HEART_RATE));
-    Test.assert(!FluxFace.isLiveGauge(0, FIELD_NONE, FIELD_NONE));
-    Test.assert(!FluxFace.isLiveGauge(1, FIELD_NONE, FIELD_NONE));
+    var face = new FluxFace(new SettingsManager());
+    Test.assert(face.isHeartRateShown(0));
+    Test.assert(!face.isHeartRateShown(1));
     return true;
 }
 

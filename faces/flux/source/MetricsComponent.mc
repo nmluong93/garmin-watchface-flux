@@ -68,7 +68,7 @@ class MetricsComponent {
     }
 
     // One side gauge place (field 5 left, field 6 right). A field with a gauge
-    // (RingComponent.hasGauge) shows its number centred in the gauge with the icon on the
+    // (RingComponent.getProgress >= 0) shows its number centred in the gauge with the icon on the
     // side facing the centre; any other field shows as icon + text centred on
     // COL_GAUGE_TEXT (nearer the centre, so a wider text stays on round screens); None
     // shows nothing. Inputs: dc, snapshot, settings, SIDE_LEFT / SIDE_RIGHT,
@@ -80,7 +80,7 @@ class MetricsComponent {
         if (fieldId == FIELD_NONE) { return; }
         var cx = dc.getWidth() / 2;
         var y  = dc.getHeight() / 2 + LayoutUtils.scale(dc, ROW_LOWER);
-        if (RingComponent.hasGauge(fieldId)) {
+        if (RingComponent.getProgress(fieldId, snapshot) >= 0.0f) {
             _drawGaugeValue(dc, cx + side * LayoutUtils.scale(dc, COL_X), y, side, fieldId,
                 snapshot);
         } else {
@@ -168,11 +168,5 @@ class MetricsComponent {
         var offset = LayoutUtils.scale(dc, GAUGE_ICON_X);
         var iconX  = (side == SIDE_LEFT) ? x + offset : x - offset;
         DrawUtils.drawIcon(dc, iconX, y, FieldFormatter.getFieldIcon(fieldId, snapshot));
-    }
-
-    private function _batteryColor(pct as Number) as Number {
-        if (pct <= 15) { return 0xFF2020; }  // Red: critical
-        if (pct <= 30) { return 0xFF8C00; }  // Orange: low
-        return 0x00C800;                      // Green: OK
     }
 }

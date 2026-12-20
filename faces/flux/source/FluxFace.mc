@@ -60,14 +60,8 @@ class FluxFace extends BaseFace {
     // A gauge is live only while its field is the heart rate, so with neither gauge on
     // heart rate (and seconds off) no per-second update runs. Input: clip index.
     function isHeartRateShown(index as Number) as Boolean {
-        return isLiveGauge(index, _settings.getDataField5(), _settings.getDataField6());
-    }
-
-    // Whether gauge `index` (0 left, 1 right) shows the live heart rate for the given
-    // field 5 and field 6 choices. Inputs: index, field 5, field 6. Output: Boolean.
-    static function isLiveGauge(index as Number, field5 as Number, field6 as Number)
-        as Boolean {
-        return ((index == 0) ? field5 : field6) == FIELD_HEART_RATE;
+        return ((index == 0) ? _settings.getDataField5() : _settings.getDataField6())
+            == FIELD_HEART_RATE;
     }
 
     // Seconds, dc already clipped.

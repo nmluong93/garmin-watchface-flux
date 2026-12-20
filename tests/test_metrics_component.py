@@ -1,5 +1,5 @@
 """
-Tests for MetricsComponent.mc logic — formatting, color thresholds, field rendering.
+Tests for MetricsComponent.mc logic — formatting and field rendering.
 These mirror the private helper methods in MetricsComponent exactly.
 
 Reference: source/components/MetricsComponent.mc
@@ -26,15 +26,6 @@ def format_minutes(total_min: int) -> str:
     h = total_min // 60
     m = total_min % 60
     return f"{h:02d}:{m:02d}"
-
-
-def battery_color(pct: int) -> int:
-    """_batteryColor: red ≤15%, orange ≤30%, green otherwise."""
-    if pct <= 15:
-        return 0xFF2020  # Critical — red
-    if pct <= 30:
-        return 0xFF8C00  # Low — orange
-    return 0x00C800      # OK — green
 
 
 # Field ID constants — must match SettingsManager.mc
@@ -115,36 +106,6 @@ class TestFormatMinutes:
 
     def test_typical_sunset_ho_chi_minh(self):
         assert format_minutes(17 * 60 + 55) == "17:55"
-
-
-# ---------------------------------------------------------------------------
-# Tests — _batteryColor
-# ---------------------------------------------------------------------------
-
-class TestBatteryColor:
-    def test_0_pct_critical(self):
-        assert battery_color(0) == 0xFF2020
-
-    def test_15_pct_critical_boundary(self):
-        assert battery_color(15) == 0xFF2020
-
-    def test_16_pct_orange(self):
-        assert battery_color(16) == 0xFF8C00
-
-    def test_30_pct_orange_boundary(self):
-        assert battery_color(30) == 0xFF8C00
-
-    def test_31_pct_green(self):
-        assert battery_color(31) == 0x00C800
-
-    def test_50_pct_green(self):
-        assert battery_color(50) == 0x00C800
-
-    def test_100_pct_green(self):
-        assert battery_color(100) == 0x00C800
-
-    def test_1_pct_critical(self):
-        assert battery_color(1) == 0xFF2020
 
 
 # ---------------------------------------------------------------------------
