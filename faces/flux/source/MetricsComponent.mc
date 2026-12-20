@@ -16,6 +16,7 @@ class MetricsComponent {
     public static const COL_UPPER2   = 50;   // centre of the temperature / field 3 groups
     public static const GAUGE_ICON_X = 24;   // gauge icon offset from the gauge centre
     public static const COL_X        = 50;   // gauge centres
+    public static const COL_GAUGE_TEXT = 40; // centre of a text field in a gauge's place
     public static const ROW_TOP      = -84;
     public static const ROW_UPPER1   = -65;
     public static const ROW_UPPER2   = -45;
@@ -32,7 +33,7 @@ class MetricsComponent {
 
     // Draw the data fields around the time:
     //   battery (top) / field 1 | field 2 / [temperature] | field 3 /
-    //   TIME / date / heart rate (gauge) | body battery (gauge) / field 4 (bottom).
+    //   TIME / date / field 5 (left gauge) | field 6 (right gauge) / field 4 (bottom).
     // Inputs: dc, the sensor snapshot, settings (the user's field choices, read only
     // through SettingsManager getters per CLAUDE.md Section 2.3), and the sub-display box
     // [x, y, w, h] of Instinct-style watches or null. The sub-display covers the right
@@ -62,11 +63,29 @@ class MetricsComponent {
         _drawField(dc, cx, cy + LayoutUtils.scale(dc, ROW_BOTTOM), SIDE_CENTER, 0,
             settings.getDataField4(), snapshot, settings);
 
-        // Gauge values: number centred in the gauge, icon on the side facing the centre.
-        var colX   = LayoutUtils.scale(dc, COL_X);
-        var gaugeY = cy + LayoutUtils.scale(dc, ROW_LOWER);
-        _drawGaugeValue(dc, cx - colX, gaugeY, SIDE_LEFT, FIELD_HEART_RATE, snapshot);
-        _drawGaugeValue(dc, cx + colX, gaugeY, SIDE_RIGHT, FIELD_BODY_BATTERY, snapshot);
+        drawGaugeField(dc, snapshot, settings, SIDE_LEFT, settings.getDataField5());
+        drawGaugeField(dc, snapshot, settings, SIDE_RIGHT, settings.getDataField6());
+    }
+
+    // One side gauge place (field 5 left, field 6 right). A field with a gauge
+    // (RingComponent.hasGauge) shows its number centred in the gauge with the icon on the
+    // side facing the centre; any other field shows as icon + text centred on
+    // COL_GAUGE_TEXT (nearer the centre, so a wider text stays on round screens); None
+    // shows nothing. Inputs: dc, snapshot, settings, SIDE_LEFT / SIDE_RIGHT,
+    // field id. Output: none.
+    function drawGaugeField(
+        dc as Dc, snapshot as SensorSnapshot, settings as SettingsManager, side as Number,
+        fieldId as Number
+    ) as Void {
+        if (fieldId == FIELD_NONE) { return; }
+        var cx = dc.getWidth() / 2;
+        var y  = dc.getHeight() / 2 + LayoutUtils.scale(dc, ROW_LOWER);
+        if (RingComponent.hasGauge(fieldId)) {
+            _drawGaugeValue(dc, cx + side * LayoutUtils.scale(dc, COL_X), y, side, fieldId,
+                snapshot);
+        } else {
+            _drawField(dc, cx, y, side, COL_GAUGE_TEXT, fieldId, snapshot, settings);
+        }
     }
 
     // Draw an icon + `text` group centred on the column `column` design px to the given side
@@ -105,28 +124,31 @@ class MetricsComponent {
         drawSideItem(dc, cx, y, side, column, iconId, value as String);
     }
 
-    // Clip rectangle [x, y, w, h] around the heart rate number inside the left gauge.
+    // Clip rectangle [x, y, w, h] around the heart rate number inside a side gauge.
     // Sized from the real font so 3 digits always fit; DynamicLayer redraws the gauge
     // under the same clip, so an overlap with the arc is repainted, never left blank.
-    // Input: dc of the screen. Output: the rectangle (allocated once by FluxView.onLayout).
-    static function getHeartRateClip(dc as Dc) as [Number, Number, Number, Number] {
+    // Inputs: dc of the screen, SIDE_LEFT / SIDE_RIGHT. Output: the rectangle (allocated
+    // once by BaseFace.onLayout).
+    static function getHeartRateClip(dc as Dc, side as Number)
+        as [Number, Number, Number, Number] {
         var font = FontUtils.getSmall();
         var w    = dc.getTextWidthInPixels("888", font) + 2;
         var h    = dc.getFontHeight(font);
-        var x    = dc.getWidth() / 2 - LayoutUtils.scale(dc, COL_X);
+        var x    = dc.getWidth() / 2 + side * LayoutUtils.scale(dc, COL_X);
         var y    = dc.getHeight() / 2 + LayoutUtils.scale(dc, ROW_LOWER);
         return [x - w / 2, y - h / 2, w, h];
     }
 
-    // Redraw only the live heart rate number (called from onPartialUpdate with the dc
-    // clipped to getHeartRateClip). Inputs: dc and the snapshot.
-    function drawHeartRate(dc as Dc, snapshot as SensorSnapshot) as Void {
+    // Redraw only the live heart rate number in the gauge on `side` (called from
+    // onPartialUpdate with the dc clipped to getHeartRateClip(dc, side)).
+    // Inputs: dc, the snapshot, SIDE_LEFT / SIDE_RIGHT.
+    function drawHeartRate(dc as Dc, snapshot as SensorSnapshot, side as Number) as Void {
         try {
             dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
             dc.clear();
-            var x = dc.getWidth() / 2 - LayoutUtils.scale(dc, COL_X);
+            var x = dc.getWidth() / 2 + side * LayoutUtils.scale(dc, COL_X);
             var y = dc.getHeight() / 2 + LayoutUtils.scale(dc, ROW_LOWER);
-            _drawGaugeValue(dc, x, y, SIDE_LEFT, FIELD_HEART_RATE, snapshot);
+            _drawGaugeValue(dc, x, y, side, FIELD_HEART_RATE, snapshot);
         } catch (ex instanceof Lang.Exception) {
             // Never let a draw throw (CLAUDE.md 6.2)
         }

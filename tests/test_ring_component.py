@@ -132,3 +132,75 @@ class TestProgressToArcDegrees:
 
     def test_exceeds_goal_capped_at_360(self):
         assert self.arc_degrees(20000, 10000) == 360
+
+
+# ---------------------------------------------------------------------------
+# Side gauge fields (data fields 5 and 6) — RingComponent.hasGauge / getProgress
+# ---------------------------------------------------------------------------
+
+import os
+import re
+
+from mc_paths import face_dir
+
+RING_SRC = open(os.path.join(face_dir("flux"), "source", "RingComponent.mc"),
+                encoding="utf-8").read()
+
+
+def _cases(function):
+    start = RING_SRC.index(f"static function {function}(")
+    end = RING_SRC.index("\n    }\n", start)
+    return set(re.findall(r"case (FIELD_\w+):", RING_SRC[start:end]))
+
+
+def gauge_progress(field, s):
+    """Port of RingComponent.getProgress."""
+    if field == "FIELD_HEART_RATE":
+        return clamp_progress(s["heartRate"] - 40, 160) if s["heartRate"] > 0 else 0.0
+    if field in ("FIELD_BODY_BATTERY", "FIELD_STRESS", "FIELD_BATTERY"):
+        key = {"FIELD_BODY_BATTERY": "bodyBattery", "FIELD_STRESS": "stress",
+               "FIELD_BATTERY": "batteryPercent"}[field]
+        return clamp_progress(s[key], 100)
+    if field in ("FIELD_STEPS", "FIELD_STEPS_GOAL"):
+        return clamp_progress(s["steps"], s["stepsGoal"])
+    if field == "FIELD_ACTIVE_GOAL":
+        return clamp_progress(s["activeMinutes"], s["activeMinutesWeekGoal"])
+    if field == "FIELD_MOVE_BAR":
+        return clamp_progress(s["moveBarLevel"], 5)
+    return 0.0
+
+
+GAUGE_FIELDS = {"FIELD_HEART_RATE", "FIELD_BODY_BATTERY", "FIELD_STRESS", "FIELD_BATTERY",
+                "FIELD_STEPS", "FIELD_STEPS_GOAL", "FIELD_ACTIVE_GOAL", "FIELD_MOVE_BAR"}
+
+
+class TestGaugeFields:
+    def test_every_gauge_field_has_a_progress(self):
+        assert _cases("hasGauge") == GAUGE_FIELDS
+        assert _cases("getProgress") == GAUGE_FIELDS
+
+    def test_arcs_only_for_gauge_fields(self):
+        # RingComponent.draw guards each side with hasGauge (None and text fields: no arc).
+        start = RING_SRC.index("function draw(")
+        body = RING_SRC[start:RING_SRC.index("\n    }\n", start)]
+        assert "hasGauge(leftField)" in body and "hasGauge(rightField)" in body
+
+    SNAP = {"heartRate": 120, "bodyBattery": 75, "stress": 30, "batteryPercent": 50,
+            "steps": 15000, "stepsGoal": 10000, "activeMinutes": 75,
+            "activeMinutesWeekGoal": 150, "moveBarLevel": 2}
+
+    def test_progress_values(self):
+        s = self.SNAP
+        assert gauge_progress("FIELD_HEART_RATE", s) == pytest.approx(0.5)
+        assert gauge_progress("FIELD_BODY_BATTERY", s) == pytest.approx(0.75)
+        assert gauge_progress("FIELD_STRESS", s) == pytest.approx(0.3)
+        assert gauge_progress("FIELD_STEPS", s) == pytest.approx(1.0)
+        assert gauge_progress("FIELD_ACTIVE_GOAL", s) == pytest.approx(0.5)
+        assert gauge_progress("FIELD_MOVE_BAR", s) == pytest.approx(0.4)
+
+    def test_no_data_is_empty(self):
+        s = {k: -1 for k in self.SNAP}
+        s["stepsGoal"] = 0
+        s["activeMinutesWeekGoal"] = 0
+        for f in GAUGE_FIELDS:
+            assert gauge_progress(f, s) == 0.0, f

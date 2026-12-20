@@ -32,7 +32,7 @@ faces/<face>/
 Everything except drawing is shared, so every face has every feature: sensor data
 (`SensorCache`), weather (`WeatherFetcher`), the text and caption of every data field
 (`FieldFormatter`), and one settings page for all apps (`resources/settings/settings.xml`:
-accent colour, seconds, weather and unit, four data fields, second time zone). A face only
+accent colour, seconds, weather and unit, six data fields (5 and 6 are the Flux side gauges), second time zone). A face only
 chooses its defaults in `resources/settings/properties.xml`.
 
 The draw lifecycle is written once in

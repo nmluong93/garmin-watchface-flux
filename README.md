@@ -20,7 +20,7 @@ one, can't change another. See [faces/README.md](faces/README.md) to add a face.
 
 - 🕐 Large time display with optional seconds ring
 - 📅 Date with day of week
-- 💪 Up to 4 configurable data fields: Steps, Heart Rate, Battery, Notifications, Calories, Floors, Body Battery, Stress, SpO2, Sunrise/Sunset
+- 💪 Up to 6 configurable data fields (Flux: 4 around the time + 2 side gauges, each can be None): Steps, Heart Rate, Battery, Notifications, Calories, Floors, Body Battery, Stress, SpO2, Sunrise/Sunset
 - 🌤 Weather (temperature + condition) via **yr.no** — free, no API key needed
 - 🎨 5 accent color presets
 - 🔋 Battery-first rendering: static layer cached, dynamic layer only redraws on change

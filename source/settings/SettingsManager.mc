@@ -63,6 +63,8 @@ class SettingsManager {
     private const KEY_DATA_FIELD_2       = "fieldTopRight";
     private const KEY_DATA_FIELD_3       = "fieldRight";
     private const KEY_DATA_FIELD_4       = "fieldBottom";
+    private const KEY_DATA_FIELD_5       = "fieldGaugeLeft";
+    private const KEY_DATA_FIELD_6       = "fieldGaugeRight";
     private const KEY_SECOND_TZ          = "secondTimeZone";  // hours from UTC, e.g. 7 or 5.5
 
     // Preset accent colors
@@ -83,6 +85,8 @@ class SettingsManager {
     private var _dataField2      as Number;
     private var _dataField3      as Number;
     private var _dataField4      as Number;
+    private var _dataField5      as Number;
+    private var _dataField6      as Number;
     private var _secondTzMinutes as Number;
 
     function initialize() {
@@ -94,6 +98,8 @@ class SettingsManager {
         _dataField2     = FIELD_HUMIDITY;
         _dataField3     = FIELD_STEPS;
         _dataField4     = FIELD_CITY;
+        _dataField5     = FIELD_HEART_RATE;
+        _dataField6     = FIELD_BODY_BATTERY;
         _secondTzMinutes = 0;
         reload();
     }
@@ -123,6 +129,10 @@ class SettingsManager {
             if (f3 instanceof Number) { _dataField3 = f3; }
             var f4 = Application.Properties.getValue(KEY_DATA_FIELD_4);
             if (f4 instanceof Number) { _dataField4 = f4; }
+            var f5 = Application.Properties.getValue(KEY_DATA_FIELD_5);
+            if (f5 instanceof Number) { _dataField5 = f5; }
+            var f6 = Application.Properties.getValue(KEY_DATA_FIELD_6);
+            if (f6 instanceof Number) { _dataField6 = f6; }
             var tz = Application.Properties.getValue(KEY_SECOND_TZ);
             if (tz instanceof Float || tz instanceof Number) {
                 _secondTzMinutes = (tz.toFloat() * 60.0f).toNumber();
@@ -144,6 +154,9 @@ class SettingsManager {
     function getDataField2()     as Number  { return _dataField2;     }
     function getDataField3()     as Number  { return _dataField3;     }
     function getDataField4()     as Number  { return _dataField4;     }
+    // Fields 5 and 6: the left and right side gauges of faces that have them (Flux).
+    function getDataField5()     as Number  { return _dataField5;     }
+    function getDataField6()     as Number  { return _dataField6;     }
     // Second time zone as minutes from UTC (e.g. 420 for UTC+7).
     function getSecondTimeZoneMinutes() as Number { return _secondTzMinutes; }
 }

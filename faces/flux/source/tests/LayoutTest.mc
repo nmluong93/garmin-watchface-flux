@@ -136,8 +136,14 @@ function everyElementIsOnScreen(logger as Test.Logger) as Boolean {
     p.assertOnScreen(logger, "date",
         p.centredTextBox(MetricsComponent.ROW_DATE, FontUtils.getSmall(),
             LayoutProbe.SAMPLE_DATE));
-    p.assertOnScreen(logger, "hrGauge", p.gaugeBox(-1));
-    p.assertOnScreen(logger, "bbGauge", p.gaugeBox(1));
+    p.assertOnScreen(logger, "leftGauge", p.gaugeBox(-1));
+    p.assertOnScreen(logger, "rightGauge", p.gaugeBox(1));
+    // A field without a gauge shows as icon + text in the gauge's place.
+    var cx = MetricsComponent.COL_GAUGE_TEXT;
+    p.assertOnScreen(logger, "field5Text",
+        p.sideItemBox(MetricsComponent.ROW_LOWER, left, cx, LayoutProbe.SAMPLE_FIELD));
+    p.assertOnScreen(logger, "field6Text",
+        p.sideItemBox(MetricsComponent.ROW_LOWER, right, cx, LayoutProbe.SAMPLE_FIELD));
     p.assertOnScreen(logger, "field4",
         p.sideItemBox(MetricsComponent.ROW_BOTTOM, center, 0, LayoutProbe.SAMPLE_CITY));
     p.assertOnScreen(logger, "seconds", TimeComponent.getSecondsClip(p.dc));
@@ -165,13 +171,18 @@ function rowsDoNotOverlap(logger as Test.Logger) as Boolean {
     var rowGap = LayoutUtils.scale(dc, MetricsComponent.ROW_UPPER2 - MetricsComponent.ROW_UPPER1);
     Test.assertMessage(rowGap >= halfRow, "upper rows overlap: gap " + rowGap);
 
-    var clip = MetricsComponent.getHeartRateClip(dc);
+    // Either gauge can show the live heart rate (field 5 left, field 6 right).
+    var gaugeIconX = LayoutUtils.scale(dc, MetricsComponent.GAUGE_ICON_X);
+    var colX       = LayoutUtils.scale(dc, MetricsComponent.COL_X);
+    var clip = MetricsComponent.getHeartRateClip(dc, MetricsComponent.SIDE_LEFT);
     Test.assertMessage(clip[2] >= dc.getTextWidthInPixels(LayoutProbe.SAMPLE_GAUGE,
         FontUtils.getSmall()), "heart rate clip narrower than 3 digits");
-    var gaugeIconX = LayoutUtils.scale(dc, MetricsComponent.GAUGE_ICON_X);
-    Test.assertMessage(clip[0] + clip[2] <= p.width / 2
-        - LayoutUtils.scale(dc, MetricsComponent.COL_X) + gaugeIconX,
-        "heart rate clip reaches the gauge icon");
+    Test.assertMessage(clip[0] + clip[2] <= p.width / 2 - colX + gaugeIconX,
+        "left heart rate clip reaches the gauge icon");
+    var right = MetricsComponent.getHeartRateClip(dc, MetricsComponent.SIDE_RIGHT);
+    Test.assertMessage(right[0] >= p.width / 2 + colX - gaugeIconX,
+        "right heart rate clip reaches the gauge icon");
+    Test.assertEqualMessage(right[2], clip[2], "gauge clips differ in width");
     return true;
 }
 
@@ -211,7 +222,9 @@ function textsDoNotOverlap(logger as Test.Logger) as Boolean {
         ["date", p.centredTextBox(MetricsComponent.ROW_DATE, FontUtils.getSmall(),
             LayoutProbe.SAMPLE_DATE)],
         ["seconds", TimeComponent.getSecondsClip(p.dc)],
-        ["heartRate", MetricsComponent.getHeartRateClip(p.dc)],
+        ["heartRate", MetricsComponent.getHeartRateClip(p.dc, MetricsComponent.SIDE_LEFT)],
+        ["heartRateRight",
+            MetricsComponent.getHeartRateClip(p.dc, MetricsComponent.SIDE_RIGHT)],
         ["field4", p.sideItemBox(MetricsComponent.ROW_BOTTOM, center, 0, LayoutProbe.SAMPLE_CITY)]
     ];
     if (p.subscreen == null) {

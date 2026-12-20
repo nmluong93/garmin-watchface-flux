@@ -10,5 +10,7 @@
     <property id="fieldTopRight"  type="number">31</property> <!-- Humidity -->
     <property id="fieldRight"     type="number">0</property>  <!-- Steps -->
     <property id="fieldBottom"    type="number">39</property> <!-- Location (city) -->
+    <property id="fieldGaugeLeft"  type="number">1</property>  <!-- Heart rate -->
+    <property id="fieldGaugeRight" type="number">6</property>  <!-- Body battery -->
     <property id="secondTimeZone" type="float">0.0</property> <!-- hours from UTC -->
 </properties>
