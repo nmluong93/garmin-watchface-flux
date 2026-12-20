@@ -36,7 +36,7 @@ class DynamicLayer {
     function draw(dc as Dc, snapshot as SensorSnapshot) as Void {
         _timeComponent.draw(dc, snapshot);
         _dateComponent.draw(dc, snapshot);
-        _ringComponent.draw(dc, snapshot);
+        _ringComponent.draw(dc, snapshot, _settings.getDataField5(), _settings.getDataField6());
         _metricsComponent.draw(dc, snapshot, _settings, _subscreen);
 
         if (_settings.isWeatherEnabled()) {
@@ -46,10 +46,12 @@ class DynamicLayer {
 
     // Live heart rate — called from FluxView.onPartialUpdate() with a clipped dc when the
     // heart rate changed, so the number keeps up between once-a-minute full updates.
-    function drawHeartRate(dc as Dc, snapshot as SensorSnapshot) as Void {
-        _metricsComponent.drawHeartRate(dc, snapshot);
+    // Inputs: dc, snapshot, the gauge showing the heart rate (MetricsComponent.SIDE_LEFT /
+    // SIDE_RIGHT).
+    function drawHeartRate(dc as Dc, snapshot as SensorSnapshot, side as Number) as Void {
+        _metricsComponent.drawHeartRate(dc, snapshot, side);
         // On screens where the clip reaches the gauge arc, repaint the arc inside it.
-        _ringComponent.draw(dc, snapshot);
+        _ringComponent.draw(dc, snapshot, _settings.getDataField5(), _settings.getDataField6());
     }
 
     // Partial draw — called from FluxView.onPartialUpdate() every second.

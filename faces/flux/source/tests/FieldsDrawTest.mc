@@ -7,7 +7,8 @@ import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.Test;
 
-// Draw every field in every slot, every icon, and the live heart rate path.
+// Draw every field in every slot (the side gauges included), every icon, and the live
+// heart rate path in both gauges.
 (:test)
 function everyFieldDrawsInEverySlot(logger as Test.Logger) as Boolean {
     var target = TestCanvas.create();
@@ -39,10 +40,22 @@ function everyFieldDrawsInEverySlot(logger as Test.Logger) as Boolean {
     metrics.draw(dc, snap, settings, null);
     metrics.draw(dc, snap, settings, [cx, 0, cx, cy]);   // Instinct sub-display path
     weather.draw(dc, snap, settings.getWeatherUnit());
+    // Every field in both side gauge places (fields 5 and 6), with and without a gauge arc.
+    var ring = new RingComponent();
+    for (var i = 0; i < ids.size(); i++) {
+        metrics.drawGaugeField(dc, snap, settings, MetricsComponent.SIDE_LEFT, ids[i]);
+        metrics.drawGaugeField(dc, snap, settings, MetricsComponent.SIDE_RIGHT, ids[i]);
+        ring.draw(dc, snap, ids[i], ids[i]);
+    }
+    metrics.drawGaugeField(dc, snap, settings, MetricsComponent.SIDE_LEFT, FIELD_NONE);
+    ring.draw(dc, snap, FIELD_NONE, FIELD_NONE);
     cache.refreshLive();
-    var clip = MetricsComponent.getHeartRateClip(dc);
-    dc.setClip(clip[0], clip[1], clip[2], clip[3]);
-    metrics.drawHeartRate(dc, snap);
-    dc.clearClip();
+    var sides = [MetricsComponent.SIDE_LEFT, MetricsComponent.SIDE_RIGHT];
+    for (var s = 0; s < sides.size(); s++) {
+        var clip = MetricsComponent.getHeartRateClip(dc, sides[s] as Number);
+        dc.setClip(clip[0], clip[1], clip[2], clip[3]);
+        metrics.drawHeartRate(dc, snap, sides[s] as Number);
+        dc.clearClip();
+    }
     return true;
 }

@@ -14,7 +14,8 @@ PROPERTIES = os.path.join(ROOT, "faces", "flux", "resources", "settings", "prope
 MANAGER = os.path.join(ROOT, "source", "settings", "SettingsManager.mc")
 METRICS = os.path.join(ROOT, "source", "data", "FieldFormatter.mc")
 
-FIELD_KEYS = ["fieldTopLeft", "fieldTopRight", "fieldRight", "fieldBottom"]
+FIELD_KEYS = ["fieldTopLeft", "fieldTopRight", "fieldRight", "fieldBottom",
+              "fieldGaugeLeft", "fieldGaugeRight"]
 NOT_ON_FR55 = {4, 8}   # floors (no barometer), Pulse Ox (no sensor)
 
 
@@ -37,7 +38,7 @@ def _function_body(src, name):
     return src[start:end]
 
 
-def test_all_four_slots_offer_the_same_options():
+def test_all_six_slots_offer_the_same_options():
     first = _options(FIELD_KEYS[0])
     assert len(first) >= 38
     for key in FIELD_KEYS[1:]:
@@ -82,3 +83,17 @@ def test_defaults_are_offered_options():
     constants = {n: v for v, n in _field_constants().items()}
     assert {constants["FIELD_RAIN_CHANCE"], constants["FIELD_HUMIDITY"],
             constants["FIELD_CITY"]} <= defaults
+
+
+def test_gauge_fields_default_to_heart_rate_and_body_battery():
+    """Fields 5 and 6 (Flux side gauges) keep the original look by default, in every face
+    and in SettingsManager's own fallback."""
+    constants = {n: v for v, n in _field_constants().items()}
+    for face in ("flux", "minimal"):
+        path = os.path.join(ROOT, "faces", face, "resources", "settings", "properties.xml")
+        props = {p.get("id"): p.text.strip() for p in ET.parse(path).getroot().iter("property")}
+        assert int(props["fieldGaugeLeft"]) == constants["FIELD_HEART_RATE"], face
+        assert int(props["fieldGaugeRight"]) == constants["FIELD_BODY_BATTERY"], face
+    src = open(MANAGER).read()
+    assert "_dataField5     = FIELD_HEART_RATE;" in src
+    assert "_dataField6     = FIELD_BODY_BATTERY;" in src

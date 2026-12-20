@@ -1,4 +1,4 @@
-// Purpose: Stateless renderer for the small side gauges (heart rate, body battery).
+// Purpose: Stateless renderer for the small side gauges (data fields 5 and 6).
 // CLAUDE.md ref: Section 2.1 — Stateless; receives SensorSnapshot, draws, returns.
 
 import Toybox.Graphics;
@@ -15,30 +15,51 @@ class RingComponent {
 
     function initialize() {}
 
-    // Draw two small side gauges hugging the HR and body-battery values below the time:
-    // left gauge opens to the right "(", right gauge opens to the left ")".
-    // Progress is clamped to [0.0, 1.0] — no overflow.
-    function draw(dc as Dc, snapshot as SensorSnapshot) as Void {
-        var cx = dc.getWidth() / 2;
-        var cy = dc.getHeight() / 2;
-        var gy   = cy + LayoutUtils.scale(dc, MetricsComponent.ROW_LOWER);
+    // Draw the two small side gauges hugging the gauge field values below the time:
+    // left gauge (field 5) opens to the right "(", right gauge (field 6) opens to the left ")".
+    // Only a field with a gauge (getProgress >= 0) gets an arc; other fields are plain text
+    // (MetricsComponent) and None leaves the place empty.
+    // Inputs: dc, snapshot, the left and right gauge field ids. Output: none.
+    function draw(
+        dc as Dc, snapshot as SensorSnapshot, leftField as Number, rightField as Number
+    ) as Void {
+        var gy   = dc.getHeight() / 2 + LayoutUtils.scale(dc, MetricsComponent.ROW_LOWER);
         var colX = LayoutUtils.scale(dc, MetricsComponent.COL_X);
+        var p = getProgress(leftField, snapshot);
+        if (p >= 0.0f) { _drawGauge(dc, dc.getWidth() / 2 - colX, gy, 180, p); }
+        p = getProgress(rightField, snapshot);
+        if (p >= 0.0f) { _drawGauge(dc, dc.getWidth() / 2 + colX, gy, 0, p); }
+    }
 
-        // Heart rate: 40..200 bpm mapped to 0..1
-        var hrProgress = (snapshot.heartRate > 0)
-            ? _clampProgress(snapshot.heartRate - 40, 160) : 0.0f;
-        _drawGauge(dc, cx - colX, gy, 180, hrProgress, GAUGE_COLOR);
-
-        // Body battery: 0..100
-        var bbProgress = (snapshot.bodyBattery >= 0)
-            ? _clampProgress(snapshot.bodyBattery, 100) : 0.0f;
-        _drawGauge(dc, cx + colX, gy, 0, bbProgress, GAUGE_COLOR);
+    // Fill of a gauge field in [0.0, 1.0] (0.0 without data), or -1.0 for a field shown
+    // without a gauge. Heart rate maps 40..200 bpm; levels (body battery, stress, battery)
+    // 0..100; goals value / goal; the move bar its level 0..5.
+    // Inputs: field id, snapshot. Output: Float.
+    static function getProgress(field as Number, snapshot as SensorSnapshot) as Float {
+        switch (field) {
+            case FIELD_HEART_RATE:
+                return _clampProgress(snapshot.heartRate - 40, 160);
+            case FIELD_BODY_BATTERY:
+                return _clampProgress(snapshot.bodyBattery, 100);
+            case FIELD_STRESS:
+                return _clampProgress(snapshot.stress, 100);
+            case FIELD_BATTERY:
+                return _clampProgress(snapshot.batteryPercent, 100);
+            case FIELD_STEPS:
+            case FIELD_STEPS_GOAL:
+                return _clampProgress(snapshot.steps, snapshot.stepsGoal);
+            case FIELD_ACTIVE_GOAL:
+                return _clampProgress(snapshot.activeMinutes, snapshot.activeMinutesWeekGoal);
+            case FIELD_MOVE_BAR:
+                return _clampProgress(snapshot.moveBarLevel, 5);
+        }
+        return -1.0f;
     }
 
     // Arc of GAUGE_SPAN degrees centred on `midDeg` (0 = 3 o'clock, 180 = 9 o'clock),
     // dim track plus a filled part proportional to `progress`, filling bottom-up.
     private function _drawGauge(
-        dc as Dc, x as Number, y as Number, midDeg as Number, progress as Float, color as Number
+        dc as Dc, x as Number, y as Number, midDeg as Number, progress as Float
     ) as Void {
         var half  = GAUGE_SPAN / 2;
         var start = (midDeg == 180) ? midDeg + half : midDeg - half;  // bottom end
@@ -52,7 +73,7 @@ class RingComponent {
         dc.drawArc(x, y, radius, dir, start, end);
         if (fill > 0) {
             var fillEnd = (midDeg == 180) ? start - fill : start + fill;
-            dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(GAUGE_COLOR, Graphics.COLOR_TRANSPARENT);
             dc.drawArc(x, y, radius, dir, start, fillEnd);
         }
     }
@@ -61,17 +82,10 @@ class RingComponent {
     // Private helpers
     // -------------------------------------------------------------------------
 
-    // Clamp progress to [0.0, 1.0]. Guard against zero goal.
-    private function _clampProgress(steps as Number, goal as Number) as Float {
+    // Clamp progress to [0.0, 1.0]. Guard against zero goal; negative (no data) gives 0.
+    private static function _clampProgress(steps as Number, goal as Number) as Float {
         if (goal <= 0) { return 0.0f; }
         var p = steps.toFloat() / goal.toFloat();
         return (p > 1.0f) ? 1.0f : (p < 0.0f) ? 0.0f : p;
-    }
-
-    // Color shifts from grey → accent → gold as progress increases.
-    private function _progressColor(progress as Float) as Number {
-        if (progress >= 1.0f) { return 0xFFD700; } // Gold: goal reached
-        if (progress >= 0.5f) { return 0x00BFFF; } // Blue: on track
-        return 0x006080;                             // Dim blue: early progress
     }
 }

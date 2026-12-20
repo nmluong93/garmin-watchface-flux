@@ -51,9 +51,17 @@ class FluxFace extends BaseFace {
         return TimeComponent.getSecondsClip(dc);
     }
 
-    // The heart rate field is the one live region.
+    // The live regions: the left gauge (index 0, field 5) and right gauge (index 1, field 6).
     function getHeartRateClips(dc as Dc) as Array {
-        return [MetricsComponent.getHeartRateClip(dc)];
+        return [MetricsComponent.getHeartRateClip(dc, MetricsComponent.SIDE_LEFT),
+            MetricsComponent.getHeartRateClip(dc, MetricsComponent.SIDE_RIGHT)];
+    }
+
+    // A gauge is live only while its field is the heart rate, so with neither gauge on
+    // heart rate (and seconds off) no per-second update runs. Input: clip index.
+    function isHeartRateShown(index as Number) as Boolean {
+        return ((index == 0) ? _settings.getDataField5() : _settings.getDataField6())
+            == FIELD_HEART_RATE;
     }
 
     // Seconds, dc already clipped.
@@ -61,8 +69,9 @@ class FluxFace extends BaseFace {
         (_dynamicLayer as DynamicLayer).drawSeconds(dc, snapshot);
     }
 
-    // Live heart rate, dc already clipped to the heart rate field.
+    // Live heart rate, dc already clipped to gauge `index` (0 left, 1 right).
     function drawHeartRate(dc as Dc, snapshot as SensorSnapshot, index as Number) as Void {
-        (_dynamicLayer as DynamicLayer).drawHeartRate(dc, snapshot);
+        var side = (index == 0) ? MetricsComponent.SIDE_LEFT : MetricsComponent.SIDE_RIGHT;
+        (_dynamicLayer as DynamicLayer).drawHeartRate(dc, snapshot, side);
     }
 }

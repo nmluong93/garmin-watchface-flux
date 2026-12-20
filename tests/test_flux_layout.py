@@ -72,6 +72,7 @@ def _layout(d, city=CITY):
         "date": centred(small, M["ROW_DATE"], DATE),
         "seconds": (sx - sw // 2, sy - sh // 2, sw, sh),
         "heartRate": (hx - hw // 2, hy - small[1] // 2, hw, small[1]),
+        "heartRateRight": (w - hx - (hw - hw // 2), hy - small[1] // 2, hw, small[1]),
         "field4": side(M["ROW_BOTTOM"], 0, 0, city),
     }
     if sub is None:
@@ -96,10 +97,31 @@ def test_flux_layout_fits(d):
     for i, a in enumerate(names):
         for b in names[i + 1:]:
             assert not _overlap(boxes[a], boxes[b]), f"{a} overlaps {b}"
-    # The heart rate clip stays clear of the gauge icon next to it.
+    # The heart rate clip stays clear of the gauge icon next to it, in either gauge.
     hr = boxes["heartRate"]
     icon_x = w // 2 - _scale(size, M["COL_X"]) + _scale(size, M["GAUGE_ICON_X"])
     assert hr[0] + hr[2] <= icon_x, "heart rate clip reaches the gauge icon"
+    hr_right = boxes["heartRateRight"]
+    assert hr_right[0] >= w - icon_x, "right heart rate clip reaches the gauge icon"
+
+
+@pytest.mark.parametrize("d", DEVICES, ids=lambda d: d["id"])
+def test_flux_gauge_places_fit_a_text_field(d):
+    """Fields 5 and 6 without a gauge (RingComponent.hasGauge) show as icon + text on
+    COL_GAUGE_TEXT: on screen, clear of the sub-display and of every other row."""
+    w, h, size, sub, boxes, _gauges = _layout(d)
+    round_ = d["shape"] == "round"
+    small = _font(os.path.join(face_dir("flux"), "resources-fonts",
+                               f"s{size}" + ("m" if d["bpp"] == 1 else "")), "fluxsmall")
+    icon = M["ICON_W"] * max(1, (size + 104) // 208)
+    bw = icon + _scale(size, M["TEXT_GAP"]) + _width(small, FIELD)
+    y = h // 2 + _scale(size, M["ROW_LOWER"]) - small[1] // 2
+    others = {k: b for k, b in boxes.items() if not k.startswith("heartRate")}
+    for s in (-1, 1):
+        b = (w // 2 + s * _scale(size, M["COL_GAUGE_TEXT"]) - bw // 2, y, bw, small[1])
+        assert _on_screen(b, w, h, round_), f"gauge {s} text off screen: {b}"
+        for name, o in others.items():
+            assert not _overlap(b, o), f"gauge {s} text overlaps {name}"
 
 
 def _ticks(w, h, size):

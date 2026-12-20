@@ -8,4 +8,7 @@
     <string id="DataField2Title">Right gauge field</string>
     <string id="DataField3Title">Lower field</string>
     <string id="DataField4Title">Bottom field</string>
+    <!-- Fields 5 and 6 are the side gauges of Flux; this face has no place for them. -->
+    <string id="DataField5Title">Field 5 (not shown on this face)</string>
+    <string id="DataField6Title">Field 6 (not shown on this face)</string>
 </strings>

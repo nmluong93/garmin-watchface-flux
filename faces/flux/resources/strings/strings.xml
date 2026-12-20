@@ -8,4 +8,6 @@
     <string id="DataField2Title">Top right field</string>
     <string id="DataField3Title">Right field (above time)</string>
     <string id="DataField4Title">Bottom field</string>
+    <string id="DataField5Title">Left gauge field</string>
+    <string id="DataField6Title">Right gauge field</string>
 </strings>
